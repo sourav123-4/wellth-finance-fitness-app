@@ -1,8 +1,9 @@
 import { MealType } from '../types/fitness';
 import { getActiveGeminiApiKey } from './geminiAiService';
-import { geminiGenerateContent, isAiProxyAvailable } from './aiProxy';
+import { geminiGenerateContent, groqChatViaProxy, isAiProxyAvailable } from './aiProxy';
 import { GEMINI_FAST_MODELS, GEMINI_SMART_MODELS, thinkingConfigFor } from '../config/aiModels';
 import { INDIAN_FOODS, foodById, nutritionFor } from '../data/indianFoods';
+import { customFoodEntries } from '../data/customFoods';
 import { MealItem, ParsedMeal, itemLabel, mealTotals, parseMeal } from '../utils/mealParser';
 
 export interface FoodAnalysisResult {
@@ -195,6 +196,14 @@ export class FoodScanUnavailableError extends Error {}
 /** Every food the app knows, as "key=name [usual serving]", so the AI picks foods and grams and the app supplies the nutrition. */
 const FOOD_CATALOGUE = INDIAN_FOODS.map(f => `${f.id}=${f.name} [${f.serving.label}]`).join('\n');
 
+/** The person's own foods for the AI, ahead of the table: their numbers are the ones to use. */
+function myFoodsNote(): string {
+  const own = customFoodEntries();
+  if (!own.length) return '';
+  return '\n\nTHE PERSON\'S OWN FOODS (use these keys whenever the food matches one, before the FOOD TABLE; one serving as given):\n' +
+    own.map(f => `${f.id}=${f.name} [${f.serving.label}]`).join('\n');
+}
+
 const LANGUAGE_GUIDE =
   'The meal may be written in English, Hindi or Bengali, in Latin, Devanagari or Bengali script, or mixed (Hinglish/Banglish). ' +
   'Bengali: bhaat/ভাত=rice, ruti/রুটি=roti, luchi=puri, porota=paratha, dal/ডাল, maach/mach/মাছ=fish, jhol=thin curry, ' +
@@ -238,16 +247,62 @@ const RESPONSE_SCHEMA = {
           fats: { type: 'NUMBER' },
         },
         required: ['name', 'grams', 'calories', 'protein', 'carbs', 'fats'],
+        propertyOrdering: ['key', 'name', 'amount', 'grams', 'calories', 'protein', 'carbs', 'fats'],
       },
     },
     confidence: { type: 'NUMBER' },
     healthNote: { type: 'STRING' },
+    receipt: { type: 'BOOLEAN' },
+    skipped: { type: 'ARRAY', items: { type: 'STRING' } },
   },
-  required: ['isFood'],
+  // The food list is required and written before the extras, so a model cannot stop after naming
+  // the bill (an empty list is the answer for something that is not food).
+  required: ['isFood', 'items'],
+  propertyOrdering: ['isFood', 'seen', 'receipt', 'name', 'items', 'skipped', 'confidence', 'healthNote'],
 };
 
 const num = (v: unknown) => Math.max(0, Number(v) || 0);
 const round1 = (v: number) => Math.round(v * 10) / 10;
+
+const amountLabel = (amount: string, grams: number) => {
+  const hasGramOrMl = /\d\s*(?:g|kg|ml|l)\b|\bg\b|\bml\b/i.test(amount);
+  return /\d/.test(amount) && !hasGramOrMl ? `${amount} (${Math.round(grams)} g)` : amount;
+};
+
+const words = (text: string) => text.toLowerCase().split(/[^a-z\u0900-\u0dff]+/).filter(w => w.length > 2);
+
+/**
+ * The table food the AI picked, when it is believable. A key whose calories for these grams are far
+ * from the AI's own estimate, and whose name shares no word with the item, was most likely picked
+ * by mistake (a dish the table lacks matched to a look-alike); then the AI's own numbers are used.
+ */
+function trustedEntry(raw: Record<string, unknown>, name: string, grams: number) {
+  const entry = foodById(typeof raw.key === 'string' ? raw.key : null);
+  if (!entry) return undefined;
+  const aiKcal = num(raw.calories);
+  const tableKcal = nutritionFor(entry, grams).calories;
+  if (!aiKcal || !tableKcal) return entry;
+  const ratio = tableKcal / aiKcal;
+  if (ratio <= 1.7 && ratio >= 0.6) return entry;
+  const known = new Set(words([entry.id.replace(/_/g, ' '), entry.name, ...entry.aliases].join(' ')));
+  return words(name).some(w => known.has(w)) ? entry : undefined;
+}
+
+/**
+ * Grams for a counted food ("2 kalakand", "3 rotis"): the table's weight per piece times the count,
+ * so a photo, a bill and typed text give the same calories for the same pieces. The AI's grams are
+ * kept when it saw clearly bigger or smaller pieces, or when the amount is a bowl, plate or weight.
+ */
+function pieceGrams(entry: { units?: Partial<Record<string, number>> }, amount: string, aiGrams: number): number {
+  const per = entry.units?.piece;
+  const m = /^\s*(\d+(?:\.\d+)?)\b/.exec(amount);
+  if (!per || !m) return aiGrams;
+  if (/\b(?:g|gm|gms|grams?|kg|ml|l|litres?|liters?|katori|bowls?|plates?|cups?|glass(?:es)?|tbsp|tsp|scoops?|slices?|handfuls?|packets?|half|full)\b/i.test(amount)) return aiGrams;
+  const count = Number(m[1]);
+  const table = count * per;
+  if (!(count > 0) || count > 50) return aiGrams;
+  return aiGrams >= table * 0.5 && aiGrams <= table * 2 ? table : aiGrams;
+}
 
 /**
  * Turns the AI's item list into meal items. Items matched to the food table take their nutrition
@@ -261,14 +316,14 @@ export function itemsFromAi(rawItems: unknown): MealItem[] {
     const grams = Math.min(3000, num(raw?.grams));
     const name = String(raw?.name || '').trim();
     if (!name || !(grams > 0)) continue;
-    const entry = foodById(typeof raw.key === 'string' ? raw.key : null);
     const amount = String(raw.amount || '').trim() || `${Math.round(grams)} g`;
-    const hasGramOrMl = /\d\s*(?:g|kg|ml|l)\b|\bg\b|\bml\b/i.test(amount);
-    const label = /\d/.test(amount) && !hasGramOrMl ? `${amount} (${Math.round(grams)} g)` : amount;
+    const entry = trustedEntry(raw, name, grams);
     if (entry) {
-      out.push({ foodId: entry.id, name, amount: label, grams: Math.round(grams), ...nutritionFor(entry, grams) });
+      const g = pieceGrams(entry, amount, grams);
+      out.push({ foodId: entry.id, name, amount: amountLabel(amount, g), grams: Math.round(g), ...nutritionFor(entry, g) });
       continue;
     }
+    const label = amountLabel(amount, grams);
     const protein = round1(num(raw.protein));
     const carbs = round1(num(raw.carbs));
     const fats = round1(num(raw.fats));
@@ -281,19 +336,33 @@ export function itemsFromAi(rawItems: unknown): MealItem[] {
   return out;
 }
 
-type AiCall = { model: string; thinking: 'off' | 'low'; timeoutMs: number };
+type AiCall = { model: string; thinking: 'off' | 'low'; timeoutMs: number; provider?: 'groq' };
 // Photos get a little thinking on the primary model for counting pieces; fallback models answer
 // straight away. Every model in the shared list is kept so a 503/404/timeout on one never blocks
 // working models behind it, but the whole scan has a time limit so nobody waits minutes.
-const PHOTO_MODELS: AiCall[] = GEMINI_SMART_MODELS.map((model, i) => ({
+const GEMINI_PHOTO_MODELS: AiCall[] = GEMINI_SMART_MODELS.map((model, i) => ({
   model,
   thinking: i === 0 ? 'low' : 'off',
-  timeoutMs: i === 0 ? 18000 : 12000,
+  timeoutMs: i === 0 ? 25000 : 16000,
 }));
-const TEXT_MODELS: AiCall[] = GEMINI_FAST_MODELS.map(model => ({ model, thinking: 'off', timeoutMs: 9000 }));
+/**
+ * A photo model outside Google (Groq, through our proxy), asked after the first two Gemini models
+ * so a Gemini outage does not stop scans. Its free plan allows only a few photos a minute, so it
+ * comes after them rather than first.
+ */
+export const GROQ_PHOTO_MODEL = 'qwen/qwen3.8-27b';
+const PHOTO_MODELS: AiCall[] = [
+  ...GEMINI_PHOTO_MODELS.slice(0, 2),
+  { model: GROQ_PHOTO_MODEL, thinking: 'low', timeoutMs: 15000, provider: 'groq' },
+  ...GEMINI_PHOTO_MODELS.slice(2),
+];
+const TEXT_MODELS: AiCall[] = GEMINI_FAST_MODELS.map(model => ({ model, thinking: 'off', timeoutMs: 10000 }));
 /** Longest a whole scan may take, across every model tried. */
-const PHOTO_BUDGET_MS = 35000;
+const PHOTO_BUDGET_MS = 40000;
 const TEXT_BUDGET_MS = 18000;
+/** When a model is this slow, the next one is asked as well and the first good answer is used. */
+const PHOTO_HEDGE_MS = 7000;
+const TEXT_HEDGE_MS = 4000;
 
 /** Why the AI could not answer, for a message the person can act on. */
 export type AiFailure = 'signin' | 'busy' | 'timeout' | 'unavailable' | 'unreadable';
@@ -330,63 +399,170 @@ export function aiFailureMessage(kind: AiFailure = lastFailure): string {
   }
 }
 
-async function askFoodAi(parts: Record<string, unknown>[], calls: AiCall[], apiKey: string | null, budgetMs: number) {
-  const deadline = Date.now() + budgetMs;
-  const request = (model: string, thinking: Record<string, unknown> | undefined, timeoutMs: number, mode: 'schema+think' | 'schema' | 'plain') => {
+type AiAnswer = { parsed: Record<string, any>; items: MealItem[] };
+type Attempt = { answer: AiAnswer } | { failure: AiFailure };
+
+const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+const TABLE_HEADER = '\n\nFOOD TABLE (key=name [usual serving]):\n';
+
+/**
+ * The Groq request for the same question: OpenAI-style messages, and without the long food table
+ * (it alone would use most of the free plan's tokens a minute). Names are matched to the table here.
+ */
+export function groqPhotoRequest(parts: Record<string, unknown>[], model: string): Record<string, unknown> {
+  const content = parts.map(part => {
+    if (typeof part.text === 'string') {
+      const [head, rest] = part.text.split(TABLE_HEADER);
+      const text = rest === undefined
+        ? head
+        : `${head}\nThere is no food table here: give "key": null unless the food is one of the person's own foods below.${rest.slice(FOOD_CATALOGUE.length)}`;
+      return { type: 'text', text };
+    }
+    const data = part.inlineData as { mimeType: string; data: string };
+    return { type: 'image_url', image_url: { url: `data:${data.mimeType};base64,${data.data}` } };
+  });
+  return { model, messages: [{ role: 'user', content }], temperature: 0.1, max_tokens: 2000, reasoning_effort: 'low', response_format: { type: 'json_object' } };
+}
+
+/** Table keys for items a model named without one ("Paneer Butter Masala" → its table entry), when the name is clear. */
+export function withTableKeys(rawItems: unknown): unknown {
+  if (!Array.isArray(rawItems)) return rawItems;
+  return rawItems.map((raw: Record<string, unknown>) => {
+    if (!raw || typeof raw !== 'object' || (typeof raw.key === 'string' && foodById(raw.key))) return raw;
+    const found = parseMeal(String(raw.name || '')).items.filter(i => i.foodId);
+    return found.length === 1 ? { ...raw, key: found[0].foodId } : raw;
+  });
+}
+
+async function askGroq(parts: Record<string, unknown>[], call: AiCall, deadline: number): Promise<Attempt> {
+  if (!isAiProxyAvailable()) return { failure: 'unavailable' };
+  const wait = Math.max(1000, Math.min(call.timeoutMs, deadline - Date.now()));
+  const response = await Promise.race([
+    groqChatViaProxy(groqPhotoRequest(parts, call.model)),
+    pause(wait).then(() => ({ ok: false, status: 0, data: null })),
+  ]).catch(() => ({ ok: false, status: 503, data: null }));
+  if (!response.ok) {
+    console.warn(`Food AI: ${call.model} answered ${response.status || 'nothing (timed out)'}`);
+    // Its own per-minute limit says nothing about scanning in general, so it is not reported as "too many scans".
+    return { failure: response.status === 401 ? 'signin' : response.status === 0 ? 'timeout' : 'unavailable' };
+  }
+  try {
+    const parsed = extractJson(String(response.data?.choices?.[0]?.message?.content || '')) as Record<string, any>;
+    if (parsed?.isFood === false) throw new NotFoodError(String(parsed.seen || 'something else'));
+    const items = itemsFromAi(withTableKeys(parsed?.items));
+    return items.length ? { answer: { parsed, items } } : { failure: 'unreadable' };
+  } catch (err) {
+    if (err instanceof NotFoodError) throw err;
+    console.warn(`Food AI: ${call.model} reply could not be read`);
+    return { failure: 'unavailable' };
+  }
+}
+
+/** One model, asked once (again without the settings it rejects, and once more when Google is overloaded). */
+async function askOneModel(parts: Record<string, unknown>[], call: AiCall, apiKey: string | null, deadline: number): Promise<Attempt> {
+  if (call.provider === 'groq') return askGroq(parts, call, deadline);
+  const request = (thinking: Record<string, unknown> | undefined, mode: 'schema+think' | 'schema' | 'plain') => {
     const generationConfig: Record<string, unknown> = { responseMimeType: 'application/json', temperature: 0.1 };
     if (mode !== 'plain') generationConfig.responseSchema = RESPONSE_SCHEMA;
     if (mode === 'schema+think' && thinking) generationConfig.thinkingConfig = thinking;
     // Never wait past the scan's time limit.
-    const wait = Math.max(1000, Math.min(timeoutMs, deadline - Date.now()));
-    return geminiGenerateContent(model, { contents: [{ parts }], generationConfig }, apiKey || undefined, wait);
+    const wait = Math.max(1000, Math.min(call.timeoutMs, deadline - Date.now()));
+    return geminiGenerateContent(call.model, { contents: [{ parts }], generationConfig }, apiKey || undefined, wait);
   };
-  lastFailure = 'unavailable';
-  let busy = false;
-  for (const { model, thinking: level, timeoutMs } of calls) {
-    if (deadline - Date.now() < 2500) {
-      if (lastFailure === 'unavailable') lastFailure = 'timeout';
-      break;
+  try {
+    // A model that does not understand the thinking setting answers 400; ask again without it.
+    const thinking = thinkingConfigFor(call.model, call.thinking);
+    let response = await request(thinking, thinking ? 'schema+think' : 'schema');
+    if (!response.ok && response.status === 400 && thinking) response = await request(thinking, 'schema');
+    if (!response.ok && response.status === 400) response = await request(thinking, 'plain');
+    // 503 means Google is briefly overloaded: one quick retry often gets through.
+    if (!response.ok && response.status === 503 && deadline - Date.now() > 6000) {
+      await pause(1200);
+      response = await request(thinking, thinking ? 'schema+think' : 'schema');
     }
-    try {
-      // A model that does not understand the thinking setting answers 400; ask again without it.
-      const thinking = thinkingConfigFor(model, level);
-      let response = await request(model, thinking, timeoutMs, thinking ? 'schema+think' : 'schema');
-      if (!response.ok && response.status === 400 && thinking) {
-        response = await request(model, thinking, timeoutMs, 'schema');
-      }
-      if (!response.ok && response.status === 400) {
-        response = await request(model, thinking, timeoutMs, 'plain');
-      }
-      if (!response.ok) {
-        lastFailure = failureFrom(response.status);
-        console.warn(`Food AI: ${model} answered ${response.status || 'nothing (timed out)'}`);
-        // Signed out: other models will not help. A limit is often per model, so try the others.
-        if (lastFailure === 'signin') return null;
-        if (lastFailure === 'busy') busy = true;
-        continue;
-      }
-      const partsOut = (response.data?.candidates?.[0]?.content?.parts || []) as { thought?: boolean; text?: string }[];
-      const rawText = (
-        partsOut.filter(p => typeof p?.text === 'string' && !p.thought).map(p => p.text).join('') ||
-        partsOut.map(p => p.text || '').join('')
-      ).trim();
-      if (!rawText) continue;
-      const parsed = extractJson(rawText) as Record<string, any>;
-      if (parsed?.isFood === false) throw new NotFoodError(String(parsed.seen || 'something else'));
-      const items = itemsFromAi(parsed?.items);
-      if (!items.length) {
-        lastFailure = 'unreadable';
-        continue;
-      }
-      return { parsed, items };
-    } catch (err) {
-      if (err instanceof NotFoodError) throw err;
-      console.warn(`Food AI: ${model} reply could not be read`);
-      // Try the next model.
+    if (!response.ok) {
+      console.warn(`Food AI: ${call.model} answered ${response.status || 'nothing (timed out)'}`);
+      return { failure: failureFrom(response.status) };
     }
+    const partsOut = (response.data?.candidates?.[0]?.content?.parts || []) as { thought?: boolean; text?: string }[];
+    const rawText = (
+      partsOut.filter(p => typeof p?.text === 'string' && !p.thought).map(p => p.text).join('') ||
+      partsOut.map(p => p.text || '').join('')
+    ).trim();
+    if (!rawText) return { failure: 'unavailable' };
+    const parsed = extractJson(rawText) as Record<string, any>;
+    if (parsed?.isFood === false) throw new NotFoodError(String(parsed.seen || 'something else'));
+    const items = itemsFromAi(parsed?.items);
+    return items.length ? { answer: { parsed, items } } : { failure: 'unreadable' };
+  } catch (err) {
+    if (err instanceof NotFoodError) throw err;
+    console.warn(`Food AI: ${call.model} reply could not be read`);
+    return { failure: 'unavailable' };
   }
-  if (busy && lastFailure !== 'unreadable') lastFailure = 'busy';
-  return null;
+}
+
+/** Which failure to explain when no model answered: the most useful one to act on. */
+const worstFailure = (seen: Set<AiFailure>): AiFailure =>
+  (['signin', 'unreadable', 'busy', 'timeout', 'unavailable'] as AiFailure[]).find(f => seen.has(f)) ?? 'unavailable';
+
+/**
+ * Asks the models in order, without waiting on a slow one: when a model has not answered after
+ * `hedgeMs` (or has failed), the next is asked too, and the first good answer is used. So an
+ * overloaded or slow model costs a few seconds instead of its whole timeout. Throws NotFoodError
+ * when a model says the image or text is not food; null when nothing answered in time.
+ */
+function askFoodAi(parts: Record<string, unknown>[], calls: AiCall[], apiKey: string | null, budgetMs: number, hedgeMs: number): Promise<AiAnswer | null> {
+  const deadline = Date.now() + budgetMs;
+  const seen = new Set<AiFailure>();
+  return new Promise((resolve, reject) => {
+    let next = 0;
+    let running = 0;
+    let done = false;
+    let hedge: ReturnType<typeof setTimeout> | undefined;
+    const finish = (answer: AiAnswer | null, err?: unknown) => {
+      if (done) return;
+      done = true;
+      clearTimeout(hedge);
+      clearTimeout(limit);
+      lastFailure = worstFailure(seen);
+      if (err) reject(err);
+      else resolve(answer);
+    };
+    const limit = setTimeout(() => {
+      seen.add('timeout');
+      finish(null);
+    }, budgetMs);
+    const launch = () => {
+      clearTimeout(hedge);
+      if (done) return;
+      if (next >= calls.length || deadline - Date.now() < 2500) {
+        if (!running) {
+          if (next < calls.length) seen.add('timeout');
+          finish(null);
+        }
+        return;
+      }
+      const call = calls[next++];
+      running++;
+      askOneModel(parts, call, apiKey, deadline).then(
+        result => {
+          running--;
+          if ('answer' in result) return finish(result.answer);
+          seen.add(result.failure);
+          // Signed out: other models will not help.
+          if (result.failure === 'signin') return finish(null);
+          launch();
+        },
+        err => {
+          running--;
+          finish(null, err);
+        },
+      );
+      hedge = setTimeout(launch, hedgeMs);
+    };
+    launch();
+  });
 }
 
 const confidenceOf = (parsed: { confidence?: unknown }, fallback = 75) => {
@@ -397,11 +573,25 @@ const confidenceOf = (parsed: { confidence?: unknown }, fallback = 75) => {
 };
 
 const FOOD_PHOTO_PROMPT =
-  'You are an expert Indian sports nutritionist. Look at this photo a user took to log what they ate.\n' +
-  'First decide whether it shows food or drink a person could eat (a meal, thali, snack, fruit, sweet, packaged food, drink). ' +
-  'People, pets, objects, screens, documents, scenery, empty plates and non-edible items are NOT food; for those reply ' +
-  '{"isFood": false, "seen": "<what the photo shows, 2-5 words>"}.\n' +
-  'If it is food: identify every item, including each bowl of a thali, the rice, breads, curries, fried sides, salad, chutney, ' +
+  'You are an expert Indian sports nutritionist. Look at this image a user chose to log what they ate. It is either a photo ' +
+  'of food or drink, or a food bill: a restaurant, cafe, sweet-shop or bakery receipt, or a Swiggy/Zomato/delivery order ' +
+  'screenshot (printed or handwritten, any language, possibly crumpled, angled or partly cut off).\n' +
+  'People, pets, objects, scenery, empty plates, non-edible items, and documents or screens that list no food or drink are ' +
+  'NOT food; for those reply {"isFood": false, "seen": "<what the image shows, 2-5 words>", "items": []}.\n' +
+  'If it is a FOOD BILL: set "receipt": true and put every food and drink line in "items" as eaten (with grams and nutrition, ' +
+  'like a photo). Read each line\'s item name and its ' +
+  'quantity (Qty column, "2 x", "x2"), and portion words (half/full plate, regular/medium/large, 6 pcs, 250 ml, 500 g). The ' +
+  'quantity multiplies the portion: "Butter Naan 2" is 2 naans, "Chicken Biryani (Full) 1" is one full plate. Use restaurant ' +
+  'servings, which are bigger than home ones: full plate biryani about 450 g and half about 250 g, a restaurant curry or dal ' +
+  'portion about 250 g, fried rice or noodles full plate about 350 g, a naan or kulcha about 90 g, a roll about 200 g, a cup of ' +
+  'tea or coffee about 150 ml, a bottle of soft drink as printed (else 300 ml). Restaurant curries are richer than home ' +
+  'cooking: pick the matching rich dish from the table (butter chicken, paneer butter masala, dal makhani) rather than a plain ' +
+  'home curry. Do NOT log taxes, GST, service, delivery, packing or platform charges, tips, discounts, totals, cutlery, carry ' +
+  'bags, or non-food items, nor raw groceries bought for cooking later (rice or atta bags, oil, raw vegetables, spices, ' +
+  'household goods); put the names of food-like lines you left out in "skipped". Fix obvious misprints and short forms on the ' +
+  'bill ("chkn", "bttr nan", "veg frd rice", "pnr tikka"). If a line is unreadable, leave it out rather than guess. Name the ' +
+  'meal after the shop or main dish.\n' +
+  'If it is a FOOD PHOTO: identify every item, including each bowl of a thali, the rice, breads, curries, fried sides, salad, chutney, ' +
   'sweets and drinks. Know Bengali and North/South Indian dishes by sight (e.g. macher jhol, shorshe ilish, kosha mangsho, ' +
   'aloo posto, shukto, luchi, cholar dal, mughlai paratha, chole, rajma, dal makhani, paneer dishes, dosa, idli) and Indian ' +
   'sweets (kalakand, milk cake, sandesh, rosogolla, rajbhog, chomchom, pantua, langcha, rasmalai, kheer kadam, mishti doi, ' +
@@ -423,18 +613,27 @@ export async function analyzeFoodFromImage(imageUri: string, base64Data: string)
   }
   const cleanBase64 = base64Data.replace(/^data:image\/\w+;base64,/, '');
   const answer = await askFoodAi(
-    [{ text: FOOD_PHOTO_PROMPT }, { inlineData: { mimeType: 'image/jpeg', data: cleanBase64 } }],
+    [{ text: FOOD_PHOTO_PROMPT + myFoodsNote() }, { inlineData: { mimeType: 'image/jpeg', data: cleanBase64 } }],
     PHOTO_MODELS,
     apiKey,
     PHOTO_BUDGET_MS,
+    PHOTO_HEDGE_MS,
   );
   if (!answer) throw new FoodScanUnavailableError(aiFailureMessage());
   const { parsed, items } = answer;
   return resultFromItems(String(parsed.name || items[0].name), items, {
     confidenceScore: confidenceOf(parsed, 70),
     imageUri,
-    healthNote: parsed.healthNote ? String(parsed.healthNote) : undefined,
+    healthNote: parsed.receipt ? receiptNote(parsed.skipped) : parsed.healthNote ? String(parsed.healthNote) : undefined,
   });
+}
+
+/** What a bill reading left out, and a reminder that the whole order was counted. */
+export function receiptNote(skipped: unknown): string {
+  const left = Array.isArray(skipped) ? skipped.map(x => String(x).trim()).filter(Boolean) : [];
+  const parts = ['Read from a bill: the whole order is counted. If you shared it, lower the amounts below.'];
+  if (left.length) parts.push(`Not counted: ${left.slice(0, 5).join(', ')}${left.length > 5 ? '…' : ''}.`);
+  return parts.join(' ');
 }
 
 /** Nutrition for one of the built-in sample meals (no AI call needed). */
@@ -455,7 +654,7 @@ export function analyzePresetMeal(preset: PresetFoodMeal): FoodAnalysisResult {
 
 const FOOD_TEXT_PROMPT =
   'You are an expert Indian sports nutritionist. The user typed what they ate in natural casual text (possibly with typos, shorthand like "chikn", "pnr", "ruti", or many items in one message). ' +
-  'If the text does not describe food or drink (objects, people, random words), reply {"isFood": false, "seen": "<what it is, 2-5 words>"}.\n' +
+  'If the text does not describe food or drink (objects, people, random words), reply {"isFood": false, "seen": "<what it is, 2-5 words>", "items": []}.\n' +
   LANGUAGE_GUIDE + '\n' +
   'Use the amounts and units the user stated (pieces, katori, plate, thali, small/large/mini, grams, ml); when none is given use the usual serving. ' +
   'Respect weight vs volume carefully: e.g. "sattu 50gm with water" or "oats 50g with water" means 50 g of the dry powder/oats mixed in water (use sattu_powder / oats, NOT 50 ml of diluted drink). ' +
@@ -483,7 +682,7 @@ export async function analyzeFoodFromText(inputQuery: string): Promise<FoodAnaly
     const known = local.items.length
       ? `\n\nThe app's quick reading: ${local.items.map(i => `${i.foodId}: ${i.amount}`).join('; ')}.${guessed} Use it as a hint: keep what fits the text, replace anything that does not (a dish name it did not know may have been mistaken for another food), and add what is missing.`
       : '';
-    const answer = await askFoodAi([{ text: `${FOOD_TEXT_PROMPT}${known}\n\nThe user typed: ${JSON.stringify(query)}` }], TEXT_MODELS, apiKey, TEXT_BUDGET_MS);
+    const answer = await askFoodAi([{ text: `${FOOD_TEXT_PROMPT}${myFoodsNote()}${known}\n\nThe user typed: ${JSON.stringify(query)}` }], TEXT_MODELS, apiKey, TEXT_BUDGET_MS, TEXT_HEDGE_MS);
     if (answer) {
       const { parsed, items } = answer;
       return resultFromItems(String(parsed.name || mealTitleFrom(query, items)), items, {
@@ -527,10 +726,11 @@ export async function refineFoodAnalysis(current: FoodAnalysisResult, correction
       calories: Math.round(current.calories),
     };
     const answer = await askFoodAi(
-      [{ text: `${FOOD_CORRECTION_PROMPT}\n\nEarlier estimate: ${JSON.stringify(estimate)}\n\nThe user's correction: ${JSON.stringify(note)}` }],
+      [{ text: `${FOOD_CORRECTION_PROMPT}${myFoodsNote()}\n\nEarlier estimate: ${JSON.stringify(estimate)}\n\nThe user's correction: ${JSON.stringify(note)}` }],
       TEXT_MODELS,
       apiKey,
       TEXT_BUDGET_MS,
+      TEXT_HEDGE_MS,
     );
     if (answer) {
       const { parsed, items } = answer;

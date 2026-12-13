@@ -22,7 +22,7 @@ export function SegmentedRadio<T extends string = string>({
   compact = false,
 }: {
   value: T;
-  options: Array<SegmentOption<T> | T>;
+  options: (SegmentOption<T> | T)[];
   onChange: (val: T) => void;
   compact?: boolean;
 }) {

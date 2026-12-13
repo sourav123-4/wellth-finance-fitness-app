@@ -15,7 +15,6 @@ import { TouchableOpacity } from '../components/Touchable';
 import { KeyboardAvoidingView } from '../components/KeyboardAvoidingView';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useFitnessApp } from '../navigation/FitnessAppContext';
-import { useAppMode } from '../navigation/AppModeContext';
 import { useAppTheme } from '../theme/appTheme';
 import { AIChatMessage } from '../types/fitness';
 import {
@@ -158,7 +157,6 @@ function renderMarkdown(text: string, color: string) {
 export const AICoachScreen = () => {
   const theme = useAppTheme();
   const navigation = useNavigation<any>();
-  const { setAppMode } = useAppMode();
   const { aiChatHistory, sendAICoachQuery, clearAIChat, profile } = useFitnessApp();
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -168,7 +166,7 @@ export const AICoachScreen = () => {
   const [geminiKeyInput, setGeminiKeyInput] = useState('');
   const [hasConfiguredKey, setHasConfiguredKey] = useState(false);
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [, setKeyboardHeight] = useState(0);
 
   const flatListRef = useRef<FlatList>(null);
 

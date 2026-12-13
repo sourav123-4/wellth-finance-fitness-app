@@ -27,7 +27,10 @@ const MAX_CHAT_BODY_BYTES = 64 * 1024;
 const GEMINI_ROUTE = /^\/gemini\/v1beta\/models\/(gemini-[a-z0-9.-]{1,40}):generateContent$/;
 const GROQ_CHAT_ROUTE = '/groq/openai/v1/chat/completions';
 const GROQ_STT_ROUTE = '/groq/openai/v1/audio/transcriptions';
-const GROQ_CHAT_MODELS = new Set(['openai/gpt-oss-20b']);
+const GROQ_CHAT_MODELS = new Set(['openai/gpt-oss-20b', 'qwen/qwen3.8-27b']);
+/** Reads photos: the food scanner's backup when Gemini is busy. Its requests carry an image, so they may be larger. */
+const GROQ_VISION_MODELS = new Set(['qwen/qwen3.8-27b']);
+const MAX_VISION_BODY_BYTES = 4 * 1024 * 1024;
 const GROQ_REASONING_EFFORTS = new Set(['low', 'medium', 'high']);
 const VIDEO_ROUTE = '/exercise-video';
 const EDB_HOST = 'edb-with-videos-and-images-by-ascendapi.p.rapidapi.com';
@@ -121,7 +124,8 @@ async function forwardGeminiGenerate(model: string, request: Request, env: Env) 
 }
 
 async function forwardGroqChat(request: Request, env: Env) {
-  if (Number(request.headers.get('content-length') || 0) > MAX_CHAT_BODY_BYTES) return fail(413, 'Request is too large.');
+  const size = Number(request.headers.get('content-length') || 0);
+  if (size > MAX_VISION_BODY_BYTES) return fail(413, 'Request is too large.');
   let body: Record<string, any>;
   try {
     body = await request.json();
@@ -131,6 +135,8 @@ async function forwardGroqChat(request: Request, env: Env) {
   if (!GROQ_CHAT_MODELS.has(String(body.model)) || !Array.isArray(body.messages)) {
     return fail(400, 'A supported model and messages are required.');
   }
+  const vision = GROQ_VISION_MODELS.has(String(body.model));
+  if (!vision && size > MAX_CHAT_BODY_BYTES) return fail(413, 'Request is too large.');
   return relay(await fetch(`https://api.groq.com${GROQ_CHAT_ROUTE.slice('/groq'.length)}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${env.GROQ_API_KEY}` },
@@ -138,7 +144,7 @@ async function forwardGroqChat(request: Request, env: Env) {
       model: body.model,
       messages: body.messages,
       temperature: body.temperature,
-      max_tokens: Math.min(Number(body.max_tokens) || 450, 1024),
+      max_tokens: Math.min(Number(body.max_tokens) || 450, vision ? 2048 : 1024),
       response_format: body.response_format,
       // gpt-oss spends max_tokens on reasoning first; 'low' keeps short JSON answers from truncating
       reasoning_effort: GROQ_REASONING_EFFORTS.has(String(body.reasoning_effort)) ? body.reasoning_effort : 'low',

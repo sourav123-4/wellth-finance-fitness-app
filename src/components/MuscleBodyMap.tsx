@@ -10,7 +10,7 @@ export const PRIMARY_MUSCLE_RED = '#E5484D';
 export const SECONDARY_MUSCLE_RED = '#F4A0A2';
 
 // Order matters: "Lateral Deltoid" must match deltoids before anything looks for "lat".
-const NAME_TO_SLUGS: Array<[RegExp, Slug[]]> = [
+const NAME_TO_SLUGS: [RegExp, Slug[]][] = [
   [/pector|chest/i, ['chest']],
   [/delt|shoulder|supraspinatus/i, ['deltoids']],
   [/tricep/i, ['triceps']],

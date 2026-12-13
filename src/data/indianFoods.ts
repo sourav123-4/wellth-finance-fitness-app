@@ -1,3 +1,5 @@
+import { customFoodById } from './customFoods';
+
 /**
  * Nutrition for everyday Indian food, Bengali and Hindi dishes included, per 100 g as eaten
  * (cooked dishes include typical home cooking oil). Values follow IFCT 2017 / standard Indian food
@@ -142,7 +144,7 @@ export const INDIAN_FOODS: FoodEntry[] = [
   food('aloo_bhaja', 'Aloo bhaja (fried potato)', ['aloo bhaja', 'alu bhaja', 'aloo fry', 'alu fry', 'potato fry', 'আলু ভাজা', 'आलू फ्राई'], [270, 3.5, 32, 14.5], ['katori', 80, '1 katori (80 g)']),
   food('aloo_posto', 'Aloo posto', ['aloo posto', 'alu posto', 'posto', 'আলু পোস্ত', 'পোস্ত'], [160, 3.5, 17, 9], ['katori', 120, '1 katori (120 g)'], CURRY),
   food('aloo_sabzi', 'Aloo sabzi', ['jeera aloo', 'aloo jeera', 'jeera alu', 'aloo sabzi', 'aloo ki sabzi', 'aloo curry', 'alur torkari', 'aloo', 'alu', 'potato curry', 'potato', 'potatoes', 'আলু', 'आलू', 'आलू की सब्जी'], [110, 2, 15, 4.8], ['katori', 150, '1 katori (150 g)'], CURRY),
-  food('dum_aloo', 'Dum aloo', ['dum aloo', 'dum alu', 'aloor dom', 'alur dom', 'আলুর দম', 'दम आलू'], [140, 2.5, 15, 8], ['katori', 150, '1 katori (150 g)'], CURRY),
+  food('dum_aloo', 'Dum aloo', ['dum aloo', 'dum alu', 'aloo dum', 'alu dum', 'aloo dom', 'aloor dom', 'alur dom', 'আলুর দম', 'दम आलू'], [140, 2.5, 15, 8], ['katori', 150, '1 katori (150 g)'], CURRY),
   food('aloo_gobi', 'Aloo gobi', ['aloo gobi', 'aloo gobhi', 'alu gobi', 'phulkopir torkari', 'phulkopi', 'gobi', 'gobhi', 'cauliflower', 'ফুলকপি', 'आलू गोभी', 'गोभी'], [110, 2.5, 11, 6.5], ['katori', 150, '1 katori (150 g)'], CURRY),
   food('aloo_matar', 'Aloo matar', ['aloo matar', 'aloo mutter', 'matar', 'peas curry', 'आलू मटर'], [120, 3.5, 14, 6], ['katori', 150, '1 katori (150 g)'], CURRY),
   food('bhindi', 'Bhindi sabzi', ['bhindi', 'okra', 'bhindi masala', 'bhindi fry', 'dherosh', 'dherosh bhaja', 'ভেন্ডি', 'ঢেঁড়স', 'भिंडी'], [120, 2.5, 9, 8.5], ['katori', 120, '1 katori (120 g)'], CURRY),
@@ -268,7 +270,7 @@ export const INDIAN_FOODS: FoodEntry[] = [
 
   // ---------- Fast food ----------
   food('pizza', 'Pizza', ['pizza', 'पिज़्ज़ा', 'পিৎজা'], [265, 11, 33, 10], ['slice', 100, '1 slice (100 g)'], { piece: 100, plate: 400 }),
-  food('burger', 'Burger', ['burger', 'chicken burger', 'hamburger', 'বার্গার', 'बर्गर'], [250, 12, 28, 10], ['piece', 180, '1 burger (180 g)']),
+  food('burger', 'Burger', ['burger', 'chicken burger', 'kfc burger', 'zinger burger', 'mcchicken', 'hamburger', 'বার্গার', 'बर्गर'], [250, 12, 28, 10], ['piece', 180, '1 burger (180 g)']),
   food('veg_burger', 'Veg burger', ['veg burger', 'aloo tikki burger', 'mcaloo tikki'], [230, 6, 30, 9.5], ['piece', 150, '1 burger (150 g)']),
   food('sandwich', 'Sandwich', ['sandwich', 'veg sandwich', 'grilled sandwich', 'cheese sandwich', 'chicken sandwich', 'স্যান্ডউইচ', 'सैंडविच'], [220, 7.5, 27, 9], ['piece', 150, '1 sandwich (150 g)']),
   food('fries', 'French fries', ['french fries', 'fries', 'finger chips'], [312, 3.4, 41, 15], ['plate', 117, '1 medium (117 g)'], { packet: 117, bowl: 100 }),
@@ -410,4 +412,5 @@ export function nutritionFor(entry: FoodEntry, grams: number) {
 }
 
 const BY_ID = new Map(INDIAN_FOODS.map(f => [f.id, f]));
-export const foodById = (id: string | null | undefined) => (id ? BY_ID.get(id) : undefined);
+/** A built-in food, or one the person saved (their own foods use ids that start with "my_"). */
+export const foodById = (id: string | null | undefined) => (id ? BY_ID.get(id) ?? customFoodById(id) : undefined);

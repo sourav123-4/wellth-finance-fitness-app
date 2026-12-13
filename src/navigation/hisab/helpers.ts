@@ -13,7 +13,7 @@ export const CACHED_USER_KEY = 'dailyhisab.auth.user';
 export const DELETED_IDS_STORAGE_KEY = 'dailyhisab.deleted_ids.v1';
 export const categories = ['Food', 'Bills', 'Transport', 'Shopping', 'Entertainment', 'Health', 'F&O Trading', 'Stocks', 'EMI', 'Investment', 'Income', 'Others'];
 export const paymentMethods = ['UPI', 'Cash', 'Credit Card', 'NetBanking', 'Auto-Debit'];
-export const modules: Array<{ id: Tab; label: string; shortLabel: string; icon: string; description: string }> = [
+export const modules: { id: Tab; label: string; shortLabel: string; icon: string; description: string }[] = [
   { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: '📊', description: 'Balance, insights and recent ledger' },
   { id: 'hisab', label: 'Daily Hisab', shortLabel: 'Hisab', icon: '📝', description: 'Smart voice/text and manual entries' },
   { id: 'loans', label: 'Loans & EMIs', shortLabel: 'Loans', icon: '💳', description: 'Principal, EMI and payoff progress' },
@@ -101,7 +101,7 @@ export const defaultState: HisabState = {
 
 // Whole-word keyword lists (an optional plural "s"/"es" is allowed), so "car" never matches
 // "card" and "bus" never matches "business". Order matters: earlier categories win.
-export const CATEGORY_KEYWORDS: Array<[string, string[]]> = [
+export const CATEGORY_KEYWORDS: [string, string[]][] = [
   // Checked first: payments that look like other categories but are bills (LIC is a premium, not an
   // investment; "water bill" is a bill even though "water" alone is Food).
   ['Bills', ['lic', 'lic premium', 'lic payment', 'insurance', 'insurance premium', 'policy premium', 'mediclaim', 'term plan', 'water bill', 'water tax', 'electricity bill', 'gas bill', 'phone bill', 'mobile bill', 'wifi bill']],
@@ -374,7 +374,7 @@ export type CloudArrayKey = 'transactions' | 'salary' | 'loans' | 'investments' 
 /** Per-account list of records not yet confirmed in the cloud (see the backup queue). */
 export const PENDING_BACKUP_KEY = 'dailyhisab.pendingBackup';
 
-export const cloudArrayCollections: Array<[CloudArrayKey, CloudArrayKey]> = [
+export const cloudArrayCollections: [CloudArrayKey, CloudArrayKey][] = [
   ['transactions', 'transactions'],
   ['salary', 'salary'],
   ['loans', 'loans'],

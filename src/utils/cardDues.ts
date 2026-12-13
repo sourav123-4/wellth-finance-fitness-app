@@ -8,22 +8,47 @@ import { fromPaise, toPaise } from './money';
  * larger than the tracked dues cleared older dues the app did not know about.
  */
 export function cardDues(card: CreditCard, transactions: readonly Transaction[]) {
-  const since = card.duesSince || '';
-  const moves: { date: string; paise: number }[] = [];
+  const typed = card.duesTyped;
+  if (typed) {
+    // What the person typed is the amount owed then; only later spends and payments change it.
+    const counted = new Set(typed.counted);
+    const after = cardMoves(card, transactions, typed.date).filter(m => !counted.has(m.id));
+    return fromPaise(duesPaise(typed.amount, after));
+  }
+  return fromPaise(duesPaise(card.currentOutstanding || 0, cardMoves(card, transactions, card.duesSince || '')));
+}
+
+/** The card's spends, refunds and bill payments from a date, in the order they count. */
+function cardMoves(card: CreditCard, transactions: readonly Transaction[], since: string) {
+  const moves: { id: string; date: string; paise: number }[] = [];
   for (const tx of transactions) {
     const date = tx.date || '';
     if (date < since) continue;
     if (tx.type === 'transfer') {
-      if (tx.cardPaymentFor === card.id) moves.push({ date, paise: -toPaise(tx.amount) });
+      if (tx.cardPaymentFor === card.id) moves.push({ id: tx.id, date, paise: -toPaise(tx.amount) });
     } else if (tx.linkedCreditCardId === card.id) {
-      moves.push({ date, paise: tx.type === 'income' ? -toPaise(tx.amount) : toPaise(tx.amount) });
+      moves.push({ id: tx.id, date, paise: tx.type === 'income' ? -toPaise(tx.amount) : toPaise(tx.amount) });
     }
   }
   // In date order; on the same day, charges before payments.
   moves.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.paise - a.paise));
-  let paise = toPaise(card.currentOutstanding || 0);
+  return moves;
+}
+
+function duesPaise(opening: number, moves: readonly { paise: number }[]) {
+  let paise = Math.max(0, toPaise(opening));
   for (const m of moves) paise = Math.max(0, paise + m.paise);
-  return fromPaise(paise);
+  return paise;
+}
+
+/**
+ * Sets what a card owes now to the amount the person typed (what the bank shows). Spends and
+ * payments already recorded from today are part of that amount; only ones recorded after this add
+ * or subtract. Earlier spends are not touched, so the bank balance does not change.
+ */
+export function withTypedDues(card: CreditCard, transactions: readonly Transaction[], amount: number, today: string): CreditCard {
+  const counted = cardMoves(card, transactions, today).map(m => m.id);
+  return { ...card, duesTyped: { date: today, amount: fromPaise(Math.max(0, toPaise(amount))), counted } };
 }
 
 /** Minimum due as banks usually set it: 5% of the dues, at least ₹200 (or the whole due if smaller). */

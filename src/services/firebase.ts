@@ -92,7 +92,7 @@ if (app) {
     authInstance = initializeAuth(app, {
       persistence: persistenceObj,
     });
-  } catch (initAuthErr) {
+  } catch {
     try {
       authInstance = getAuth(app);
     } catch (getAuthErr) {

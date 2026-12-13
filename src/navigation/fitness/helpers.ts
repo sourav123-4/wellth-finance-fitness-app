@@ -43,7 +43,7 @@ export const EMPTY_WEEK: WorkoutSplitDay[] = DAY_NAMES.map((dayName, dayIndex) =
 }));
 
 /** Records backed up to the signed-in account, so signing in again (on any phone) restores them. */
-export const SYNCED_KEYS = ['PROFILE', 'SPLIT', 'WORKOUTS', 'WEIGHTS', 'MEASUREMENTS', 'MEALS', 'ROUTINES', 'CHECKINS'] as const;
+export const SYNCED_KEYS = ['PROFILE', 'SPLIT', 'WORKOUTS', 'WEIGHTS', 'MEASUREMENTS', 'MEALS', 'ROUTINES', 'CHECKINS', 'FOODS'] as const;
 export type SyncedKey = (typeof SYNCED_KEYS)[number];
 export const cloudDocId = (name: SyncedKey) => `titanfit_${name.toLowerCase()}`;
 
@@ -70,7 +70,7 @@ export const DEFAULT_AI_MESSAGES: AIChatMessage[] = [
 export const DEFAULT_TODAY_MEALS: FoodMealLog[] = [];
 
 
-export const LIST_KEYS: SyncedKey[] = ['WORKOUTS', 'WEIGHTS', 'MEASUREMENTS', 'MEALS', 'ROUTINES', 'CHECKINS'];
+export const LIST_KEYS: SyncedKey[] = ['WORKOUTS', 'WEIGHTS', 'MEASUREMENTS', 'MEALS', 'ROUTINES', 'CHECKINS', 'FOODS'];
 
 /** Combines two copies of a history list by id (the newer copy wins a clash), in the app's usual order. */
 export function mergeById<T extends { id: string; date?: string }>(older: T[], newer: T[], ascending: boolean): T[] {

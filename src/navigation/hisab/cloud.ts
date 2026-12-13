@@ -246,6 +246,8 @@ export function useHisabCloud(h: Stage1) {
     budgets?: Record<string, number>;
   }>({ arrays: {} });
   const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Records changed on this phone that the cloud has not confirmed yet (the backup queue below). */
+  const pendingRef = useRef<Map<CloudArrayKey, Set<string>>>(new Map());
 
   const flushCloudUpdates = useCallback(() => {
     flushTimerRef.current = null;
@@ -253,20 +255,26 @@ export function useHisabCloud(h: Stage1) {
     pendingCloudRef.current = { arrays: {} };
     // Bookkeeping happens here, outside the state updater, which React may run more than once.
     const removedByKey: Partial<Record<CloudArrayKey, Set<string>>> = {};
+    // A record edited here and not yet confirmed by the cloud keeps the phone's version: the cloud
+    // copy is older (often the echo of the save before), and taking it would undo the edit for good.
+    const incomingByKey: Partial<Record<CloudArrayKey, any[]>> = {};
     cloudArrayCollections.forEach(([, stateKey]) => {
       const update = pending.arrays[stateKey];
       if (!update) return;
       const known = syncedRef.current.items[stateKey];
+      const waiting = pendingRef.current.get(stateKey);
+      const incoming = waiting?.size ? update.items.filter(item => !waiting.has(item?.id)) : update.items;
+      incomingByKey[stateKey] = incoming;
       const cloudIds = new Set(update.items.map(item => item?.id));
       // A record this phone saw in the cloud that the server no longer has was deleted on
       // another device. Cached snapshots can be partial, so only the server's word counts.
       if (update.fromServer) {
-        const removed = new Set(Array.from(known.keys()).filter(id => !cloudIds.has(id)));
+        const removed = new Set(Array.from(known.keys()).filter(id => !cloudIds.has(id) && !waiting?.has(id)));
         removed.forEach(id => known.delete(id));
         if (removed.size) removedByKey[stateKey] = removed;
       }
       // Cloud objects are what the server holds, so they count as synced as-is.
-      update.items.forEach(item => item?.id && known.set(item.id, item));
+      incoming.forEach(item => item?.id && known.set(item.id, item));
     });
     setState(current => {
       let next = current;
@@ -276,7 +284,7 @@ export function useHisabCloud(h: Stage1) {
         const removed = removedByKey[stateKey];
         const currentArray: any[] = (next as any)[stateKey] || [];
         const remaining = removed ? currentArray.filter(item => !removed.has(item?.id)) : currentArray;
-        const mergedRaw = mergeById(remaining, update.items, deletedIdsRef.current);
+        const mergedRaw = mergeById(remaining, incomingByKey[stateKey] || update.items, deletedIdsRef.current);
         const merged = stateKey === 'transactions' ? recategorizeOthers(mergedRaw as Transaction[]) : mergedRaw;
         if (haveItemsChanged(currentArray, merged)) next = { ...next, [stateKey]: merged };
       });
@@ -382,7 +390,6 @@ export function useHisabCloud(h: Stage1) {
   // has that exact version. Uploads start as soon as the cloud can be reached (they do not wait for
   // the cloud copy to finish loading), retry every 20 s, and survive closing the app, so a Wi-Fi
   // that cannot reach Google or a reinstall soon after can no longer lose entries silently.
-  const pendingRef = useRef<Map<CloudArrayKey, Set<string>>>(new Map());
   const pendingOwnerRef = useRef<string | null>(null);
   const prevItemsRef = useRef<HisabState | null>(null);
   const flushingRef = useRef(false);

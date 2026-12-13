@@ -383,7 +383,7 @@ export function ActionRow({
   title: string;
   sub: string;
   value: string;
-  actions: Array<{ label: string; tone?: 'soft' | 'danger' | 'success'; onPress: () => void }>;
+  actions: { label: string; tone?: 'soft' | 'danger' | 'success'; onPress: () => void }[];
   icon?: IconName;
 }) {
   const theme = useAppTheme();

@@ -43,10 +43,10 @@ export function CardsSection({ theme, state, totalCardOutstanding, setCardModalV
       <View style={styles.listContainer}>
         {state.creditCards.length ? (
           state.creditCards.map(card => {
-            const spend = getCreditCardSpend(card.id);
             const totalDue = getCardDues(card.id);
-            const limit = card.limit || Math.max(totalDue, 1);
-            const usedPct = Math.min(100, Math.round((totalDue / limit) * 100));
+            // No limit entered: say so, instead of showing a made-up limit and "available" amount.
+            const limit = card.limit > 0 ? card.limit : 0;
+            const usedPct = limit ? Math.min(100, Math.round((totalDue / limit) * 100)) : 0;
             const availableLimit = Math.max(0, limit - totalDue);
     
             return (
@@ -75,33 +75,46 @@ export function CardsSection({ theme, state, totalCardOutstanding, setCardModalV
                     <Text style={[styles.ccDueAmount, { color: theme.text }]}>{money(totalDue, state.currency)}</Text>
                   </View>
                   <View style={[styles.ccDueDayTag, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
-                    <Text style={[styles.ccDueDayText, { color: theme.warning }]}>Due: Day {card.dueDay}th</Text>
+                    <Text style={[styles.ccDueDayText, { color: theme.warning }]}>Due on the {ordinal(card.dueDay || 5)}</Text>
                   </View>
                 </View>
     
                 {/* Limit Progress */}
-                <View style={styles.ccLimitWrap}>
-                  <View style={[styles.ccLimitBg, { backgroundColor: theme.input }]}>
-                    <View
-                      style={[
-                        styles.ccLimitFill,
-                        {
-                          width: `${usedPct}%`,
-                          backgroundColor: usedPct > 80 ? theme.danger : usedPct > 50 ? theme.warning : theme.primary,
-                        },
-                      ]}
-                    />
+                {limit ? (
+                  <View style={styles.ccLimitWrap}>
+                    <View style={[styles.ccLimitBg, { backgroundColor: theme.input }]}>
+                      <View
+                        style={[
+                          styles.ccLimitFill,
+                          {
+                            width: `${usedPct}%`,
+                            backgroundColor: usedPct > 80 ? theme.danger : usedPct > 50 ? theme.warning : theme.primary,
+                          },
+                        ]}
+                      />
+                    </View>
+                    <View style={styles.ccLimitLabels}>
+                      <Text style={[styles.ccLimitSub, { color: theme.subtle }]}>
+                        Limit: {money(limit, state.currency)} ({usedPct}% used)
+                      </Text>
+                      <Text style={[styles.ccLimitSub, { color: theme.success }]}>
+                        Avail: {money(availableLimit, state.currency)}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={styles.ccLimitLabels}>
-                    <Text style={[styles.ccLimitSub, { color: theme.subtle }]}>
-                      Limit: {money(limit, state.currency)} ({usedPct}% used)
-                    </Text>
-                    <Text style={[styles.ccLimitSub, { color: theme.success }]}>
-                      Avail: {money(availableLimit, state.currency)}
-                    </Text>
-                  </View>
-                </View>
-    
+                ) : (
+                  <TouchableOpacity
+                    onPress={() => openEditCard(card)}
+                    disabled={!patch}
+                    activeOpacity={0.8}
+                    accessibilityLabel={`Set the credit limit of ${card.name}`}
+                    style={[styles.ccLimitWrap, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+                  >
+                    <Text style={[styles.ccLimitSub, { color: theme.warning }]}>Limit not set, so available credit is unknown</Text>
+                    <Text style={[styles.ccLimitSub, { color: theme.primary, fontWeight: '800' }]}>Set limit ›</Text>
+                  </TouchableOpacity>
+                )}
+
                 {/* Actions */}
                 <View style={styles.cardActionsRow}>
                   <TouchableOpacity
@@ -154,3 +167,5 @@ export function CardsSection({ theme, state, totalCardOutstanding, setCardModalV
     </View>
   );
 }
+
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;

@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Dimensions,
   StyleSheet,
   Text,
   View,
@@ -18,7 +17,6 @@ interface WeightTrendChartProps {
   goal?: WeightGoal;
 }
 
-const { width } = Dimensions.get('window');
 
 export const WeightTrendChart: React.FC<WeightTrendChartProps> = ({
   entries,
@@ -42,7 +40,6 @@ export const WeightTrendChart: React.FC<WeightTrendChartProps> = ({
   const maxW = Math.max(...weights, targetWeight, startWeight, currentWeight) + 1.5;
   const range = maxW - minW > 0 ? maxW - minW : 1;
 
-  const chartHeight = 120;
 
   // Progress counts only movement towards the target: losing weight on a bulk is 0%, not 100%.
   const totalChangeNeeded = targetWeight - startWeight;

@@ -1,7 +1,5 @@
 import { SpendDonut } from '../components/SpendDonut';
 import { Deferred } from '../components/Deferred';
-
-const DONUT_SIZE = 150;
 import { DailyActivityChart } from '../components/DailyActivityChart';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Share, Text, TextInput, View } from 'react-native';
@@ -24,6 +22,8 @@ import { YearlyReportModal } from './dashboard/YearlyReportModal';
 import { MerchantReportModal } from './dashboard/MerchantReportModal';
 import { RecentTransactions } from './dashboard/RecentTransactions';
 import { CashFlowCard } from './dashboard/CashFlowCard';
+
+const DONUT_SIZE = 150;
 
 export const DashboardScreen = React.memo(function DashboardScreen({
   state,
@@ -198,7 +198,7 @@ export const DashboardScreen = React.memo(function DashboardScreen({
     const curYear = Number(yearStr) || new Date().getFullYear();
     const curMonth = Number(monthStr) || (new Date().getMonth() + 1);
 
-    const months: Array<{ month: string; income: number; outflow: number }> = [];
+    const months: { month: string; income: number; outflow: number }[] = [];
     for (let i = 5; i >= 0; i--) {
       const d = new Date(curYear, curMonth - 1 - i, 1);
       const mStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;

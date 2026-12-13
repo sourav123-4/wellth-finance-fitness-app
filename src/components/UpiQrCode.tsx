@@ -4,7 +4,7 @@ import qrcode from 'qrcode-generator';
 
 const QUIET_ZONE_MODULES = 4; // ISO/IEC 18004 minimum margin, needed for reliable scanning
 
-type QrRow = Array<{ dark: boolean; length: number }>;
+type QrRow = { dark: boolean; length: number }[];
 
 /** Encodes on-device and returns horizontal runs per row, so each row renders a handful of Views. */
 export function encodeQrRows(value: string): { moduleCount: number; rows: QrRow[] } {

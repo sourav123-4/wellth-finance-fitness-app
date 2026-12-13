@@ -47,12 +47,15 @@ export const VoiceWorkoutModal: React.FC<VoiceWorkoutModalProps> = ({
       setIsListening(true);
       setInputText('');
       setAiFeedback(null);
+    } else {
+      // Stops the equalizer when the sheet closes; it would otherwise animate unseen until next open.
+      setIsListening(false);
     }
   }, [visible]);
 
   useEffect(() => {
     let animLoop: Animated.CompositeAnimation;
-    if (isListening) {
+    if (visible && isListening) {
       animLoop = Animated.loop(
         Animated.sequence([
           Animated.parallel([
@@ -74,7 +77,7 @@ export const VoiceWorkoutModal: React.FC<VoiceWorkoutModalProps> = ({
       animLoop.start();
     }
     return () => animLoop?.stop();
-  }, [isListening]);
+  }, [visible, isListening]);
 
   const handleSubmitText = async (textToParse?: string) => {
     const query = (textToParse || inputText).trim();
@@ -90,8 +93,6 @@ export const VoiceWorkoutModal: React.FC<VoiceWorkoutModalProps> = ({
       } else {
         // Fallback local regex parsing
         const weightMatch = query.match(/(\d+(\.\d+)?)\s*(kg|kilos|lbs|pounds)/i);
-        const setRepMatch = query.match(/(\d+)\s*(sets?)/i);
-        const repMatch = query.match(/(\d+)\s*(reps?)/i);
 
         if (query.toLowerCase().includes('weight') && weightMatch) {
           const w = parseFloat(weightMatch[1]);
@@ -101,7 +102,7 @@ export const VoiceWorkoutModal: React.FC<VoiceWorkoutModalProps> = ({
           setAiFeedback(`Captured: "${query}". Added to training session!`);
         }
       }
-    } catch (err) {
+    } catch {
       setAiFeedback(`Processed command: "${query}"`);
     } finally {
       setIsProcessing(false);

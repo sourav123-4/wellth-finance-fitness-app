@@ -136,6 +136,11 @@ export type CreditCard = {
   duesSince?: string;
   /** Bill and due days are set and earlier spends of the unpaid bill period are counted. */
   billCycleSet?: boolean;
+  /**
+   * The amount owed the person typed on `date` (what the bank showed). When set, dues are this plus
+   * spends and minus payments recorded after it; `counted` are the entries already part of it.
+   */
+  duesTyped?: { date: string; amount: number; counted: string[] };
 };
 
 export type SavingsGoal = {

@@ -3,6 +3,8 @@ import { parseInvestmentLine, normalizeInvestmentLine } from '../quickLine';
 import { recordUpdateForEntry } from '../links';
 import type { HisabState, Investment, Transaction } from '../../types';
 
+import { netOf, summariseLedger } from '../ledger';
+
 const box: Investment = { id: 'B1', name: 'Home box', category: SAVINGS_BOX_CATEGORY, type: 'Savings', monthlySip: 0, totalInvested: 5000, currentValue: 5000, platform: 'Home', startDate: '2026-12-01', targetAmount: 50000 };
 const tx = (over: Partial<Transaction>): Transaction => ({ id: 't', date: '2026-12-06', title: 'x', amount: 0, category: 'Investment', type: 'investment', paymentMethod: 'Cash', ...over });
 
@@ -40,8 +42,6 @@ describe('savings box', () => {
     expect(recordUpdateForEntry(state, putIn, null)!.patch.investments![0]).toMatchObject({ currentValue: 4000 });
   });
 });
-
-import { netOf, summariseLedger } from '../ledger';
 describe('savings box in the totals', () => {
   it('taking money out lowers Invested, not counted as income; the balance is the same', () => {
     const salary = tx({ id: 's', type: 'income', category: 'Income', amount: 50000 });

@@ -64,3 +64,32 @@ describe('buildReminderPlan', () => {
     expect(planFingerprint(buildReminderPlan(s, now))).toBe(planFingerprint(buildReminderPlan(s, now)));
   });
 });
+
+describe('card bill early warning and month summary', () => {
+  const card = { id: 'c1', name: 'IndusInd', bank: 'IndusInd', limit: 50000, statementDay: 15, dueDay: 5, currentOutstanding: 972, duesSince: '2026-12-01', billCycleSet: true };
+  const tx = (id: string, date: string, amount: number, type: 'expense' | 'income', category = 'Food') =>
+    ({ id, date, title: id, amount, category, type, paymentMethod: 'UPI' });
+
+  it('warns 3 days before a card bill with the amount', () => {
+    const plan = buildReminderPlan(base({ creditCards: [card] }), new Date(2026, 11, 13, 10));
+    const early = plan.find(r => r.id === 'card:c1:2027-01:early');
+    expect(early?.at).toBe(at(2027, 1, 2));
+    expect(early?.body).toBe('₹972 is due on the 5th. Keep the money ready in your bank.');
+  });
+
+  it('sends a month-end summary at 8 pm on the last day with spent, budget, top category, card dues and savings', () => {
+    const plan = buildReminderPlan(base({
+      creditCards: [card],
+      budgets: { Food: 5000, Bills: 5000 },
+      transactions: [tx('salary', '2026-12-01', 50000, 'income', 'Income'), tx('lunch', '2026-12-03', 3000, 'expense'), tx('wifi', '2026-12-04', 1000, 'expense', 'Bills')],
+    }), new Date(2026, 11, 13, 10));
+    const summary = plan.find(r => r.id === 'summary:2026-12');
+    expect(summary?.at).toBe(at(2026, 12, 31, 20));
+    expect(summary?.title).toBe('December money summary');
+    expect(summary?.body).toBe('Spent ₹4,000 of ₹10,000 budget. Most on Food: ₹3,000. Card dues ₹972. Saved ₹46,000.');
+  });
+
+  it('skips the summary when the month has no money recorded', () => {
+    expect(buildReminderPlan(base(), new Date(2026, 11, 13)).some(r => r.id.startsWith('summary'))).toBe(false);
+  });
+});

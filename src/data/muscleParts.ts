@@ -2,14 +2,14 @@ import { MuscleGroup } from '../types/fitness';
 
 export const ALL_MUSCLE_PARTS_BREAKDOWN: Record<
   MuscleGroup,
-  Array<{
+  {
     id: string;
     name: string;
     target: string;
     color: string;
     primaryExerciseId: string;
     exercises: string[];
-  }>
+  }[]
 > = {
   arms: [
     {

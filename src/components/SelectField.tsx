@@ -25,7 +25,7 @@ export const SelectField = React.memo(function SelectField({
 }: {
   label?: string;
   value: string;
-  options: Array<SelectOption | string>;
+  options: (SelectOption | string)[];
   onChange: (val: string) => void;
   placeholder?: string;
 }) {

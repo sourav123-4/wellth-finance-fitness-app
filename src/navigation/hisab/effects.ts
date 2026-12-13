@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { HisabState, Investment } from '../../types';
 import { onReminderTapped, syncDueReminders } from '../../services/dueReminders';
+import { backUpToFolder } from '../../services/autoBackup';
 import { dueRecurringEntries } from '../../utils/recurringAuto';
 import { budgetCrossings } from '../../utils/budgetAlerts';
 import { depositInfo } from '../../utils/depositMath';
@@ -24,7 +25,23 @@ export function useHisabEffects(h: Stage8) {
     }, 1500);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, state.loans, state.investments, state.creditCards, state.recurringRules, state.debts, state.transactions, state.currency]);
+  }, [loaded, state.loans, state.investments, state.creditCards, state.recurringRules, state.debts, state.transactions, state.currency, state.budgets]);
+
+  // The weekly backup file, once the records have settled after launch (it waits for the cloud
+  // copy, so a fresh phone does not write an empty backup over a good one).
+  const backupCheckedRef = useRef(false);
+  useEffect(() => {
+    if (!loaded || waitingForCloud || backupCheckedRef.current) return;
+    backupCheckedRef.current = true;
+    const timer = setTimeout(() => whenIdle(() => {
+      backUpToFolder(h.state).then(result => {
+        if (result instanceof Error) {
+          showToast({ title: 'Weekly backup failed', message: 'Open Settings → Automatic backup file and choose the folder again.', type: 'warning', duration: 4500 });
+        }
+      });
+    }), 8000);
+    return () => clearTimeout(timer);
+  }, [loaded, waitingForCloud]);
 
   useEffect(() => onReminderTapped(openTab), [openTab]);
 

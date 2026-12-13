@@ -12,12 +12,13 @@ import {
 import { TouchableOpacity } from '../components/Touchable';
 import { KeyboardAvoidingView } from '../components/KeyboardAvoidingView';
 import { Button, Card, ChipRow, DatePickerField, Empty, Field, money } from '../components/UI';
+import { withTypedDues , minimumDue } from '../utils/cardDues';
+import { localDateISO } from '../utils/date';
 import { BillCalendarEvent, CreditCard, FinanceInsight, HisabPatch, HisabState, SavingsGoal } from '../types';
 import { useAppTheme } from '../theme/appTheme';
 import { AppIcon } from '../components/AppIcon';
 import { useHisabAction } from '../navigation/HisabAppContext';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
-import { minimumDue } from '../utils/cardDues';
 import { shortMonth } from '../utils/fastFormat';
 import { styles } from './PlannerScreen.styles';
 import { CardsSection } from './planner/CardsSection';
@@ -226,24 +227,28 @@ export const PlannerScreen = React.memo(function PlannerScreen({
       return;
     }
     if (editingCardId && patch) {
-      // Dues entered here replace what the card owes now; spends already recorded stay as they are.
+      // Dues typed here become exactly what the card owes now; spends already recorded stay as they are.
       const duesNow = getCardDues(editingCardId);
-      const entered = form.cardOutstanding === '' ? duesNow : num(form.cardOutstanding);
+      const typed = form.cardOutstanding !== '' && Math.round(num(form.cardOutstanding) * 100) !== Math.round(duesNow * 100);
       patch(current => ({
-        creditCards: current.creditCards.map(c => (c.id !== editingCardId ? c : {
-          ...c,
-          name: form.cardName.trim(),
-          bank: form.cardBank || '',
-          limit: num(form.cardLimit),
-          ...(() => {
-            const statementDay = Math.min(31, Math.max(1, Math.round(num(form.cardStatement) || c.statementDay || 15)));
-            const dueDay = Math.min(31, Math.max(1, Math.round(num(form.cardDue) || c.dueDay || 5)));
-            // New bill dates: count the card's unpaid bill period again from them.
-            const moved = statementDay !== c.statementDay || dueDay !== c.dueDay;
-            return { statementDay, dueDay, ...(moved ? { billCycleSet: false } : {}) };
-          })(),
-          currentOutstanding: Math.max(0, (c.currentOutstanding || 0) + entered - duesNow),
-        })),
+        creditCards: current.creditCards.map(c => {
+          if (c.id !== editingCardId) return c;
+          const statementDay = Math.min(31, Math.max(1, Math.round(num(form.cardStatement) || c.statementDay || 15)));
+          const dueDay = Math.min(31, Math.max(1, Math.round(num(form.cardDue) || c.dueDay || 5)));
+          // New bill dates: count the card's unpaid bill period again from them, unless the person
+          // typed the amount due now or before (then that figure is the truth and nothing is recounted).
+          const moved = statementDay !== c.statementDay || dueDay !== c.dueDay;
+          const next: CreditCard = {
+            ...c,
+            name: form.cardName.trim(),
+            bank: form.cardBank || '',
+            limit: num(form.cardLimit),
+            statementDay,
+            dueDay,
+            ...(moved && !typed && !c.duesTyped ? { billCycleSet: false } : {}),
+          };
+          return typed ? withTypedDues(next, current.transactions, num(form.cardOutstanding), localDateISO()) : next;
+        }),
       }));
       setEditingCardId(null);
       setForm({ ...form, ...CARD_FIELDS });

@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ActiveExerciseLog, AIChatMessage, BodyMeasurement, FoodMealLog, MuscleGroup, UserProfile, WeightEntry, WorkoutSession, WorkoutSet, WorkoutSplitDay, DayCheck, Routine } from '../types/fitness';
+import { ActiveExerciseLog, AIChatMessage, BodyMeasurement, FoodMealLog, MuscleGroup, UserProfile, WeightEntry, WorkoutSession, WorkoutSet, WorkoutSplitDay, DayCheck, Routine, CustomFood } from '../types/fitness';
 import { EXERCISES_DATABASE } from '../data/exercisesData';
 import { migrateRetiredExercises } from '../data/retiredExercises';
 import { AppThemeName } from '../theme/appTheme';
@@ -20,6 +20,7 @@ import { cmpStr } from '../utils/fastFormat';
 
 import type { FitnessContextType } from './fitness/contextType';
 import { createRoutineActions } from './fitness/routines';
+import { createCustomFoodActions, useVisibleCustomFoods } from './fitness/customFoods';
 import { DEFAULT_PROFILE, EMPTY_WEEK, SYNCED_KEYS, type SyncedKey, cloudDocId, withoutSamples, DEFAULT_WEIGHT_HISTORY, DEFAULT_MEASUREMENTS, DEFAULT_WORKOUT_HISTORY, DEFAULT_AI_MESSAGES, DEFAULT_TODAY_MEALS, LIST_KEYS, mergeById, fitForCloud, keysFor } from './fitness/helpers';
 
 export { EMPTY_WEEK } from './fitness/helpers';
@@ -49,6 +50,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutSession[]>(DEFAULT_WORKOUT_HISTORY);
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>(DEFAULT_WEIGHT_HISTORY);
   const [routines, setRoutines] = useState<Routine[]>([]);
+  const [customFoods, setCustomFoods] = useState<CustomFood[]>([]);
   const [checkins, setCheckins] = useState<DayCheck[]>([]);
   const [bodyMeasurements, setBodyMeasurements] = useState<BodyMeasurement[]>(DEFAULT_MEASUREMENTS);
   const [activeWorkout, setActiveWorkout] = useState<WorkoutSession | null>(null);
@@ -57,7 +59,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
   const [aiChatHistory, setAiChatHistory] = useState<AIChatMessage[]>(DEFAULT_AI_MESSAGES);
   const [meals, setMeals] = useState<FoodMealLog[]>(DEFAULT_TODAY_MEALS);
   const [themeName, setThemeNameState] = useState<AppThemeName>('cyber');
-  const [isOnline, setIsOnline] = useState(true);
+  const [isOnline] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(true);
   const [activeRestTimer, setActiveRestTimer] = useState<number | null>(null);
@@ -146,6 +148,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
     setMeals(DEFAULT_TODAY_MEALS);
     setRoutines([]);
     setCheckins([]);
+    setCustomFoods([]);
     loadLocalData(() => cancelled);
     return () => {
       cancelled = true;
@@ -169,6 +172,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
         savedMeta,
         savedRoutines,
         savedCheckins,
+        savedFoods,
       ] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
         AsyncStorage.getItem(STORAGE_KEYS.SPLIT),
@@ -182,6 +186,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
         AsyncStorage.getItem(STORAGE_KEYS.META),
         AsyncStorage.getItem(STORAGE_KEYS.ROUTINES),
         AsyncStorage.getItem(STORAGE_KEYS.CHECKINS),
+        AsyncStorage.getItem(STORAGE_KEYS.FOODS),
       ]);
       if (isCancelled()) return;
       if (savedMeta) metaRef.current = JSON.parse(savedMeta);
@@ -197,6 +202,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
       if (savedMeals) setMeals(withoutSamples(JSON.parse(savedMeals)));
       if (savedRoutines) setRoutines(JSON.parse(savedRoutines));
       if (savedCheckins) setCheckins(JSON.parse(savedCheckins));
+      if (savedFoods) setCustomFoods(JSON.parse(savedFoods));
       // Records saved here that had not reached the cloud before the app closed.
       const waiting: string[] = JSON.parse((await AsyncStorage.getItem(pendingKeyRef.current)) || '[]');
       for (const name of waiting) {
@@ -221,6 +227,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
     else if (name === 'MEASUREMENTS') setBodyMeasurements(withoutSamples(value || []));
     else if (name === 'ROUTINES') setRoutines(Array.isArray(value) ? value : []);
     else if (name === 'CHECKINS') setCheckins(Array.isArray(value) ? value : []);
+    else if (name === 'FOODS') setCustomFoods(Array.isArray(value) ? value : []);
     else setMeals(withoutSamples(value || []));
   };
 
@@ -340,6 +347,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
     setMeals([]);
     setRoutines([]);
     setCheckins([]);
+    setCustomFoods([]);
     setActiveWorkout(null);
     setAiChatHistory(DEFAULT_AI_MESSAGES);
     await Promise.all([
@@ -639,6 +647,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
     return nextStreak;
   };
 
+  const { saveCustomFood, deleteCustomFood } = createCustomFoodActions({ customFoods, setCustomFoods, persist });
   const { saveRoutine, deleteRoutine, startRoutine, toggleRoutineCheck, markRoutineDone, undoRoutineDone } = createRoutineActions({ routines, setRoutines, checkins, setCheckins, workoutHistory, setWorkoutHistory, profile, setProfile, persist, startWorkout, firstSetFor, volumeOf });
 
   const cancelActiveWorkout = () => {
@@ -900,6 +909,8 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
     toggleRoutineCheck,
     markRoutineDone,
     undoRoutineDone,
+    saveCustomFood,
+    deleteCustomFood,
     backUpFitnessNow: () => {
       if (cloudReadyRef.current) pushDirty();
       else setPullAttempt(n => n + 1);
@@ -925,6 +936,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
     resetFitnessData,
   });
 
+  const visibleFoods = useVisibleCustomFoods(customFoods);
   const visibleRoutines = useMemo(
     () => routines.filter(r => !r.deletedAt).sort((a, b) => cmpStr(a.createdAt + a.id, b.createdAt + b.id)),
     [routines],
@@ -934,6 +946,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
     // Offline mode has no cloud backup, so nothing is "waiting" for one.
     pendingBackup: expectsCloud ? pendingBackup : 0,
     routines: visibleRoutines,
+    customFoods: visibleFoods,
     checkins,
     profile,
     exercises: EXERCISES_DATABASE,
@@ -958,7 +971,7 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
     hasHistory,
     planSetupRequested,
     ...actions,
-  }), [actions, profile, weeklySplit, workoutHistory, weightHistory, bodyMeasurements, activeWorkout, aiChatHistory, themeName, isOnline, isLoading, isAuthenticated, activeRestTimer, meals, mealsToday, totalConsumedCalories, totalConsumedProtein, totalConsumedCarbs, totalConsumedFats, cloudChecked, hasHistory, planSetupRequested, pendingBackup, expectsCloud, visibleRoutines, checkins]);
+  }), [actions, profile, weeklySplit, workoutHistory, weightHistory, bodyMeasurements, activeWorkout, aiChatHistory, themeName, isOnline, isLoading, isAuthenticated, activeRestTimer, meals, mealsToday, totalConsumedCalories, totalConsumedProtein, totalConsumedCarbs, totalConsumedFats, cloudChecked, hasHistory, planSetupRequested, pendingBackup, expectsCloud, visibleRoutines, visibleFoods, checkins]);
 
   return (
     <FitnessContext.Provider value={value}>

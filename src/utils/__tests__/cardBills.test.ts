@@ -1,4 +1,4 @@
-import { cardDues, catchUpCardBills, defaultBillDays, unpaidBillStart } from '../cardDues';
+import { cardDues, catchUpCardBills, defaultBillDays, unpaidBillStart, withTypedDues } from '../cardDues';
 import { resolveCardEntries } from '../cardEntry';
 import { summariseLedger } from '../ledger';
 import type { CreditCard, Transaction } from '../../types';
@@ -124,5 +124,43 @@ describe('new entries', () => {
     const idfc = { ...card({ id: 'idfc', name: 'IDFC Credit Card', bank: 'IDFC' }), statementDay: 19, dueDay: 5, duesSince: '2026-11-20', billCycleSet: true };
     const res = resolveCardEntries([tx('b', '2026-11-28', 650, 'idfc credit card dinner')], [idfc], TODAY, newId);
     expect(cardDues(idfc, res.entries)).toBe(650);
+  });
+});
+
+describe('typing what the card owes', () => {
+  // Spent 500, paid 1000 (more than was due), then spent 300: the card owes 300.
+  const txs = [
+    tx('s1', '2026-12-01', 500, 'Shoes', { linkedCreditCardId: 'c' }),
+    tx('p1', '2026-12-03', 1000, 'Card payment', { type: 'transfer', cardPaymentFor: 'c' }),
+    tx('s2', '2026-12-12', 300, 'Food', { linkedCreditCardId: 'c' }),
+  ];
+  const base = card({ duesSince: '2026-12-01', currentOutstanding: 0 });
+
+  it.each([2000, 300, 1250.5, 0, 50])('makes the card owe exactly %s', typed => {
+    expect(cardDues(base, txs)).toBe(300);
+    expect(cardDues(withTypedDues(base, txs, typed, TODAY), txs)).toBe(typed);
+  });
+
+  it('adds spends and takes off payments recorded after the amount was typed', () => {
+    const set = withTypedDues(base, txs, 1000, TODAY);
+    const later = [
+      ...txs,
+      tx('s3', TODAY, 200, 'Fuel', { linkedCreditCardId: 'c' }),
+      tx('s4', '2026-12-14', 100, 'Tea', { linkedCreditCardId: 'c' }),
+      tx('p2', '2026-12-15', 400, 'Card payment', { type: 'transfer', cardPaymentFor: 'c' }),
+    ];
+    expect(cardDues(set, later)).toBe(1000 + 200 + 100 - 400);
+  });
+
+  it('ignores earlier entries added or changed afterwards: the typed amount already had them', () => {
+    const set = withTypedDues(base, txs, 800, TODAY);
+    const changed = [...txs.map(t => (t.id === 's1' ? { ...t, amount: 900 } : t)), tx('old', '2026-12-02', 50, 'Snack', { linkedCreditCardId: 'c' })];
+    expect(cardDues(set, changed)).toBe(800);
+  });
+
+  it('leaves the bank balance alone (card spends stay kept out of it from the same date)', () => {
+    const set = withTypedDues(base, txs, 2000, TODAY);
+    expect(set.duesSince).toBe(base.duesSince);
+    expect(deferred([set], txs)).toBe(deferred([base], txs));
   });
 });

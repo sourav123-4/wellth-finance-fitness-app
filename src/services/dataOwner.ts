@@ -22,6 +22,8 @@ export const TITANFIT_STORAGE_KEYS = {
   ROUTINES: '@titanfit_routines',
   /** Daily checkpoints: exercises ticked off and days marked done. */
   CHECKINS: '@titanfit_checkins',
+  /** Foods the person saved with their own calories. */
+  FOODS: '@titanfit_foods',
   /** When each synced key was last saved on this phone, to pick the newer of local and cloud. */
   META: '@titanfit_meta',
 } as const;

@@ -84,7 +84,7 @@ export function HisabAppProvider({ children }: { children: ReactNode }) {
   Object.assign(h, useHisabPlanner(h));
   Object.assign(h, useHisabAuth(h));
   Object.assign(h, useHisabEffects(h));
-  const { actionLoading, activeModalOpen, activeTab, addCreditCard, addDebt, addFromLine, addGoal, addInvestment, addLoan, addRecurring, addSalary, addSplitExpense, addToBox, addTransactions, authBusy, authError, authForm, authMode, authReady, backUpNow, backupText, billCalendarEvents, buildBackup, cancelManualEdit, categoryFilter, cloudOwnerReady, confirmVoiceEntries, contributeGoal, creditSalary, currentMonth, dataOwner, dataSettling, dateFilter, dismissToast, editTransaction, editVoiceInHisab, eraseLocalDataAndSignOut, filterTrigger, form, generateRecurringForMonth, getCardDues, getCreditCardSpend, getThemeBg, handleLogout, handlePasswordChangeFromProfile, handleSaveProfile, handleVoiceSuggestion, importBackup, importText, isLocked, isRefreshing, isTabReady, isTranscribing, ledger, loaded, localOnly, lock, manual, metrics, monthlyInsights, networkOnline, onRefresh, openAuth, openCategoryInHisab, openDayInHisab, openTab, patch, patchState, payEmi, paySip, pendingBackupCount, phonePeModalOpen, quickText, recordCardPayment, recorderState, recordingDuration, removeCreditCard, removeDebt, removeDebtPayment, removeGoal, removeInvestment, removeLoan, removeRecurring, removeSalary, removeTransaction, renderAuthGate, resetAppLockAfterVerification, resetVoiceState, saveManual, saveSmartEntry, setActiveModalOpen, setAppLockPin, setBackupText, setCategoryFilter, setCurrentTab, setForm, setImportText, setManual, setMonth, setPhonePeModalOpen, setQuickText, setState, setTypeFilter, setUnreadNotifCount, setVoiceModalOpen, settleDebt, shiftMonth, shouldShowAuthGate, showToast, startRecording, state, stopRecording, syncStatus, takeFromBox, toast, toggleRecurring, toggleRecurringAutoAdd, toggleVoiceEntry, transcribedText, txs, typeFilter, unlock, unreadNotifCount, updateDebt, updateSalary, upgradePinHash, user, voiceModalOpen, voiceParsedEntries, withActionLoader } = h;
+  const { actionLoading, activeModalOpen, activeTab, addCheckedEntries, addCreditCard, addDebt, addFromLine, addGoal, addInvestment, addLoan, addRecurring, addSalary, addSplitExpense, addToBox, addTransactions, authBusy, authError, authForm, authMode, authReady, backUpNow, backupText, billCalendarEvents, buildBackup, cancelManualEdit, categoryFilter, cloudOwnerReady, confirmVoiceEntries, contributeGoal, creditSalary, currentMonth, dataOwner, dataSettling, dateFilter, dismissToast, editTransaction, editVoiceInHisab, eraseLocalDataAndSignOut, filterTrigger, form, generateRecurringForMonth, getCardDues, getCreditCardSpend, getThemeBg, handleLogout, handlePasswordChangeFromProfile, handleSaveProfile, handleVoiceSuggestion, importBackup, importText, isLocked, isRefreshing, isTabReady, isTranscribing, ledger, loaded, localOnly, lock, manual, metrics, monthlyInsights, networkOnline, onRefresh, openAuth, openCategoryInHisab, openDayInHisab, openTab, patch, patchState, payEmi, paySip, pendingBackupCount, phonePeModalOpen, quickText, recordCardPayment, recorderState, recordingDuration, removeCreditCard, removeDebt, removeDebtPayment, removeGoal, removeInvestment, removeLoan, removeRecurring, removeSalary, removeTransaction, renderAuthGate, resetAppLockAfterVerification, resetVoiceState, saveManual, saveSmartEntry, setActiveModalOpen, setAppLockPin, setBackupText, setCategoryFilter, setCurrentTab, setForm, setImportText, setManual, setMonth, setPhonePeModalOpen, setQuickText, setState, setTypeFilter, setUnreadNotifCount, setVoiceModalOpen, settleDebt, shiftMonth, shouldShowAuthGate, showToast, startRecording, state, stopRecording, syncStatus, takeFromBox, toast, toggleRecurring, toggleRecurringAutoAdd, toggleVoiceEntry, transcribedText, txs, typeFilter, unlock, unreadNotifCount, updateDebt, updateSalary, upgradePinHash, user, voiceModalOpen, voiceParsedEntries, withActionLoader } = h;
 
   const contextValue = useMemo<HisabAppContextValue>(() => ({
     activeTab,
@@ -110,6 +110,7 @@ export function HisabAppProvider({ children }: { children: ReactNode }) {
     activeModalOpen,
     setActiveModalOpen,
     confirmVoiceEntries,
+    addCheckedEntries,
     editVoiceInHisab,
     resetVoiceState,
     startRecording,
@@ -243,6 +244,7 @@ export function HisabAppProvider({ children }: { children: ReactNode }) {
     phonePeModalOpen,
     activeModalOpen,
     confirmVoiceEntries,
+    addCheckedEntries,
     editVoiceInHisab,
     resetVoiceState,
     handleVoiceSuggestion,

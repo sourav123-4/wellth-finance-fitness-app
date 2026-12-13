@@ -1,4 +1,5 @@
 import { FoodEntry, INDIAN_FOODS, ServingUnit, foodById, gramsFor, nutritionFor } from '../data/indianFoods';
+import { customFoodEntries, customFoodsVersion } from '../data/customFoods';
 
 /** One food in a meal, with its amount and nutrition. */
 export interface MealItem {
@@ -133,12 +134,31 @@ const SEPARATORS =
 
 type AliasEntry = { alias: string; food: FoodEntry; latin: boolean };
 
-const ALIASES: AliasEntry[] = INDIAN_FOODS.flatMap(food =>
-  food.aliases.map(a => {
-    const alias = a.normalize('NFC').toLowerCase();
-    return { alias, food, latin: isLatin(alias) };
-  }),
-).sort((a, b) => b.alias.length - a.alias.length);
+const aliasesOf = (foods: readonly FoodEntry[]): AliasEntry[] =>
+  foods.flatMap(food =>
+    food.aliases.map(a => {
+      const alias = a.normalize('NFC').toLowerCase();
+      return { alias, food, latin: isLatin(alias) };
+    }),
+  );
+const byLength = (a: AliasEntry, b: AliasEntry) => b.alias.length - a.alias.length;
+const ALIASES: AliasEntry[] = aliasesOf(INDIAN_FOODS).sort(byLength);
+
+// The person's own foods come first, so a saved "chicken curry" wins over the table's (the sort is
+// stable: on equal length, the earlier one is matched first). Rebuilt only when they change.
+let withCustom = { version: -1, aliases: ALIASES, words: new Set<string>() };
+function currentAliases() {
+  const version = customFoodsVersion();
+  if (withCustom.version !== version) {
+    const own = aliasesOf(customFoodEntries());
+    withCustom = {
+      version,
+      aliases: own.length ? [...own, ...ALIASES].sort(byLength) : ALIASES,
+      words: new Set(own.filter(a => a.latin).flatMap(a => a.alias.split(' '))),
+    };
+  }
+  return withCustom;
+}
 
 // ---------- Spelling tolerance ----------
 
@@ -204,7 +224,7 @@ export function correctSpelling(clean: string): { text: string; fixes: [string, 
       return fixed;
     }
     if (word.length < 4) return word;
-    if (KNOWN_WORDS.has(word) || KNOWN_WORDS.has(word.replace(/(?:es|s|er|r)$/, ''))) return word;
+    if (KNOWN_WORDS.has(word) || KNOWN_WORDS.has(word.replace(/(?:es|s|er|r)$/, '')) || currentAliases().words.has(word)) return word;
     const baseMax = word.length >= 7 ? 2 : 1;
     let best: string | null = null;
     let bestD = 99;
@@ -243,7 +263,7 @@ const INDIC_SUFFIX = /^(?:এর|ের|র|ে|টা|টি|টো|টুক�
 function findFoods(seg: string): FoodHit[] {
   const used: boolean[] = new Array(seg.length).fill(false);
   const hits: FoodHit[] = [];
-  for (const { alias, food, latin } of ALIASES) {
+  for (const { alias, food, latin } of currentAliases().aliases) {
     let from = 0;
     while (from <= seg.length - alias.length) {
       const at = seg.indexOf(alias, from);

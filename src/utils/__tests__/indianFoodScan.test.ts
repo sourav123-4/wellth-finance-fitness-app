@@ -2,7 +2,7 @@ import { parseMeal } from '../mealParser';
 import { GEMINI_FAST_MODELS, GEMINI_SMART_MODELS, thinkingConfigFor } from '../../config/aiModels';
 
 jest.mock('../../services/geminiAiService', () => ({ getActiveGeminiApiKey: async () => null }));
-jest.mock('../../services/aiProxy', () => ({ geminiGenerateContent: jest.fn(), isAiProxyAvailable: () => true }));
+jest.mock('../../services/aiProxy', () => ({ geminiGenerateContent: jest.fn(), groqChatViaProxy: jest.fn(), isAiProxyAvailable: () => true }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { analyzeFoodFromText, analyzeFoodFromImage } = require('../../services/nutritionAiService');
@@ -22,6 +22,8 @@ const reply = (items: object[]) => ({
 
 beforeEach(() => {
   aiProxy.geminiGenerateContent.mockReset();
+  aiProxy.groqChatViaProxy.mockReset();
+  aiProxy.groqChatViaProxy.mockResolvedValue({ ok: false, status: 503, data: null });
   jest.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -93,8 +95,52 @@ describe('AI models', () => {
       return { ok: false, status: 0, data: null };
     });
     await expect(analyzeFoodFromImage('file:///x.jpg', 'abc')).rejects.toThrow(/too long/);
-    expect(now - 1_000_000).toBeLessThanOrEqual(35000);
+    expect(now - 1_000_000).toBeLessThanOrEqual(40000);
     spy.mockRestore();
+  });
+
+  it('asks the next model when the first is slow, and uses the first good answer', async () => {
+    jest.useFakeTimers();
+    try {
+      // The first model hangs until its own time limit; the second answers at once.
+      aiProxy.geminiGenerateContent
+        .mockImplementationOnce((_m: string, _b: unknown, _k: unknown, wait: number) => new Promise(r => setTimeout(() => r({ ok: false, status: 0, data: null }), wait)))
+        .mockResolvedValueOnce(reply([{ key: 'naan', name: 'Butter naan', amount: '2 naan', grams: 180, calories: 520, protein: 16, carbs: 90, fats: 11 }]));
+      const scan = analyzeFoodFromImage('file:///x.jpg', 'abc');
+      await jest.advanceTimersByTimeAsync(7500);
+      const r = await scan;
+      expect(r.items[0]).toMatchObject({ foodId: 'naan', grams: 180 });
+      expect(aiProxy.geminiGenerateContent).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('retries a model once when Google is overloaded (503)', async () => {
+    aiProxy.geminiGenerateContent
+      .mockResolvedValueOnce({ ok: false, status: 503, data: null })
+      .mockResolvedValueOnce(reply([{ key: 'roti', name: 'Roti', amount: '2 rotis', grams: 80, calories: 210, protein: 7, carbs: 38, fats: 4 }]));
+    const r = await analyzeFoodFromText('zorbo 2 roti');
+    expect(aiProxy.geminiGenerateContent.mock.calls[1][0]).toBe(aiProxy.geminiGenerateContent.mock.calls[0][0]);
+    expect(r.items[0].foodId).toBe('roti');
+  });
+
+  it('reads a food bill: counts the order and says what was left out', async () => {
+    aiProxy.geminiGenerateContent.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      data: { candidates: [{ content: { parts: [{ text: JSON.stringify({
+        isFood: true, receipt: true, name: 'Spice Garden', skipped: ['Packing charge'],
+        items: [
+          { key: 'chicken_biryani', name: 'Chicken biryani (full)', amount: '1 full plate', grams: 450, calories: 760, protein: 36, carbs: 90, fats: 29 },
+          { key: 'naan', name: 'Butter naan', amount: '2 naan', grams: 180, calories: 540, protein: 16, carbs: 90, fats: 12 },
+        ],
+      }) }] } }] },
+    });
+    const r = await analyzeFoodFromImage('file:///bill.jpg', 'abc');
+    expect(r.items.map((i: { grams: number }) => i.grams)).toEqual([450, 180]);
+    expect(r.calories).toBe(765 + 522);
+    expect(r.healthNote).toMatch(/whole order is counted.*Not counted: Packing charge/);
   });
 
   it('asks the photo model with its own thinking setting first', async () => {
@@ -104,5 +150,41 @@ describe('AI models', () => {
     expect(model).toBe(GEMINI_SMART_MODELS[0]);
     expect(body.generationConfig.thinkingConfig).toEqual(thinkingConfigFor(model, 'low'));
     expect(r.calories).toBe(432);
+  });
+});
+
+describe('photo backup outside Google', () => {
+  const groqReply = (obj: object) => ({ ok: true, status: 200, data: { choices: [{ message: { content: JSON.stringify(obj) } }] } });
+
+  it('reads the photo with Groq when Gemini is overloaded, matching names to the food table', async () => {
+    aiProxy.geminiGenerateContent.mockResolvedValue({ ok: false, status: 503, data: null });
+    aiProxy.groqChatViaProxy.mockResolvedValue(groqReply({
+      isFood: true, name: 'Dinner', confidence: 70,
+      items: [{ key: null, name: 'Butter naan', amount: '2 naan', grams: 180, calories: 520, protein: 16, carbs: 90, fats: 11 }],
+    }));
+    const res = await analyzeFoodFromImage('file:///x.jpg', 'abc');
+    expect(res.items[0].foodId).toBe('butter_naan');
+    const body = aiProxy.groqChatViaProxy.mock.calls[0][0];
+    expect(body.model).toBe('qwen/qwen3.8-27b');
+    // The photo is sent, the long food table is not.
+    expect(body.messages[0].content[1].image_url.url).toBe('data:image/jpeg;base64,abc');
+    expect(body.messages[0].content[0].text).not.toMatch(/FOOD TABLE \(key/);
+    expect(body.messages[0].content[0].text.length).toBeLessThan(9000);
+  });
+
+  it('is not reported as "too many scans" when only Groq is rate limited', async () => {
+    aiProxy.geminiGenerateContent.mockResolvedValue({ ok: false, status: 503, data: null });
+    aiProxy.groqChatViaProxy.mockResolvedValue({ ok: false, status: 429, data: null });
+    await expect(analyzeFoodFromImage('file:///x.jpg', 'abc')).rejects.toThrow(/not answering/);
+  });
+
+  it('keeps going when the Groq call itself throws', async () => {
+    aiProxy.groqChatViaProxy.mockRejectedValue(new Error('network'));
+    aiProxy.geminiGenerateContent
+      .mockResolvedValueOnce({ ok: false, status: 404, data: null })
+      .mockResolvedValueOnce({ ok: false, status: 404, data: null })
+      .mockResolvedValueOnce(reply([{ key: 'roti', name: 'Roti', amount: '2 rotis', grams: 80, calories: 210, protein: 7, carbs: 38, fats: 4 }]));
+    const res = await analyzeFoodFromImage('file:///x.jpg', 'abc');
+    expect(res.items[0].foodId).toBe('roti');
   });
 });

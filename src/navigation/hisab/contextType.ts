@@ -33,6 +33,7 @@ export type HisabAppContextType = {
   activeModalOpen: boolean;
   setActiveModalOpen: (open: boolean) => void;
   confirmVoiceEntries: (entries: Transaction[]) => void;
+  addCheckedEntries: (entries: Transaction[]) => void;
   editVoiceInHisab: (text: string) => void;
   resetVoiceState: () => void;
   startRecording: () => Promise<void>;

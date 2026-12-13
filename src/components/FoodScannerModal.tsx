@@ -37,6 +37,8 @@ import {
 } from '../services/nutritionAiService';
 import { clockTime } from '../utils/fastFormat';
 import { makeStyles } from './FoodScannerModal.styles';
+import { MyFoodDraft, MyFoodForm, MyFoodsSection } from './food/MyFoods';
+import { PacketScanButton } from './food/PacketScan';
 
 interface FoodScannerModalProps {
   visible: boolean;
@@ -113,6 +115,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
   // What the user sees and can change on the result: every field is editable.
   const [editableName, setEditableName] = useState('');
   const [editablePortion, setEditablePortion] = useState('');
+  const [myFoodDraft, setMyFoodDraft] = useState<MyFoodDraft | null>(null);
   const [portionMultiplier, setPortionMultiplier] = useState(1);
   // Values for one serving (1x); the fields show these times the serving multiplier.
   const [baseMacros, setBaseMacros] = useState<MacroValues>(ZERO_MACROS);
@@ -219,7 +222,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const asset = result.assets[0];
-        await processRealFoodPhoto(asset.uri);
+        await processRealFoodPhoto(asset.uri, asset.width, asset.height);
       }
     } catch (e: any) {
       console.warn('Camera error:', e);
@@ -246,7 +249,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const asset = result.assets[0];
-        await processRealFoodPhoto(asset.uri);
+        await processRealFoodPhoto(asset.uri, asset.width, asset.height);
       }
     } catch (e: any) {
       console.warn('Gallery error:', e);
@@ -255,7 +258,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
   };
 
   // Analyze the real food image using AI Vision
-  const processRealFoodPhoto = async (uri: string) => {
+  const processRealFoodPhoto = async (uri: string, width = 0, height = 0) => {
     const scanId = ++scanIdRef.current;
     const previousPhoto = capturedPhotoUri;
     const hadResult = Boolean(analysisResult);
@@ -265,9 +268,12 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
     let context: ReturnType<typeof ImageManipulator.manipulate> | null = null;
     let rendered: Awaited<ReturnType<ReturnType<typeof ImageManipulator.manipulate>['renderAsync']>> | null = null;
     try {
-      // ~1024 px is enough detail to count rotis and tell dishes apart, and still uploads quickly.
+      // The longer side at up to 1600 px keeps the small print on a bill readable (a long receipt or
+      // an order screenshot is tall), and still uploads quickly. Smaller images are not enlarged.
       context = ImageManipulator.manipulate(uri);
-      context.resize({ width: 1024 });
+      const longest = Math.max(width, height);
+      if (!longest) context.resize({ width: 1280 });
+      else if (longest > 1600) context.resize(height > width ? { height: 1600 } : { width: 1600 });
       rendered = await context.renderAsync();
       const small = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
       if (!small.base64) throw new Error('empty-image');
@@ -284,7 +290,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
       if (e instanceof NotFoodError) {
         Alert.alert(
           'Not food',
-          `This looks like ${e.seen}, not food. Only photos of meals, snacks or drinks can be scanned.`
+          `This looks like ${e.seen}, not food. Scan a meal, snack or drink, or a food bill or order screenshot.`
         );
       } else if (e instanceof FoodScanUnavailableError) {
         Alert.alert('Can\'t scan right now', `${e.message} You can also type what you ate instead.`, hadResult ? undefined : [
@@ -571,7 +577,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.cameraBtnTitle}>Take a photo</Text>
-                      <Text style={styles.cameraBtnSubtitle}>Point the camera at your plate to get calories and macros</Text>
+                      <Text style={styles.cameraBtnSubtitle}>Point it at your plate, or at a food bill or receipt</Text>
                     </View>
                     <AppIcon name="chevron-right" size={14} color={theme.primaryText} />
                   </TouchableOpacity>
@@ -587,10 +593,20 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.galleryBtnTitle}>Choose from gallery</Text>
-                      <Text style={styles.galleryBtnSubtitle}>Use a food photo you already have</Text>
+                      <Text style={styles.galleryBtnSubtitle}>A food photo, bill, or Swiggy/Zomato order screenshot</Text>
                     </View>
                     <AppIcon name="chevron-right" size={13} color={theme.subtle} />
                   </TouchableOpacity>
+
+                  <PacketScanButton
+                    styles={styles}
+                    disabled={isScanning}
+                    onResult={res => {
+                      setCapturedPhotoUri(null);
+                      setSource('manual');
+                      showResult(res);
+                    }}
+                  />
                 </View>
 
                 <Text style={styles.sectionHeading}>Or pick a quick meal</Text>
@@ -679,6 +695,14 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
                     </TouchableOpacity>
                   ))}
                 </View>
+
+                <MyFoodsSection
+                  disabled={isScanning}
+                  onUse={name => {
+                    setInputText(name);
+                    handleAnalyzeText(name);
+                  }}
+                />
               </View>
             )}
 
@@ -865,9 +889,19 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
                     ))}
                   </View>
                 </View>
+
+                {!isEditing ? (
+                  <TouchableOpacity
+                    onPress={() => setMyFoodDraft({ name: editableName, servingLabel: editablePortion || '1 serving', servingGrams: Math.round(analysisResult.items?.reduce((t, i) => t + i.grams, 0) || 100), ...shown })}
+                    accessibilityLabel="Save as my food"
+                  >
+                    <Text style={styles.manualBtnText}>Eat this often? Save it as my food</Text>
+                  </TouchableOpacity>
+                ) : null}
               </View>
             )}
           </ScrollView>
+          <MyFoodForm visible={!!myFoodDraft} initial={myFoodDraft || {}} onClose={() => setMyFoodDraft(null)} />
 
           {/* Save bar stays in view while the details scroll */}
           {analysisResult ? (
@@ -899,7 +933,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
   );
 };
 
-const PHOTO_STEPS = ['Preparing photo…', 'Checking it is food…', 'Identifying each item…', 'Calculating calories & protein…'];
+const PHOTO_STEPS = ['Preparing photo…', 'Checking it is food or a bill…', 'Identifying each item…', 'Calculating calories & protein…'];
 const TEXT_STEPS = ['Reading your meal…', 'Estimating portions…', 'Calculating calories & protein…'];
 
 /** Full-sheet loader shown while the AI reads a meal, so it is always visible whatever the scroll position. */

@@ -235,3 +235,23 @@ export interface DayCheck {
   done: string[];
   completed: boolean;
 }
+
+/** A food the person saved with their own numbers ("maa's chicken curry, 1 bowl = 320 kcal"). */
+export interface CustomFood {
+  id: string;
+  name: string;
+  /** Other names typed for it, lowercase. */
+  aliases?: string[];
+  /** What one serving is, in words ("1 bowl"). */
+  servingLabel: string;
+  /** Grams (or ml) in one serving. */
+  servingGrams: number;
+  /** Per serving. */
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+  createdAt: string;
+  /** Kept as a marker when deleted, so a backup copy on another phone does not bring it back. */
+  deletedAt?: string;
+}

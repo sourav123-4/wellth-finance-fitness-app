@@ -20,7 +20,7 @@ describe('dates', () => {
 });
 
 describe('buildWeeklyPlan', () => {
-  const gearSets: Array<[string, any[]]> = [['bodyweight only', []], ['full gym', ALL_GEAR]];
+  const gearSets: [string, any[]][] = [['bodyweight only', []], ['full gym', ALL_GEAR]];
   for (const [label, gear] of gearSets) {
     for (const days of [2, 3, 4, 5, 6]) {
       it(`${label}, ${days} days: right number of days, only doable exercises`, () => {

@@ -41,18 +41,6 @@ const bottomTabs: BottomTabItem[] = [
   { id: 'budgets', label: 'Settings', icon: '⚙️' },
 ];
 
-const routeByTab: Record<Tab, string> = {
-  dashboard: 'dashboard',
-  hisab: 'hisab',
-  loans: 'loans',
-  invest: 'invest',
-  salary: 'salary',
-  debts: 'debts',
-  planner: 'planner',
-  budgets: 'budgets',
-  notifications: 'notifications',
-};
-
 function renderHisabTabScreen(app: HisabAppContextType, tab: Tab, openHisabTab: () => void) {
   // Placeholders instead of zeros while this account's records are still arriving from the cloud.
   const nothingCachedYet = !app.state.transactions.length && !app.state.loans.length;

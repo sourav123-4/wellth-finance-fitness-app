@@ -426,7 +426,8 @@ Return ONLY valid JSON like: {"transactions": [{"title": "Petrol", "amount": 500
     return parseHisab(text);
   }
 
-  const confirmVoiceEntries = useCallback((entries: Transaction[]) => {
+  /** Adds entries the person has checked (spoken, or from bank alerts), linking cards, udhar, salary, EMIs and investments. */
+  const addCheckedEntries = useCallback((entries: Transaction[]) => {
     if (!entries || entries.length === 0) return;
     const { entries: finalEntries, ask } = applyCardEntries(applySalaryEntries(applyEmiPurchases(applyDebtActions(asInvestmentEntries(applyBoxWithdrawals(entries))))));
     if (finalEntries.length) {
@@ -436,12 +437,17 @@ Return ONLY valid JSON like: {"transactions": [{"title": "Petrol", "amount": 500
       recordEmiPayments(finalEntries);
       if (ask.length) setTimeout(() => askWhichCard(ask), 400);
     }
+  }, [addTransactions, state.currency]);
+
+  const confirmVoiceEntries = useCallback((entries: Transaction[]) => {
+    if (!entries || entries.length === 0) return;
+    addCheckedEntries(entries);
     setVoiceModalOpen(false);
     setTranscribedText('');
     setVoiceParsedEntries([]);
     setRecordingDuration(0);
     setQuickText('');
-  }, [addTransactions, state.currency]);
+  }, [addCheckedEntries]);
 
   const editVoiceInHisab = useCallback((text: string) => {
     setQuickText(text);
@@ -474,5 +480,5 @@ Return ONLY valid JSON like: {"transactions": [{"title": "Petrol", "amount": 500
     }
   }, [state.groqKey]);
 
-  return { patch, addTransactions, removeTransaction, editTransaction, asInvestmentEntries, recordHoldings, saveSmartEntry, saveManual, cancelManualEdit, startRecording, stopRecording, transcribeAudio, parseVoiceToTransactions, confirmVoiceEntries, editVoiceInHisab, resetVoiceState, handleVoiceSuggestion };
+  return { patch, addTransactions, removeTransaction, editTransaction, asInvestmentEntries, recordHoldings, saveSmartEntry, saveManual, cancelManualEdit, startRecording, stopRecording, transcribeAudio, parseVoiceToTransactions, addCheckedEntries, confirmVoiceEntries, editVoiceInHisab, resetVoiceState, handleVoiceSuggestion };
 }

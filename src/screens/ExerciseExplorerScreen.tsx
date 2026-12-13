@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { TouchableOpacity } from '../components/Touchable';
 import { useFitnessApp } from '../navigation/FitnessAppContext';
-import { useAppMode } from '../navigation/AppModeContext';
 import { useAppTheme } from '../theme/appTheme';
 import { MuscleGroup, Exercise } from '../types/fitness';
 import { MuscleAnatomyViewer } from '../components/MuscleAnatomyViewer';
@@ -29,7 +28,6 @@ const muscleCategories: { id: MuscleGroup; label: string; emoji: string }[] = [
 
 export const ExerciseExplorerScreen = () => {
   const theme = useAppTheme();
-  const { setAppMode } = useAppMode();
   const { exercises, addExerciseToActiveWorkout, activeWorkout } = useFitnessApp();
 
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup>('chest');

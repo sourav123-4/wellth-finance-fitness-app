@@ -1,4 +1,5 @@
-import { AIChatMessage, BodyMeasurement, Exercise, FoodMealLog, MuscleGroup, UserProfile, WeightEntry, WorkoutSession, WorkoutSet, WorkoutSplitDay, DayCheck, Routine } from '../../types/fitness';
+import type { CustomFoodInput } from './customFoods';
+import { AIChatMessage, BodyMeasurement, Exercise, FoodMealLog, MuscleGroup, UserProfile, WeightEntry, WorkoutSession, WorkoutSet, WorkoutSplitDay, DayCheck, Routine, CustomFood } from '../../types/fitness';
 import { AppThemeName } from '../../theme/appTheme';
 import { CoachReply } from '../../services/geminiAiService';
 
@@ -44,6 +45,10 @@ export interface FitnessContextType {
   pendingBackup: number;
   /** The person's own routines (deleted ones left out), oldest first. */
   routines: Routine[];
+  /** Foods the person saved with their own calories (deleted ones left out), newest first. */
+  customFoods: CustomFood[];
+  saveCustomFood: (input: CustomFoodInput) => CustomFood;
+  deleteCustomFood: (id: string) => void;
   /** Daily checkpoints for routines. */
   checkins: DayCheck[];
   saveRoutine: (input: Omit<Routine, 'id' | 'createdAt'> & { id?: string }) => Routine;

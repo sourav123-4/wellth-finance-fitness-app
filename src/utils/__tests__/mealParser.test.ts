@@ -1,6 +1,6 @@
 import { correctSpelling, mealTotals, parseMeal } from '../mealParser';
 import { INDIAN_FOODS } from '../../data/indianFoods';
-import { itemsFromAi, analyzeFoodFromName } from '../../services/nutritionAiService';
+import { itemsFromAi, analyzeFoodFromName, receiptNote } from '../../services/nutritionAiService';
 
 jest.mock('../../services/geminiAiService', () => ({ getActiveGeminiApiKey: async () => null }));
 jest.mock('../../services/aiProxy', () => ({ geminiGenerateContent: jest.fn(), isAiProxyAvailable: () => false }));
@@ -207,5 +207,37 @@ describe('extractJson', () => {
     aiProxy.isAiProxyAvailable = () => true;
     aiProxy.geminiGenerateContent.mockResolvedValueOnce({ ok: false, status: 401, data: null });
     await expect(analyzeFoodFromText('quinoa protein bowl')).rejects.toThrow(/sign-in/i);
+  });
+});
+
+describe('itemsFromAi calorie checks', () => {
+  it('drops a table key that does not fit the item, and uses the AI numbers instead', () => {
+    // A dish the table lacks, matched to an unrelated food with very different calories.
+    const [item] = itemsFromAi([{ key: 'rice', name: 'Kheer kadam', amount: '2 pieces', grams: 120, calories: 520, protein: 10, carbs: 70, fats: 22 }]);
+    expect(item.foodId).toBeUndefined();
+    expect(item.calories).toBe(520);
+  });
+
+  it('keeps a key whose name matches even when the AI calories were off', () => {
+    const [item] = itemsFromAi([{ key: 'naan', name: 'Butter naan', amount: '1 naan', grams: 90, calories: 60, protein: 2, carbs: 10, fats: 1 }]);
+    expect(item.foodId).toBe('naan');
+  });
+
+  it('counts pieces with the table weight, so a photo, a bill and typed text agree', () => {
+    const [naan] = itemsFromAi([{ key: 'naan', name: 'Butter naan', amount: '2 naan', grams: 150, calories: 450, protein: 12, carbs: 75, fats: 10 }]);
+    expect(naan.grams).toBe(180);
+    const [big] = itemsFromAi([{ key: 'roti', name: 'Roti', amount: '2 rotis', grams: 300, calories: 790, protein: 25, carbs: 140, fats: 13 }]);
+    expect(big.grams).toBe(300); // clearly bigger pieces than usual: the AI's weight stands
+    const [bowl] = itemsFromAi([{ key: 'butter_chicken', name: 'Butter chicken', amount: '1 bowl', grams: 250, calories: 500, protein: 32, carbs: 15, fats: 35 }]);
+    expect(bowl.grams).toBe(250);
+  });
+});
+
+describe('receiptNote', () => {
+  it('says the whole order was counted and lists what was left out', () => {
+    expect(receiptNote(['Packing charge', 'Carry bag'])).toBe(
+      'Read from a bill: the whole order is counted. If you shared it, lower the amounts below. Not counted: Packing charge, Carry bag.'
+    );
+    expect(receiptNote(undefined)).toBe('Read from a bill: the whole order is counted. If you shared it, lower the amounts below.');
   });
 });

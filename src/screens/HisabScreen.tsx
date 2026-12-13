@@ -14,6 +14,7 @@ import { styles } from './HisabScreen.styles';
 import { HisabEntryModal } from './hisab/HisabEntryModal';
 import { HisabFilterModal } from './hisab/HisabFilterModal';
 import { isEmiTx, TransactionRowCard } from './hisab/TransactionRowCard';
+import { BankAlertsReview } from '../components/hisab/BankAlertsReview';
 
 export const HisabScreen = React.memo(function HisabScreen({
   state,
@@ -330,6 +331,7 @@ export const HisabScreen = React.memo(function HisabScreen({
   const currentMonthYear = currentMonth || localMonthISO();
   return (
     <View style={styles.container}>
+      <BankAlertsReview />
       {/* 1. AI SMART QUICK ENTRY CARD - DEDICATED FULL-WIDTH PROPER INPUT */}
       <View
         style={[

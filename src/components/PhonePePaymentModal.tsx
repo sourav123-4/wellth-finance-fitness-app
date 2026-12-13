@@ -37,7 +37,6 @@ import {
   getBankNameFromUpi,
 } from '../services/phonepeContacts';
 import { localDateISO } from '../utils/date';
-import * as Clipboard from 'expo-clipboard';
 import { useSheetBottomPadding } from './useSheetBottomPadding';
 import { styles } from './PhonePePaymentModal.styles';
 import { TransferStep } from './phonepe/TransferStep';
@@ -277,7 +276,7 @@ export const PhonePePaymentModal = React.memo(function PhonePePaymentModal({
             handleBarCodeScanned({ data: scanResults[0].data });
             return;
           }
-        } catch (e) {
+        } catch {
           // Native barcode scanning fallback
         }
 

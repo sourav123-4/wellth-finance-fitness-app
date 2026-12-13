@@ -135,6 +135,19 @@ try {
   try { txs = JSON.parse(data.choices[0].message.content).transactions; } catch {}
   check(`Groq chat parses voice text (${(txs || []).map(t => `${t.title}:${t.amount}`).join(', ')})`, res.status === 200 && Array.isArray(txs) && txs.some(t => Number(t.amount) === 350) && txs.some(t => Number(t.amount) === 500), `${res.status} ${JSON.stringify(data).slice(0, 160)}`);
 
+  check('Groq chat: text model over 64 KB -> 413', (await post('/groq/openai/v1/chat/completions', { token: alice, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'openai/gpt-oss-20b', messages: [{ role: 'user', content: 'x'.repeat(70 * 1024) }] }) })).status === 413);
+  check('Groq chat: photo over 4 MB -> 413', (await post('/groq/openai/v1/chat/completions', { token: alice, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'qwen/qwen3.8-27b', messages: [{ role: 'user', content: 'x'.repeat(4 * 1024 * 1024 + 1) }] }) })).status === 413);
+  // A small white image (32x32 PNG) with a bill typed in the prompt: checks a photo request of over 64 KB is relayed.
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAN0lEQVR4nO3RwQ0AMAjDwJT9d05HMB9+vgGCZF7bXJrT9XhgwR8gEyETIRMhEyETIRMhEyEThXzH8QM9OMM6fAAAAABJRU5ErkJggg==';
+  res = await post('/groq/openai/v1/chat/completions', {
+    token: alice,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'qwen/qwen3.8-27b', reasoning_effort: 'low', max_tokens: 300, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: [{ type: 'text', text: `Bill: Masala Dosa x1, Filter Coffee x2. Reply JSON {"items":[{"name":string,"quantity":number}]}. ${' '.repeat(70 * 1024)}` }, { type: 'image_url', image_url: { url: `data:image/png;base64,${png}` } }] }] }),
+  });
+  data = await res.json().catch(() => null);
+  let seen = null;
+  try { seen = JSON.parse(data.choices[0].message.content).items; } catch {}
+  check(`Groq photo model answers (${(seen || []).map(i => i.name).join(', ')})`, res.status === 200 && Array.isArray(seen) && seen.length >= 2, `${res.status} ${JSON.stringify(data).slice(0, 200)}`);
   check('Groq STT: non-multipart body -> 400', (await post('/groq/openai/v1/audio/transcriptions', { token: alice, headers: { 'content-type': 'application/json' }, body: '{}' })).status === 400);
   const voice = new URL('./voice.m4a', import.meta.url);
   if (!existsSync(voice) && process.platform === 'darwin') {

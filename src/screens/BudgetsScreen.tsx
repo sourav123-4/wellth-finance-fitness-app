@@ -20,6 +20,8 @@ import { PinSetupModal, PinSetupMode } from '../components/PinSetupModal';
 import appConfig from '../../app.json';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 import { styles } from './BudgetsScreen.styles';
+import { BackupRows } from './settings/BackupRows';
+import { BankAlertsRow } from './settings/BankAlertsRow';
 
 const getLocalAuth = () => {
   try {
@@ -92,7 +94,7 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
   const setActiveModalOpen = useHisabAction('setActiveModalOpen');
   const setAppLockPin = useHisabAction('setAppLockPin');
   const [pinSetupMode, setPinSetupMode] = useState<PinSetupMode | null>(null);
-  const [biometricAvailable, setBiometricAvailable] = useState(true);
+  const [, setBiometricAvailable] = useState(true);
   const [activeSheet, setActiveSheet] = useState<null | 'appearance' | 'security' | 'budgets' | 'backup'>(null);
 
   useEffect(() => {
@@ -121,7 +123,7 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
     }
   }, []);
 
-  const themeList: Array<{ id: 'light' | 'midnight' | 'emerald' | 'oled'; label: string; previewBg: string; heroColor: string; textColor: string }> = [
+  const themeList: { id: 'light' | 'midnight' | 'emerald' | 'oled'; label: string; previewBg: string; heroColor: string; textColor: string }[] = [
     { id: 'light', label: 'Purple Light', previewBg: '#f8fafc', heroColor: theme.primary, textColor: '#0f172a' },
     { id: 'midnight', label: 'Midnight', previewBg: '#0f172a', heroColor: '#1e293b', textColor: '#f8fafc' },
     { id: 'emerald', label: 'Emerald', previewBg: '#041411', heroColor: '#065f46', textColor: '#ecfdf5' },
@@ -145,7 +147,6 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
 
   const currentThemeLabel = themeList.find(t => t.id === (state.theme || 'light'))?.label || 'Purple Light';
 
-  const userInitial = (user?.displayName?.[0] || user?.email?.[0] || 'G').toUpperCase();
   const userName = user?.displayName || user?.email?.split('@')[0] || 'Guest User';
   const userEmail = user?.email || (localOnly || user?.isAnonymous ? 'Offline mode · saved on this phone only' : 'Not signed in');
 
@@ -371,6 +372,9 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
             <AppIcon name="chevron-right" size={16} color={theme.muted} />
           </TouchableOpacity>
 
+          <View style={[styles.rowDivider, { backgroundColor: theme.borderSoft }]} />
+          <BackupRows />
+          <BankAlertsRow />
           <View style={[styles.rowDivider, { backgroundColor: theme.borderSoft }]} />
 
           {/* Help & Support */}

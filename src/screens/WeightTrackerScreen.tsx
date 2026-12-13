@@ -13,7 +13,6 @@ import {
 import { TouchableOpacity } from '../components/Touchable';
 import { KeyboardAvoidingView } from '../components/KeyboardAvoidingView';
 import { useFitnessApp } from '../navigation/FitnessAppContext';
-import { useAppMode } from '../navigation/AppModeContext';
 import { useAppTheme } from '../theme/appTheme';
 import { WeightTrendChart } from '../components/WeightTrendChart';
 import { MacroPlanModal } from '../components/MacroPlanModal';
@@ -36,7 +35,6 @@ const MAX_FOOD_DAYS_BACK = 30;
 export const WeightTrackerScreen = () => {
   const theme = useAppTheme();
   const sheetBottomPadding = useSheetBottomPadding();
-  const { setAppMode } = useAppMode();
   const {
     profile,
     weightHistory,
@@ -227,7 +225,6 @@ export const WeightTrackerScreen = () => {
     Math.round((totalConsumedFats / (profile.targetFatsGrams || 70)) * 100)
   );
 
-  const weightDelta = (profile.currentWeightKg - profile.targetWeightKg).toFixed(1);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.bg }]}>

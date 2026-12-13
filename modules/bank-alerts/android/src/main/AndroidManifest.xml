@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Reads bank and UPI app notifications only after the user turns on notification access for Wellth. -->
+    <service
+      android:name="expo.modules.bankalerts.BankAlertListener"
+      android:label="Wellth bank alerts"
+      android:exported="true"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

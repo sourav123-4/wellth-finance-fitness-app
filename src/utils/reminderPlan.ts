@@ -2,6 +2,7 @@ import { cardDues } from './cardDues';
 import type { HisabState } from '../types';
 import { isLoanActive } from './loans';
 import { groupIN } from './fastFormat';
+import { monthSummary, summariseLedger } from './ledger';
 
 /** One phone notification to schedule. Pure data, so the plan can be unit-tested without a device. */
 export type PlannedReminder = {
@@ -11,7 +12,7 @@ export type PlannedReminder = {
   /** Local fire time, epoch milliseconds. */
   at: number;
   /** Tab to open when the notification is tapped. */
-  tab: 'loans' | 'invest' | 'debts' | 'planner' | 'hisab';
+  tab: 'loans' | 'invest' | 'debts' | 'planner' | 'hisab' | 'dashboard';
 };
 
 /** iOS keeps at most 64 pending local notifications per app; stay under it on both platforms. */
@@ -111,6 +112,12 @@ export function buildReminderPlan(state: HisabState, now: Date = new Date()): Pl
     if (!(dues > 0) || !card.dueDay) continue;
     for (const due of monthlyDueDates(card.dueDay, now, horizonEnd)) {
       const amt = fmt(dues, currency);
+      // Card bills get an early warning too: interest on a missed bill costs far more than a late EMI.
+      const early = due.getTime() - 3 * 86400000;
+      if (early > nowMs) {
+        plan.push({ id: `card:${card.id}:${monthKey(due)}:early`, title: `Card bill in 3 days · ${card.name}`,
+          body: `${amt} is due on the ${ordinal(due.getDate())}. Keep the money ready in your bank.`, at: early, tab: 'planner' });
+      }
       push(`card:${card.id}:${monthKey(due)}`, due, `Card bill · ${card.name}`,
         `${amt} outstanding on your ${card.bank || ''} card is due tomorrow. Pay to avoid interest.`.replace('  ', ' '),
         `${amt} card payment is due today.`, 'planner');
@@ -138,7 +145,39 @@ export function buildReminderPlan(state: HisabState, now: Date = new Date()): Pl
       lent ? `Collect ${amt} from ${debt.personName} today.` : `Repay ${amt} to ${debt.personName} today.`, 'debts');
   }
 
+  const summary = monthEndSummary(state, now);
+  if (summary) plan.push(summary);
+
   return plan.sort((a, b) => a.at - b.at).slice(0, MAX_REMINDERS);
+}
+
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
+
+/**
+ * A short money summary at 8 pm on the month's last day: spent against the budget, the biggest
+ * spend, card dues and what was saved. Its numbers are this moment's; the plan is rebuilt after
+ * every change, so the notification that fires carries the latest figures.
+ */
+export function monthEndSummary(state: HisabState, now: Date = new Date()): PlannedReminder | null {
+  const at = new Date(now.getFullYear(), now.getMonth() + 1, 0, 20, 0, 0, 0);
+  if (at.getTime() <= now.getTime()) return null;
+  const currency = state.currency || '₹';
+  const month = monthKey(now);
+  const sums = monthSummary(summariseLedger(state.transactions || []), month);
+  const spent = sums.totals.expense;
+  if (!(spent > 0) && !(sums.totals.income > 0)) return null;
+  const budget = Object.values(state.budgets || {}).reduce((t, v) => t + (Number(v) || 0), 0);
+  const top = Object.entries(sums.expenseByCategory).sort((a, b) => b[1] - a[1])[0];
+  const cardDue = (state.creditCards || []).reduce((t, c) => t + cardDues(c, state.transactions || []), 0);
+  const saved = sums.totals.income - spent - sums.totals.emi;
+  const parts = [
+    budget > 0 ? `Spent ${fmt(spent, currency)} of ${fmt(budget, currency)} budget${spent > budget ? ' (over)' : ''}.` : `Spent ${fmt(spent, currency)}.`,
+    top ? `Most on ${top[0]}: ${fmt(top[1], currency)}.` : '',
+    cardDue > 0 ? `Card dues ${fmt(cardDue, currency)}.` : '',
+    sums.totals.income > 0 ? (saved >= 0 ? `Saved ${fmt(saved, currency)}.` : `Spent ${fmt(-saved, currency)} more than you earned.`) : '',
+  ].filter(Boolean);
+  const monthName = now.toLocaleString('en-IN', { month: 'long' });
+  return { id: `summary:${month}`, title: `${monthName} money summary`, body: parts.join(' '), at: at.getTime(), tab: 'dashboard' };
 }
 
 /** Cheap identity of a plan, so unchanged plans are not rescheduled on every state change. */
