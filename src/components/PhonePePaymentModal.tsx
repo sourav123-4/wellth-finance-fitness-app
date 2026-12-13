@@ -96,9 +96,9 @@ export const PhonePePaymentModal = React.memo(function PhonePePaymentModal({
   const [scanned, setScanned] = useState(false);
 
   // Animations
-  const scaleAnim = useRef(new Animated.Value(0.95)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const laserAnim = useRef(new Animated.Value(0)).current;
+  const [scaleAnim] = useState(() => new Animated.Value(0.95));
+  const [pulseAnim] = useState(() => new Animated.Value(1));
+  const [laserAnim] = useState(() => new Animated.Value(0));
 
   // Track app state for auto-detecting return from PhonePe/UPI app
   const waitingRef = useRef(false);
@@ -281,21 +281,23 @@ export const PhonePePaymentModal = React.memo(function PhonePePaymentModal({
         }
 
         // Fallback prompt if image barcode wasn't detected automatically
-        Alert.prompt
-          ? Alert.prompt(
-              'UPI QR Code',
-              'Could not auto-read QR. Please paste or enter the UPI ID / Link:',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                  text: 'Proceed',
-                  onPress: (text?: string) => {
-                    if (text) handleBarCodeScanned({ data: text });
-                  },
+        if (Alert.prompt) {
+          Alert.prompt(
+            'UPI QR Code',
+            'Could not auto-read QR. Please paste or enter the UPI ID / Link:',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Proceed',
+                onPress: (text?: string) => {
+                  if (text) handleBarCodeScanned({ data: text });
                 },
-              ]
-            )
-          : Alert.alert('QR Not Detected', 'Please point camera directly at the QR code or enter UPI ID manually.');
+              },
+            ]
+          );
+        } else {
+          Alert.alert('QR Not Detected', 'Please point camera directly at the QR code or enter UPI ID manually.');
+        }
       }
     } catch (e: any) {
       Alert.alert('Gallery Error', e?.message || 'Could not pick image.');

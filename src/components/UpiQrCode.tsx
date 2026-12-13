@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import qrcode from 'qrcode-generator';
+import makeQr from 'qrcode-generator';
 
 const QUIET_ZONE_MODULES = 4; // ISO/IEC 18004 minimum margin, needed for reliable scanning
 
@@ -8,7 +8,7 @@ type QrRow = { dark: boolean; length: number }[];
 
 /** Encodes on-device and returns horizontal runs per row, so each row renders a handful of Views. */
 export function encodeQrRows(value: string): { moduleCount: number; rows: QrRow[] } {
-  const qr = qrcode(0, 'M');
+  const qr = makeQr(0, 'M');
   qr.addData(value, 'Byte');
   qr.make();
   const moduleCount = qr.getModuleCount();

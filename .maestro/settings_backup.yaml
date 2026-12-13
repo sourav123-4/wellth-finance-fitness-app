@@ -1,0 +1,14 @@
+appId: com.dailyhisab.mobile
+name: Settings shows the backup and bank alert rows
+---
+- launchApp:
+    stopApp: false
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Payments from bank alerts"
+    direction: DOWN
+- assertVisible: "Cloud backup"
+- assertVisible: "Automatic backup file"
+- assertVisible: "Restore from a backup file"
+- assertVisible: "Backup password"
+- tapOn: "Home"

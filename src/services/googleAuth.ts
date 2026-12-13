@@ -22,6 +22,8 @@ function getNativeModule(): any {
   if (!isGoogleSigninNativeAvailable()) return null;
   try {
     // Only require the native library if the native binary module actually exists
+    // Optional native module: required lazily so a build without it still runs.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     cachedModule = require('@react-native-google-signin/google-signin');
     return cachedModule;
   } catch (err) {

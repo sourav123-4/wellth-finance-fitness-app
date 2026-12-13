@@ -17,6 +17,8 @@ import {
 
 const localAuthModule = (() => {
   try {
+    // Optional native module: required lazily so a build without it still runs.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mod = require('expo-local-authentication');
     if (mod && typeof mod.hasHardwareAsync === 'function') {
       return mod;

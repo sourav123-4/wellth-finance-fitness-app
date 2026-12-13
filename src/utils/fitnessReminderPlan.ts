@@ -1,4 +1,5 @@
-import type { WorkoutSplitDay } from '../types/fitness';
+import type { FoodMealLog, WorkoutSplitDay, WeightEntry } from '../types/fitness';
+import { weeklyFoodReport } from './fitnessNudges';
 import { localDateISO } from './date';
 import { estimateWorkoutMinutes } from './workoutPlanner';
 
@@ -31,6 +32,11 @@ export function buildFitnessReminderPlan(input: {
   proteinTodayG: number;
   /** True when meals were logged in the last few days, so a protein gap is real, not just unlogged. */
   tracksFood: boolean;
+  /** For Sunday's weekly food report; left out, there is no report. */
+  meals?: FoodMealLog[];
+  weights?: WeightEntry[];
+  targetCalories?: number;
+  targetWeightKg?: number;
 }): FitnessReminder[] {
   const { now } = input;
   const out: FitnessReminder[] = [];
@@ -76,6 +82,14 @@ export function buildFitnessReminderPlan(input: {
       body: `${Math.round(input.proteinTodayG)} of ${input.proteinTargetG} g so far. ${proteinIdea(short)}`,
       at: proteinAt,
     });
+  }
+  if (input.meals) {
+    const report = weeklyFoodReport(input.meals, input.weights || [], {
+      targetCalories: input.targetCalories || 0,
+      targetProteinGrams: input.proteinTargetG,
+      targetWeightKg: input.targetWeightKg || 0,
+    }, now);
+    if (report) out.push(report);
   }
   return out.sort((a, b) => a.at - b.at);
 }

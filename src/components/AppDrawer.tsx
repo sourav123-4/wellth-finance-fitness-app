@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Animated,
   BackHandler,
@@ -89,7 +89,7 @@ export const AppDrawer = React.memo(function AppDrawer({
   const theme = useAppTheme();
   const { setAppMode } = useAppMode();
   const insets = useSafeAreaInsets();
-  const progress = useRef(new Animated.Value(isOpen ? 1 : 0)).current;
+  const [progress] = useState(() => new Animated.Value(isOpen ? 1 : 0));
   // Built once, shortly after the app opens, and then kept (hidden off-screen while closed), so
   // opening it is only the slide animation instead of building every row first.
   const [mounted, setMounted] = useState(isOpen);

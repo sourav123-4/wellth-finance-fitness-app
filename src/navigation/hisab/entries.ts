@@ -8,6 +8,7 @@ import { detectInvestmentKind, holdingChangeForEntry } from '../../utils/investm
 import { detectEmiPurchase, emiPlanFor } from '../../utils/emiEntry';
 import { recordUpdateForEntry } from '../../utils/links';
 import { sumBy } from '../../utils/money';
+import { learnedCategory } from '../../utils/moneyNudges';
 import { uid, today, normalizeDateToISO, numeric, money, resolveCategory, parseHisab } from './helpers';
 import type { Stage3 } from './hisab';
 import { useForward } from './hisab';
@@ -144,10 +145,19 @@ export function useHisabEntries(h: Stage3) {
     }, 1700);
   }
 
+  /** A spend from a shop seen before gets the category the person gave it last time. */
+  function withLearnedCategories(entries: Transaction[]): Transaction[] {
+    return entries.map(tx => {
+      if (tx.type !== 'expense') return tx;
+      const learned = learnedCategory(tx.title, state.transactions);
+      return learned && learned !== tx.category ? { ...tx, category: learned } : tx;
+    });
+  }
+
   function saveSmartEntry(overrideText?: string) {
     const textToParse = (overrideText !== undefined ? overrideText : quickText).trim();
     if (!textToParse) return;
-    const entries = parseHisab(textToParse);
+    const entries = withLearnedCategories(parseHisab(textToParse));
     if (!entries.length) {
       Alert.alert('Add amount', 'Try: 350 petrol, 500 groceries via UPI, salary 45000, SIP 3000');
       return;
@@ -429,7 +439,7 @@ Return ONLY valid JSON like: {"transactions": [{"title": "Petrol", "amount": 500
   /** Adds entries the person has checked (spoken, or from bank alerts), linking cards, udhar, salary, EMIs and investments. */
   const addCheckedEntries = useCallback((entries: Transaction[]) => {
     if (!entries || entries.length === 0) return;
-    const { entries: finalEntries, ask } = applyCardEntries(applySalaryEntries(applyEmiPurchases(applyDebtActions(asInvestmentEntries(applyBoxWithdrawals(entries))))));
+    const { entries: finalEntries, ask } = applyCardEntries(applySalaryEntries(applyEmiPurchases(applyDebtActions(asInvestmentEntries(applyBoxWithdrawals(withLearnedCategories(entries)))))));
     if (finalEntries.length) {
       const total = sumBy(finalEntries, tx => tx.amount);
       addTransactions(finalEntries, `Added ${finalEntries.length} ${finalEntries.length === 1 ? 'entry' : 'entries'} (${money(total, state.currency)})`);
@@ -437,7 +447,7 @@ Return ONLY valid JSON like: {"transactions": [{"title": "Petrol", "amount": 500
       recordEmiPayments(finalEntries);
       if (ask.length) setTimeout(() => askWhichCard(ask), 400);
     }
-  }, [addTransactions, state.currency]);
+  }, [addTransactions, state.currency, state.transactions]);
 
   const confirmVoiceEntries = useCallback((entries: Transaction[]) => {
     if (!entries || entries.length === 0) return;

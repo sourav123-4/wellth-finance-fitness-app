@@ -606,6 +606,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
                       setSource('manual');
                       showResult(res);
                     }}
+                    onLabel={reading => setMyFoodDraft(reading)}
                   />
                 </View>
 
@@ -938,7 +939,7 @@ const TEXT_STEPS = ['Reading your meal…', 'Estimating portions…', 'Calculati
 
 /** Full-sheet loader shown while the AI reads a meal, so it is always visible whatever the scroll position. */
 function ScanningOverlay({ photoUri, fromText, onCancel }: { photoUri: string | null; fromText: boolean; onCancel: () => void }) {
-  const sweep = useRef(new Animated.Value(0)).current;
+  const [sweep] = useState(() => new Animated.Value(0));
   const [step, setStep] = useState(0);
   const steps = fromText ? TEXT_STEPS : PHOTO_STEPS;
   const theme = useAppTheme();

@@ -314,8 +314,13 @@ export function useHisabPlanner(h: Stage6) {
   }
 
   function importBackup() {
+    if (restoreBackupJson(importText)) setImportText('');
+  }
+
+  /** Replaces this phone's records with a backup's. Returns false (after saying so) when it is not one. */
+  function restoreBackupJson(json: string): boolean {
     try {
-      const next = migrateState(JSON.parse(importText));
+      const next = migrateState(JSON.parse(json));
       // Keep this phone's own lock and keys; a backup must not replace or remove them.
       setState(current => ({
         ...next,
@@ -325,14 +330,15 @@ export function useHisabPlanner(h: Stage6) {
         biometricEnabled: current.biometricEnabled,
         groqKey: current.groqKey || next.groqKey,
       }));
-      setImportText('');
       showToast({
         title: 'Restored',
         message: 'Backup restored on this mobile app',
         type: 'success',
       });
+      return true;
     } catch {
       Alert.alert('Import failed', 'Paste a valid Daily Hisab JSON backup.');
+      return false;
     }
   }
 
@@ -421,5 +427,5 @@ export function useHisabPlanner(h: Stage6) {
     setCurrentMonth(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`);
   }
 
-  return { addSalary, updateSalary, addSalaryRecord, creditSalary, removeSalary, addRecurring, generateRecurringForMonth, toggleRecurring, toggleRecurringAutoAdd, removeRecurring, addCreditCard, recordCardPayment, removeCreditCard, addGoal, contributeGoal, removeGoal, buildBackup, importBackup, shareTransactionsCsv, shareMerchantReport, shareYearlyReport, addSplitExpense, setMonth, shiftMonth };
+  return { addSalary, updateSalary, addSalaryRecord, creditSalary, removeSalary, addRecurring, generateRecurringForMonth, toggleRecurring, toggleRecurringAutoAdd, removeRecurring, addCreditCard, recordCardPayment, removeCreditCard, addGoal, contributeGoal, removeGoal, buildBackup, importBackup, restoreBackupJson, shareTransactionsCsv, shareMerchantReport, shareYearlyReport, addSplitExpense, setMonth, shiftMonth };
 }

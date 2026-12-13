@@ -87,3 +87,6 @@ export function clockTime(value: Date | number = new Date()) {
   const h12 = h % 12 || 12;
   return `${String(h12).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
+
+/** 1 → "1st", 22 → "22nd", 13 → "13th". */
+export const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;

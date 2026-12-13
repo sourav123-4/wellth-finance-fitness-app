@@ -22,8 +22,8 @@ export function AppSwitchTransition({
 }) {
   const [shownMode, setShownMode] = useState(mode);
   const [coverMode, setCoverMode] = useState<AppMode | null>(null);
-  const cover = useRef(new Animated.Value(0)).current;
-  const content = useRef(new Animated.Value(1)).current;
+  const [cover] = useState(() => new Animated.Value(0));
+  const [content] = useState(() => new Animated.Value(1));
   const running = useRef<Animated.CompositeAnimation | null>(null);
   const mountedAt = useRef(Date.now());
 

@@ -5,6 +5,7 @@ import { useFitnessApp } from '../navigation/FitnessAppContext';
 import { useAppTheme } from '../theme/appTheme';
 import { localDateISO } from '../utils/date';
 import { ProgressRing } from './ProgressRing';
+import { weightChange } from '../utils/fitnessNudges';
 
 const MACRO_COLORS = { protein: '#2DB3A6', carbs: '#D9B45A', fats: '#D98AB0' };
 const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -66,7 +67,7 @@ function suggestFoods(kcalLeft: number, proteinLeft: number, slot: Slot) {
  */
 export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
   const theme = useAppTheme();
-  const { profile, meals, totalConsumedCalories, totalConsumedProtein, totalConsumedCarbs, totalConsumedFats } = useFitnessApp();
+  const { profile, meals, weightHistory, totalConsumedCalories, totalConsumedProtein, totalConsumedCarbs, totalConsumedFats } = useFitnessApp();
   const now = new Date();
   const share = expectedShare(now);
   const hourNow = now.getHours();
@@ -119,6 +120,10 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
   const logged = week.slice(0, -1).filter(d => d.kcal > 0);
   const avg = logged.length ? Math.round(logged.reduce((s, d) => s + d.kcal, 0) / logged.length) : 0;
   const proteinDays = proteinTarget ? week.filter(d => d.protein >= proteinTarget * 0.9).length : 0;
+  const weekWeight = useMemo(
+    () => weightChange(weightHistory, week[0].iso, week[6].iso, profile.targetWeightKg),
+    [weightHistory, week, profile.targetWeightKg],
+  );
   const barColor = (kcal: number, isToday: boolean) => {
     if (!kcal) return theme.surfaceAlt;
     if (!target) return theme.primary;
@@ -247,6 +252,7 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
           : eaten
             ? 'Today is the first logged day. Keep logging to see your weekly average.'
             : 'Log your meals to see how your week is going.'}
+        {weekWeight ? ` ${weekWeight}` : ''}
       </Text>
     </View>
   );

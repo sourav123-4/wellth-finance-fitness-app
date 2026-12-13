@@ -750,8 +750,12 @@ export const FitnessAppProvider = React.memo(function FitnessAppProvider({
       proteinTargetG: profile.targetProteinGrams,
       proteinTodayG: totalConsumedProtein,
       tracksFood,
+      meals,
+      weights: weightHistory,
+      targetCalories: profile.targetCalories,
+      targetWeightKg: profile.targetWeightKg,
     });
-  }, [isLoading, profile.onboarded, weeklySplit, profile.planStartDate, lastWorkoutDate, profile.targetProteinGrams, totalConsumedProtein, tracksFood, todayISO]);
+  }, [isLoading, profile.onboarded, weeklySplit, profile.planStartDate, lastWorkoutDate, profile.targetProteinGrams, totalConsumedProtein, tracksFood, todayISO, meals, weightHistory, profile.targetCalories, profile.targetWeightKg]);
 
   // Tapping a TitanFit notification opens TitanFit. A ref, since setAppMode is a new function each render.
   const { setAppMode } = useAppMode();

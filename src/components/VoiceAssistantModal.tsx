@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -50,17 +50,17 @@ export const VoiceAssistantModal = React.memo(function VoiceAssistantModal({
 }: VoiceAssistantModalProps) {
   const theme = useAppTheme();
   const sheetBottomPadding = useSheetBottomPadding();
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const floatAnim = useRef(new Animated.Value(0)).current;
+  const [pulseAnim] = useState(() => new Animated.Value(1));
+  const [floatAnim] = useState(() => new Animated.Value(0));
 
   // Waveform equalizer bars animations
-  const bar1 = useRef(new Animated.Value(8)).current;
-  const bar2 = useRef(new Animated.Value(16)).current;
-  const bar3 = useRef(new Animated.Value(24)).current;
-  const bar4 = useRef(new Animated.Value(12)).current;
-  const bar5 = useRef(new Animated.Value(20)).current;
-  const bar6 = useRef(new Animated.Value(14)).current;
-  const bar7 = useRef(new Animated.Value(10)).current;
+  const [bar1] = useState(() => new Animated.Value(8));
+  const [bar2] = useState(() => new Animated.Value(16));
+  const [bar3] = useState(() => new Animated.Value(24));
+  const [bar4] = useState(() => new Animated.Value(12));
+  const [bar5] = useState(() => new Animated.Value(20));
+  const [bar6] = useState(() => new Animated.Value(14));
+  const [bar7] = useState(() => new Animated.Value(10));
 
   useEffect(() => {
     if (visible) {

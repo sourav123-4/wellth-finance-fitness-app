@@ -5,6 +5,7 @@ import { Empty, money } from '../../components/UI';
 import { AppIcon } from '../../components/AppIcon';
 import { confirmDelete } from '../../utils/confirm';
 import { styles } from '../PlannerScreen.styles';
+import { ordinal } from '../../utils/fastFormat';
 
 export type CardsSectionProps = {
   theme: import('../../theme/appTheme').AppTheme;
@@ -88,7 +89,7 @@ export function CardsSection({ theme, state, totalCardOutstanding, setCardModalV
                           styles.ccLimitFill,
                           {
                             width: `${usedPct}%`,
-                            backgroundColor: usedPct > 80 ? theme.danger : usedPct > 50 ? theme.warning : theme.primary,
+                            backgroundColor: usedPct > 80 ? theme.danger : usedPct > 30 ? theme.warning : theme.primary,
                           },
                         ]}
                       />
@@ -101,6 +102,11 @@ export function CardsSection({ theme, state, totalCardOutstanding, setCardModalV
                         Avail: {money(availableLimit, state.currency)}
                       </Text>
                     </View>
+                    {usedPct > 30 ? (
+                      <Text style={[styles.ccLimitSub, { color: theme.warning, marginTop: 6 }]}>
+                        Over 30% used. Keeping it under 30% helps your credit score; paying part of it early brings it down.
+                      </Text>
+                    ) : null}
                   </View>
                 ) : (
                   <TouchableOpacity
@@ -168,4 +174,3 @@ export function CardsSection({ theme, state, totalCardOutstanding, setCardModalV
   );
 }
 
-const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;

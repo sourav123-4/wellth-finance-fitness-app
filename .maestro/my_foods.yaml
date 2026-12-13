@@ -1,0 +1,53 @@
+appId: com.dailyhisab.mobile
+name: Save, use and delete one of my foods
+---
+- launchApp:
+    stopApp: false
+- tapOn: "Switch to TitanFit"
+- tapOn: "Progress"
+- scrollUntilVisible:
+    element:
+      text: ".*Log Meal.*"
+    direction: DOWN
+- tapOn:
+    text: ".*Log Meal.*"
+- tapOn: "Type food"
+- scrollUntilVisible:
+    element: "Add my food"
+    direction: DOWN
+- tapOn: "Add my food"
+- tapOn:
+    below: "Name \\(what you type\\)"
+- inputText: "maestro test laddoo"
+- tapOn:
+    below: "One serving is"
+- eraseText: 20
+- inputText: "1 piece"
+- tapOn:
+    below: "Weighs \\(g\\)"
+- eraseText: 6
+- inputText: "40"
+- tapOn:
+    below: "Calories \\(kcal\\)"
+- inputText: "180"
+- tapOn:
+    below: "Protein \\(g\\)"
+- inputText: "3"
+- tapOn:
+    below: "Carbs \\(g\\)"
+- inputText: "24"
+- tapOn:
+    below: "Fat \\(g\\)"
+- inputText: "8"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible:
+    text: "maestro test laddoo.*"
+# Clean up: delete the test food again.
+- longPressOn:
+    text: "maestro test laddoo.*"
+- tapOn: "DELETE"
+- assertNotVisible:
+    text: "maestro test laddoo.*"
+- tapOn: "Close"
+- tapOn: "Switch to Daily Hisab"

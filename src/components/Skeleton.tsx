@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Animated, DimensionValue, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { useAppTheme } from '../theme/appTheme';
 
@@ -6,7 +6,7 @@ const PulseContext = createContext<Animated.Value | null>(null);
 
 /** Drives one shared pulse for every Skeleton inside it, so a whole placeholder screen breathes together. */
 export function SkeletonGroup({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  const pulse = useRef(new Animated.Value(0)).current;
+  const [pulse] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([

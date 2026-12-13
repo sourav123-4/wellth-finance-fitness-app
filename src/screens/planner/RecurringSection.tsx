@@ -5,6 +5,7 @@ import { Empty, money } from '../../components/UI';
 import { AppIcon } from '../../components/AppIcon';
 import { confirmDelete } from '../../utils/confirm';
 import { styles } from '../PlannerScreen.styles';
+import { SubscriptionSuggestions } from './SubscriptionSuggestions';
 
 export type RecurringSectionProps = {
   theme: import('../../theme/appTheme').AppTheme;
@@ -37,7 +38,9 @@ export function RecurringSection({ theme, state, activeRecCount, setRecModalVisi
           <Text style={styles.actionHeaderBtnText}>New Rule</Text>
         </TouchableOpacity>
       </View>
-    
+
+      <SubscriptionSuggestions theme={theme} state={state} patch={patch} />
+
       <View style={styles.listContainer}>
         {state.recurringRules.length ? (
           state.recurringRules.map(rule => (

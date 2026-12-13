@@ -90,7 +90,9 @@
           "defaultChannel": "dues",
           "icon": "./assets/android-icon-monochrome.png"
         }
-      ]
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/crashlytics"
     ]
   }
 }

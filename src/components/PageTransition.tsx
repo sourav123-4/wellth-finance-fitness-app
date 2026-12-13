@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleProp, ViewStyle } from 'react-native';
 
 /**
@@ -6,7 +6,7 @@ import { Animated, Easing, StyleProp, ViewStyle } from 'react-native';
  * page change. Runs on the native thread (opacity/transform only), so it never blocks a tap.
  */
 export function PageTransition({ pageKey, children, style }: { pageKey: string; children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  const progress = useRef(new Animated.Value(1)).current;
+  const [progress] = useState(() => new Animated.Value(1));
   const first = useRef(true);
 
   useEffect(() => {

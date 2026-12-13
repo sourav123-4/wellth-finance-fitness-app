@@ -1,0 +1,11 @@
+appId: com.dailyhisab.mobile
+name: Home opens with this month's money
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Available this month"
+    timeout: 20000
+- assertVisible: "Income"
+- assertVisible: "Spent"
+- assertVisible: "Monthly budget"

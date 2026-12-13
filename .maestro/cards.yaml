@@ -1,0 +1,14 @@
+appId: com.dailyhisab.mobile
+name: Planner lists credit cards with their due day
+---
+- launchApp:
+    stopApp: false
+- tapOn: "Open navigation menu"
+- tapOn:
+    text: "Planner & Goals.*"
+- tapOn:
+    text: "Cards.*"
+- assertVisible: "Credit Cards"
+- assertVisible:
+    text: "Due on the .*"
+- tapOn: "Home"

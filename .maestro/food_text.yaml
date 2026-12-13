@@ -1,0 +1,31 @@
+appId: com.dailyhisab.mobile
+name: Typed food gets calories (nothing is logged)
+---
+- launchApp:
+    stopApp: false
+- tapOn: "Switch to TitanFit"
+- tapOn: "Progress"
+- scrollUntilVisible:
+    element:
+      text: ".*Log Meal.*"
+    direction: DOWN
+- tapOn:
+    text: ".*Log Meal.*"
+- tapOn: "Type food"
+- tapOn:
+    below: "What did you eat\\?"
+    index: 0
+- inputText: "2 roti and 1 katori dal"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Calculate calories & macros"
+    direction: DOWN
+- tapOn: "Calculate calories & macros"
+- extendedWaitUntil:
+    visible: "Check and save"
+    timeout: 30000
+- assertVisible:
+    text: ".*kcal.*"
+# Close without saving, so nothing is logged.
+- tapOn: "Close"
+- tapOn: "Switch to Daily Hisab"

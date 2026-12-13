@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -36,11 +36,11 @@ export const VoiceWorkoutModal: React.FC<VoiceWorkoutModalProps> = ({
   const [aiFeedback, setAiFeedback] = useState<string | null>(null);
 
   // Equalizer animations
-  const bar1 = useRef(new Animated.Value(10)).current;
-  const bar2 = useRef(new Animated.Value(24)).current;
-  const bar3 = useRef(new Animated.Value(36)).current;
-  const bar4 = useRef(new Animated.Value(18)).current;
-  const bar5 = useRef(new Animated.Value(30)).current;
+  const [bar1] = useState(() => new Animated.Value(10));
+  const [bar2] = useState(() => new Animated.Value(24));
+  const [bar3] = useState(() => new Animated.Value(36));
+  const [bar4] = useState(() => new Animated.Value(18));
+  const [bar5] = useState(() => new Animated.Value(30));
 
   useEffect(() => {
     if (visible) {

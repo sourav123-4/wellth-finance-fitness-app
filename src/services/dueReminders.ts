@@ -3,9 +3,11 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import type { HisabState, Tab } from '../types';
 import { buildReminderPlan, planFingerprint } from '../utils/reminderPlan';
+import { moneyAlerts } from '../utils/moneyNudges';
 
 const ENABLED_KEY = 'wellth.reminders.enabled.v1';
 const FINGERPRINT_KEY = 'wellth.reminders.fingerprint.v1';
+const ALERTS_SENT_KEY = 'wellth.moneyAlerts.sent.v1';
 const CHANNEL_ID = 'dues';
 /** Marks notifications this module owns, so it never cancels anything else. */
 const SOURCE = 'wellth-dues';
@@ -96,13 +98,40 @@ async function sync(state: HisabState) {
 }
 
 /**
+ * Budget 80%/over and card-limit warnings, shown as soon as the data crosses the line. Each is
+ * shown once (remembered on this phone), and only while reminders are on.
+ */
+async function alertNow(state: HisabState) {
+  if ((await getRemindersEnabled()) === false) return;
+  const { status } = await Notifications.getPermissionsAsync();
+  if (status !== 'granted') return;
+  let sent: string[] = [];
+  try {
+    sent = JSON.parse((await AsyncStorage.getItem(ALERTS_SENT_KEY)) || '[]');
+  } catch {
+    sent = [];
+  }
+  const alerts = moneyAlerts(state, new Date(), new Set(sent));
+  if (!alerts.length) return;
+  await ensureChannel();
+  for (const a of alerts) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: a.id,
+      content: { title: a.title, body: a.body, data: { source: SOURCE, tab: a.tab } },
+      trigger: Platform.OS === 'android' ? { channelId: CHANNEL_ID } : null,
+    }).catch(() => undefined);
+  }
+  await AsyncStorage.setItem(ALERTS_SENT_KEY, JSON.stringify([...sent, ...alerts.map(a => a.id)].slice(-200))).catch(() => undefined);
+}
+
+/**
  * Reschedules the phone's due-date reminders from the current data. Calls are serialised and
  * a no-op when nothing relevant changed, so it is safe to call after every edit.
  */
 export function syncDueReminders(state: HisabState) {
   if (Platform.OS === 'web') return;
   installHandler();
-  running = running.then(() => sync(state)).catch(() => undefined);
+  running = running.then(() => sync(state)).then(() => alertNow(state)).catch(() => undefined);
 }
 
 /** Opens the matching tab when a reminder is tapped. Returns an unsubscribe function. */

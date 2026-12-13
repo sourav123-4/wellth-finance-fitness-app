@@ -6,6 +6,7 @@ import { useAppTheme } from '../../theme/appTheme';
 import { useHisabAction, useHisabSelector } from '../../navigation/HisabAppContext';
 import { BackupStatus, backUpToFolder, chooseBackupFolder, folderLabel, getBackupStatus, turnOffAutoBackup } from '../../services/autoBackup';
 import { styles } from '../BudgetsScreen.styles';
+import { BackupFileRows } from './BackupFileRows';
 
 const when = (at: number | null) => {
   if (!at) return 'never';
@@ -100,6 +101,7 @@ export function BackupRows() {
             </View>
             <AppIcon name="chevron-right" size={16} color={theme.muted} />
           </TouchableOpacity>
+          <BackupFileRows locked={!!status.locked} onChanged={refresh} />
         </>
       ) : null}
     </>

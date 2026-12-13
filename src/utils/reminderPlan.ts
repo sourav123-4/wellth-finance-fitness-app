@@ -1,7 +1,7 @@
 import { cardDues } from './cardDues';
 import type { HisabState } from '../types';
 import { isLoanActive } from './loans';
-import { groupIN } from './fastFormat';
+import { groupIN, ordinal } from './fastFormat';
 import { monthSummary, summariseLedger } from './ledger';
 
 /** One phone notification to schedule. Pure data, so the plan can be unit-tested without a device. */
@@ -151,7 +151,6 @@ export function buildReminderPlan(state: HisabState, now: Date = new Date()): Pl
   return plan.sort((a, b) => a.at - b.at).slice(0, MAX_REMINDERS);
 }
 
-const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 
 /**
  * A short money summary at 8 pm on the month's last day: spent against the budget, the biggest

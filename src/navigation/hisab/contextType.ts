@@ -161,4 +161,5 @@ export type HisabAppContextType = {
   setImportText: (text: string) => void;
   buildBackup: () => void;
   importBackup: () => void;
+  restoreBackupJson: (json: string) => boolean;
 };

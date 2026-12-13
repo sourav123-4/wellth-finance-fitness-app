@@ -25,24 +25,12 @@ export const MuscleAnatomyViewer: React.FC<MuscleAnatomyViewerProps> = ({
 }) => {
   const theme = useAppTheme();
   const [viewMode, setViewMode] = useState<'map' | 'motion'>('motion');
-  const [viewAngle, setViewAngle] = useState<'front' | 'back'>(
-    selectedMuscle === 'back' ? 'back' : 'front'
-  );
 
   const activeMeta =
     MUSCLE_GROUPS_META.find((m) => m.id === selectedMuscle) || MUSCLE_GROUPS_META[0];
 
   const representativeExercise =
     EXERCISES_DATABASE.find((e) => e.muscleGroup === selectedMuscle) || EXERCISES_DATABASE[0];
-
-  const handleSelect = (muscle: MuscleGroup) => {
-    onSelectMuscle(muscle);
-    if (muscle === 'back') {
-      setViewAngle('back');
-    } else if (muscle === 'chest' || muscle === 'abs' || muscle === 'shoulders') {
-      setViewAngle('front');
-    }
-  };
 
   return (
     <View style={[styles.container, { backgroundColor: theme.surface, borderColor: `${activeMeta.color}44` }]}>

@@ -24,7 +24,7 @@ it('typed meals land near standard calorie values', () => {
     else { counted++; absErr += Math.abs(err); if (Math.abs(err) <= 20) within20++; if (Math.abs(err) <= 30) within30++; }
     rows.push(`${text.padEnd(34)} app ${String(kcal).padStart(4)}  ref ${String(ref).padStart(4)}  ${p.items.length ? (err >= 0 ? '+' : '') + err.toFixed(0) + '%' : 'NOT FOUND'}${miss ? '  (partly unknown: ' + [...p.unmatched, ...p.unknownWords].join(', ') + ')' : ''}  [${p.items.map(i => i.name + ' ' + i.amount).join('; ')}]`);
   }
-  rows.push(`\nfound ${counted}/${CASES.length}; within ±20%: ${within20}; within ±30%: ${within30}; avg error ${(absErr / Math.max(1, counted)).toFixed(0)}%`);
+  rows.push(`\nfound ${counted}/${CASES.length} (${unknown} not found); within ±20%: ${within20}; within ±30%: ${within30}; avg error ${(absErr / Math.max(1, counted)).toFixed(0)}%`);
   // Average error across these common meals stays low, and almost none is far off.
   if (absErr / counted >= 12 || within30 < CASES.length - 1) console.log(rows.join('\n'));
   expect(absErr / counted).toBeLessThan(12);
