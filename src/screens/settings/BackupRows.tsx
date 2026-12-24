@@ -75,7 +75,7 @@ export function BackupRows() {
   return (
     <>
       <TouchableOpacity style={styles.menuRow} onPress={() => (localOnly ? undefined : backUpNow())} activeOpacity={0.7}>
-        <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+        <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
           <AppIcon name="cloud" size={17} color={pending > 0 ? theme.warning : theme.primary} />
         </View>
         <View style={styles.menuTextCol}>
@@ -88,7 +88,7 @@ export function BackupRows() {
         <>
           <View style={[styles.rowDivider, { backgroundColor: theme.borderSoft }]} />
           <TouchableOpacity style={styles.menuRow} onPress={status.folder ? options : choose} disabled={busy} activeOpacity={0.7}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+            <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="download" size={17} color={theme.primary} />
             </View>
             <View style={styles.menuTextCol}>

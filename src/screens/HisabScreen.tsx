@@ -7,14 +7,26 @@ import { useAppTheme } from '../theme/appTheme';
 import { HisabState, Transaction } from '../types';
 import { useHisabAction } from '../navigation/HisabAppContext';
 import { MonthSwitcher } from '../components/MonthSwitcher';
-import { formatRecordDate, localDateISO, localMonthISO } from '../utils/date';
+import { formatDayHeading, formatMonthLabel, formatRecordDate, localDateISO, localMonthISO } from '../utils/date';
+import { groupByDay, spentByDay } from '../utils/dayGroups';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
-import { cmpStr } from '../utils/fastFormat';
+import { cmpStr, plural } from '../utils/fastFormat';
+import { StatStrip } from '../components/StatStrip';
+import { SAVINGS_BOX_CATEGORY } from '../utils/investmentEntry';
 import { styles } from './HisabScreen.styles';
 import { HisabEntryModal } from './hisab/HisabEntryModal';
 import { HisabFilterModal } from './hisab/HisabFilterModal';
 import { isEmiTx, TransactionRowCard } from './hisab/TransactionRowCard';
 import { BankAlertsReview } from '../components/hisab/BankAlertsReview';
+
+/** The type filter chip: "Expenses", not "EXPENSE". */
+const TYPE_LABELS: Record<string, string> = {
+  expense: 'Expenses',
+  income: 'Extra income',
+  emi: 'EMI & loans',
+  investment: 'Investments',
+  transfer: 'Transfers',
+};
 
 export const HisabScreen = React.memo(function HisabScreen({
   state,
@@ -203,6 +215,9 @@ export const HisabScreen = React.memo(function HisabScreen({
 
     scopedTxs.forEach(t => {
       const amt = Number(t.amount) || 0;
+      // Money taken out of a savings box is your own savings coming back, not earnings: the
+      // Dashboard counts it as less invested, so it is left out of income here too.
+      if (t.type === 'income' && t.category === SAVINGS_BOX_CATEGORY) return;
       if (t.type === 'income') {
         extraIncome += amt;
         incomeCount += 1;
@@ -228,7 +243,8 @@ export const HisabScreen = React.memo(function HisabScreen({
 
   const filteredTxs = useMemo(() => {
     if (selectedType === 'expense') return scopedTxs.filter(t => t.type === 'expense' && !isEmiTx(t));
-    if (selectedType === 'income') return scopedTxs.filter(t => t.type === 'income');
+    // Same rule as the "Extra income" total: money taken out of a savings box is not income.
+    if (selectedType === 'income') return scopedTxs.filter(t => t.type === 'income' && t.category !== SAVINGS_BOX_CATEGORY);
     if (selectedType === 'emi') return scopedTxs.filter(isEmiTx);
     if (selectedType === 'investment') return scopedTxs.filter(t => t.type === 'investment');
     return scopedTxs;
@@ -263,6 +279,9 @@ export const HisabScreen = React.memo(function HisabScreen({
   const displayedTxs = useMemo(() => {
     return filteredTxs.slice(0, displayLimit);
   }, [filteredTxs, displayLimit]);
+  // One card per day; the heading's total counts the whole day, not just the rows drawn so far.
+  const dayGroups = useMemo(() => groupByDay(displayedTxs), [displayedTxs]);
+  const daySpent = useMemo(() => spentByDay(filteredTxs), [filteredTxs]);
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
@@ -313,6 +332,24 @@ export const HisabScreen = React.memo(function HisabScreen({
     setManualModalVisible(true);
   }, [editTransaction]);
 
+  // Delete from inside the editor: the list rows no longer carry their own delete buttons.
+  const handleDeleteEditing = useCallback(() => {
+    const tx = form?.editingTxId ? state.transactions.find(t => t.id === form.editingTxId) : undefined;
+    if (!tx) return;
+    Alert.alert('Delete entry', `Delete "${tx.title}" (${money(tx.amount, state.currency)})?`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          removeTransaction(tx.id);
+          cancelManualEdit();
+          setManualModalVisible(false);
+        },
+      },
+    ]);
+  }, [form?.editingTxId, state.transactions, state.currency, removeTransaction, cancelManualEdit]);
+
   const handleDeleteEntry = useCallback((tx: Transaction) => {
     Alert.alert(
       'Delete Transaction',
@@ -343,15 +380,17 @@ export const HisabScreen = React.memo(function HisabScreen({
         ]}
       >
         <View style={styles.smartCardHeader}>
-          <View style={styles.smartHeaderLeft}>
-            <Text style={styles.sparkleIcon}>✨</Text>
+          <View style={[styles.smartIconTile, { backgroundColor: theme.primarySoft }]}>
+            <AppIcon name="spark" size={16} color={theme.primary} />
+          </View>
+          <View style={styles.smartHeaderText}>
             <Text style={[styles.smartTitleText, { color: theme.primary }]}>
               AI Smart Quick Entry
             </Text>
+            <Text style={[styles.smartSubText, { color: theme.subtle }]}>
+              Type or say it; amount and category are picked up
+            </Text>
           </View>
-          <Text style={[styles.smartSubText, { color: theme.subtle }]}>
-            Auto-detects Amount, Category & Method
-          </Text>
         </View>
 
         {/* Dedicated Full-Width Input Box with Embedded Mic */}
@@ -395,9 +434,25 @@ export const HisabScreen = React.memo(function HisabScreen({
               />
             )}
           </TouchableOpacity>
+
+          {/* Save sits inside the box and shows only once there is something to save, so the
+              example chips below get the full width instead of being cut off by the button. */}
+          {quickText.trim().length > 0 ? (
+            <TouchableOpacity
+              onPress={handleSaveEntry}
+              style={[styles.saveEntryBtn, { backgroundColor: theme.primary }]}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Save entry"
+            >
+              <AppIcon name="check" size={14} color="#ffffff" />
+              <Text style={styles.saveEntryBtnText}>Save</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
-        {/* Action Row: Quick Hint Suggestions + Save Entry Action */}
+        {/* Quick examples: tap one to fill the box */}
         <View style={styles.smartActionRow}>
           <ScrollView
             horizontal
@@ -418,147 +473,59 @@ export const HisabScreen = React.memo(function HisabScreen({
                 style={[
                   styles.smartSuggestionChip,
                   {
-                    backgroundColor: theme.surface,
-                    borderColor: theme.border,
+                    backgroundColor: theme.primarySoft,
+                    borderColor: theme.primarySoft,
                   },
                 ]}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.smartSuggestionChipText, { color: theme.subtle }]}>
+                <Text style={[styles.smartSuggestionChipText, { color: theme.primary }]}>
                   {item.label}
                 </Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
-
-          <TouchableOpacity
-            onPress={handleSaveEntry}
-            style={[
-              styles.saveEntryBtn,
-              {
-                backgroundColor: quickText.trim().length > 0 ? theme.primary : theme.primary,
-              },
-            ]}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            activeOpacity={0.8}
-            disabled={quickText.trim().length === 0}
-          >
-            <Text style={styles.saveEntryBtnSparkle}>✨</Text>
-            <Text style={styles.saveEntryBtnText}>Save Entry</Text>
-          </TouchableOpacity>
         </View>
       </View>
 
       {shiftMonth && setMonth ? (
         <MonthSwitcher month={currentMonthYear} onShift={shiftMonth} onSelect={setMonth} />
       ) : null}
-      {/* 2. TOP 3 KPI SUMMARY CARDS - CLEAN VERTICAL STACK & NO OVERLAP */}
-      <View style={styles.kpiCardsRow}>
-        {/* TOTAL MONTHLY EXPENSES */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => setSelectedType(selectedType === 'expense' ? 'all' : 'expense')}
-          style={[
-            styles.kpiCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: selectedType === 'expense' ? theme.danger : (theme.borderSoft || theme.border),
-              borderWidth: selectedType === 'expense' ? 1.5 : 1,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.kpiIconBox,
-              {
-                backgroundColor: theme.dangerSoft,
-                borderColor: theme.dangerSoft,
-              },
-            ]}
-          >
-            <Text style={styles.kpiIconEmoji}>📋</Text>
-          </View>
-          <Text style={[styles.kpiTitle, { color: theme.subtle }]} numberOfLines={1}>
-            Expenses
-          </Text>
-          <Text style={[styles.kpiAmountRed, { color: theme.danger }]} numberOfLines={1}>
-            {money(stats.monthlyExpenses, state.currency)}
-          </Text>
-          <Text style={[styles.kpiSubText, { color: theme.subtle }]} numberOfLines={1}>
-            {stats.expenseCount} records
-          </Text>
-        </TouchableOpacity>
-
-        {/* TOTAL EXTRA INCOME */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => setSelectedType(selectedType === 'income' ? 'all' : 'income')}
-          style={[
-            styles.kpiCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: selectedType === 'income' ? theme.success : (theme.borderSoft || theme.border),
-              borderWidth: selectedType === 'income' ? 1.5 : 1,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.kpiIconBox,
-              {
-                backgroundColor: theme.successSoft,
-                borderColor: theme.successSoft,
-              },
-            ]}
-          >
-            <Text style={styles.kpiIconEmoji}>📈</Text>
-          </View>
-          <Text style={[styles.kpiTitle, { color: theme.subtle }]} numberOfLines={1}>
-            Extra Income
-          </Text>
-          <Text style={[styles.kpiAmountGreen, { color: theme.success }]} numberOfLines={1}>
-            {money(stats.extraIncome, state.currency)}
-          </Text>
-          <Text style={[styles.kpiSubText, { color: theme.subtle }]} numberOfLines={1}>
-            {stats.incomeCount} records
-          </Text>
-        </TouchableOpacity>
-
-        {/* EMI & LOAN OUTFLOWS */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={() => setSelectedType(selectedType === 'emi' ? 'all' : 'emi')}
-          style={[
-            styles.kpiCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: selectedType === 'emi' ? theme.warning : (theme.borderSoft || theme.border),
-              borderWidth: selectedType === 'emi' ? 1.5 : 1,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.kpiIconBox,
-              {
-                backgroundColor: theme.warningSoft,
-                borderColor: theme.warningSoft,
-              },
-            ]}
-          >
-            <Text style={styles.kpiIconEmoji}>💳</Text>
-          </View>
-          <Text style={[styles.kpiTitle, { color: theme.subtle }]} numberOfLines={1}>
-            EMI & Loans
-          </Text>
-          <Text style={[styles.kpiAmountAmber, { color: theme.warning }]} numberOfLines={1}>
-            {money(stats.emiLoanOutflows, state.currency)}
-          </Text>
-          <Text style={[styles.kpiSubText, { color: theme.subtle }]} numberOfLines={1}>
-            {stats.emiCount} records
-          </Text>
-        </TouchableOpacity>
-      </View>
+      {/* 2. MONTH TOTALS: tap one to show only that kind of entry, tap again for all */}
+      <StatStrip
+        items={[
+          {
+            label: 'Expenses',
+            value: money(stats.monthlyExpenses, state.currency),
+            sub: plural(stats.expenseCount, 'record'),
+            icon: 'arrow-down',
+            tint: theme.danger,
+            valueColor: theme.danger,
+            selected: selectedType === 'expense',
+            onPress: () => setSelectedType(selectedType === 'expense' ? 'all' : 'expense'),
+          },
+          {
+            label: 'Extra income',
+            value: money(stats.extraIncome, state.currency),
+            sub: plural(stats.incomeCount, 'record'),
+            icon: 'arrow-up',
+            tint: theme.success,
+            valueColor: theme.success,
+            selected: selectedType === 'income',
+            onPress: () => setSelectedType(selectedType === 'income' ? 'all' : 'income'),
+          },
+          {
+            label: 'EMI & loans',
+            value: money(stats.emiLoanOutflows, state.currency),
+            sub: plural(stats.emiCount, 'record'),
+            icon: 'loans',
+            tint: theme.warning,
+            valueColor: theme.warning,
+            selected: selectedType === 'emi',
+            onPress: () => setSelectedType(selectedType === 'emi' ? 'all' : 'emi'),
+          },
+        ]}
+      />
       {/* 3. SECTION HEADER & SEARCH + MODAL FILTER TRIGGER (CLEAN & CONCISE) */}
       <View
         style={[
@@ -573,7 +540,7 @@ export const HisabScreen = React.memo(function HisabScreen({
         <View style={styles.sectionHeaderRow}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.sectionHeading, { color: theme.text }]}>
-              All Transactions
+              All transactions
             </Text>
             <Text style={[styles.sectionSubHeading, { color: theme.subtle }]}>
               Showing {displayedTxs.length} of {filteredTxs.length} records •{' '}
@@ -581,7 +548,7 @@ export const HisabScreen = React.memo(function HisabScreen({
                 ? startDate && endDate && startDate !== endDate
                   ? `${formatRecordDate(startDate).label} – ${formatRecordDate(endDate).label}`
                   : formatRecordDate(startDate || endDate).label
-                : currentMonthYear}
+                : formatMonthLabel(currentMonthYear)}
             </Text>
           </View>
 
@@ -673,7 +640,7 @@ export const HisabScreen = React.memo(function HisabScreen({
                   style={[styles.filterChipPill, { backgroundColor: theme.primarySoft }]}
                 >
                   <Text style={[styles.filterChipPillText, { color: theme.primary }]}>
-                    Type: {selectedType.toUpperCase()} ✕
+                    {TYPE_LABELS[selectedType] || selectedType.charAt(0).toUpperCase() + selectedType.slice(1)} ✕
                   </Text>
                 </TouchableOpacity>
               )}
@@ -732,7 +699,7 @@ export const HisabScreen = React.memo(function HisabScreen({
               )}
 
               <TouchableOpacity onPress={clearAllFilters} style={styles.clearAllFiltersBtn}>
-                <Text style={[styles.clearAllFiltersBtnText, { color: theme.danger }]}>Reset All</Text>
+                <Text style={[styles.clearAllFiltersBtnText, { color: theme.danger }]}>Reset all</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>
@@ -742,16 +709,32 @@ export const HisabScreen = React.memo(function HisabScreen({
       <View style={styles.transactionsListContainer}>
         {displayedTxs.length > 0 ? (
           <>
-            {displayedTxs.map((tx, idx) => (
-              <TransactionRowCard
-                key={tx.id || idx}
-                tx={tx}
-                currency={state.currency}
-                theme={theme}
-                onEdit={handleEditEntry}
-                onDelete={handleDeleteEntry}
-              />
-            ))}
+            {dayGroups.map(group => {
+              const spent = daySpent.get(group.date) || 0;
+              return (
+                <View key={`${group.date}|${group.txs[0].id}`} style={styles.dayGroup}>
+                  <View style={styles.dayHeaderRow}>
+                    <Text style={[styles.dayHeaderText, { color: theme.muted }]}>{formatDayHeading(group.date)}</Text>
+                    {spent > 0 ? (
+                      <Text style={[styles.dayHeaderTotal, { color: theme.subtle }]}>{money(spent, state.currency)} spent</Text>
+                    ) : null}
+                  </View>
+                  <View style={[styles.dayCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft || theme.border }]}>
+                    {group.txs.map((tx, idx) => (
+                      <TransactionRowCard
+                        key={tx.id || `${group.date}-${idx}`}
+                        tx={tx}
+                        currency={state.currency}
+                        theme={theme}
+                        onEdit={handleEditEntry}
+                        onDelete={handleDeleteEntry}
+                        showDivider={idx > 0}
+                      />
+                    ))}
+                  </View>
+                </View>
+              );
+            })}
 
             {/* Load More Button when records exceed window */}
             {filteredTxs.length > displayedTxs.length && (
@@ -787,7 +770,7 @@ export const HisabScreen = React.memo(function HisabScreen({
                 >
                   <AppIcon name="check" size={12} color={theme.success} />
                   <Text style={[styles.listEndText, { color: theme.subtle }]}>
-                    {filteredTxs.length === 1 ? "1 record" : `${filteredTxs.length} records`} · end of list
+                    {plural(filteredTxs.length, 'record')} · end of list
                   </Text>
                 </View>
                 <View style={[styles.listEndDivider, { backgroundColor: theme.surfaceAlt }]} />
@@ -820,7 +803,7 @@ export const HisabScreen = React.memo(function HisabScreen({
                 style={[styles.addNewEntryBtn, { backgroundColor: theme.primary }]}
                 activeOpacity={0.8}
               >
-                <Text style={styles.addNewEntryBtnText}>Reset All Filters</Text>
+                <Text style={styles.addNewEntryBtnText}>Reset all filters</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
@@ -837,7 +820,7 @@ export const HisabScreen = React.memo(function HisabScreen({
       {/* 5. ALL-IN-ONE FILTER MODAL SHEET WITH CLEAN DROPDOWNS */}
       <HisabFilterModal filterModalVisible={filterModalVisible} setFilterModalVisible={setFilterModalVisible} setOpenDropdown={setOpenDropdown} sheetBottomPadding={sheetBottomPadding} theme={theme} openDropdown={openDropdown} selectedType={selectedType} setSelectedType={setSelectedType} selectedCategory={selectedCategory} categories={categories} setSelectedCategory={setSelectedCategory} onSelectCategory={onSelectCategory} selectedPayment={selectedPayment} paymentMethods={paymentMethods} setSelectedPayment={setSelectedPayment} startDate={startDate} setStartDate={setStartDate} endDate={endDate} setEndDate={setEndDate} minAmount={minAmount} setMinAmount={setMinAmount} maxAmount={maxAmount} setMaxAmount={setMaxAmount} clearAllFilters={clearAllFilters} filteredTxs={filteredTxs} />
       {/* 6. MANUAL / EDIT TRANSACTION MODAL SHEET */}
-      <HisabEntryModal manualModalVisible={manualModalVisible} cancelManualEdit={cancelManualEdit} setManualModalVisible={setManualModalVisible} sheetBottomPadding={sheetBottomPadding} theme={theme} form={form} manual={manual} setManual={setManual} categories={categories} paymentMethods={paymentMethods} saveManual={saveManual} setPhonePeModalOpen={setPhonePeModalOpen} />
+      <HisabEntryModal manualModalVisible={manualModalVisible} cancelManualEdit={cancelManualEdit} setManualModalVisible={setManualModalVisible} sheetBottomPadding={sheetBottomPadding} theme={theme} form={form} manual={manual} setManual={setManual} categories={categories} paymentMethods={paymentMethods} saveManual={saveManual} setPhonePeModalOpen={setPhonePeModalOpen} onDeleteEditing={handleDeleteEditing} />
     </View>
   );
 });

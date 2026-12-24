@@ -9,6 +9,11 @@ export const PPF_CATEGORY = 'PPF / NPS';
 /** Money kept aside at home (a box, gullak, piggy bank): set apart from the balance, no interest. */
 export const SAVINGS_BOX_CATEGORY = 'Savings box';
 export const isSavingsBox = (inv: Pick<Investment, 'category'>) => inv.category === SAVINGS_BOX_CATEGORY;
+/** A SIP or RD still being paid into: not marked done and not matured. */
+export const isRunningSip = (inv: Pick<Investment, 'status'>) => inv.status !== 'completed' && inv.status !== 'matured';
+/** The platform shown for a holding: its own, else Home for a savings box and Direct for the rest. */
+export const platformLabel = (inv: Pick<Investment, 'platform' | 'category'>) =>
+  (inv.platform || '').trim() || (isSavingsBox(inv) ? 'Home' : 'Direct');
 
 const BOX_WORDS = /savings?\s*box|money\s*box|cash\s*box|piggy\s*bank|gullak|golak|bachat\s*box|tiffin\s*box\s*savings/i;
 const TAKE_OUT = /\b(nikala|nikali|nikal\s*liya|withdraw|withdrew|withdrawn|took\s*out|taken\s*out|take\s*out|took|taken|from|se|theke|tullam|tule\s*nilam|ber\s*korlam|bar\s*korlam)\b/i;

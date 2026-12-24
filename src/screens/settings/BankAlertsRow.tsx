@@ -38,7 +38,7 @@ export function BankAlertsRow() {
     <>
       <View style={[styles.rowDivider, { backgroundColor: theme.borderSoft }]} />
       <TouchableOpacity style={styles.menuRow} onPress={press} activeOpacity={0.7}>
-        <View style={[styles.menuIconWrap, { backgroundColor: '#dcfce7' }]}>
+        <View style={[styles.menuIconWrap, { backgroundColor: theme.successSoft }]}>
           <AppIcon name="bell" size={17} color={theme.success} />
         </View>
         <View style={styles.menuTextCol}>

@@ -19,9 +19,11 @@ export type HisabEntryModalProps = {
   paymentMethods: string[];
   saveManual: () => boolean | void;
   setPhonePeModalOpen: (open: boolean) => void;
+  /** Deletes the entry being edited (after asking). Shown only while editing. */
+  onDeleteEditing?: () => void;
 };
 
-export function HisabEntryModal({ manualModalVisible, cancelManualEdit, setManualModalVisible, sheetBottomPadding, theme, form, manual, setManual, categories, paymentMethods, saveManual, setPhonePeModalOpen }: HisabEntryModalProps) {
+export function HisabEntryModal({ manualModalVisible, cancelManualEdit, setManualModalVisible, sheetBottomPadding, theme, form, manual, setManual, categories, paymentMethods, saveManual, setPhonePeModalOpen, onDeleteEditing }: HisabEntryModalProps) {
   return (
     <Modal
       visible={manualModalVisible}
@@ -257,28 +259,43 @@ export function HisabEntryModal({ manualModalVisible, cancelManualEdit, setManua
               }}
             />
     
-            <TouchableOpacity
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: '#5f259f',
-                borderRadius: 14,
-                paddingVertical: 13,
-                marginTop: 10,
-                gap: 8,
-              }}
-              onPress={() => {
-                setManualModalVisible(false);
-                setPhonePeModalOpen(true);
-              }}
-              activeOpacity={0.8}
-            >
-              <Text style={{ fontSize: 16 }}>🟣</Text>
-              <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 14 }}>
-                Pay via PhonePe & Auto-Save
-              </Text>
-            </TouchableOpacity>
+            {form.editingTxId ? (
+              onDeleteEditing ? (
+                <TouchableOpacity
+                  style={[styles.deleteEntryBtn, { borderColor: theme.dangerSoft, backgroundColor: theme.dangerSoft }]}
+                  onPress={onDeleteEditing}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete this entry"
+                >
+                  <AppIcon name="trash" size={15} color={theme.danger} />
+                  <Text style={[styles.deleteEntryBtnText, { color: theme.danger }]}>Delete entry</Text>
+                </TouchableOpacity>
+              ) : null
+            ) : (
+              <TouchableOpacity
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: '#5f259f',
+                  borderRadius: 14,
+                  paddingVertical: 13,
+                  marginTop: 10,
+                  gap: 8,
+                }}
+                onPress={() => {
+                  setManualModalVisible(false);
+                  setPhonePeModalOpen(true);
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 16 }}>🟣</Text>
+                <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 14 }}>
+                  Pay via PhonePe & Auto-Save
+                </Text>
+              </TouchableOpacity>
+            )}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

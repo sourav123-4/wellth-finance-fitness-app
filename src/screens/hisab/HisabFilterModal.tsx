@@ -342,7 +342,7 @@ export function HisabFilterModal({ filterModalVisible, setFilterModalVisible, se
               </Text>
               <View style={styles.modalInputsTwoCol}>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.modalFieldSubLabel, { color: theme.subtle }]}>Minimum Amount</Text>
+                  <Text style={[styles.modalFieldSubLabel, { color: theme.subtle }]}>Minimum amount</Text>
                   <View
                     style={[
                       styles.modalTextInputBox,
@@ -361,7 +361,7 @@ export function HisabFilterModal({ filterModalVisible, setFilterModalVisible, se
                 </View>
     
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.modalFieldSubLabel, { color: theme.subtle }]}>Maximum Amount</Text>
+                  <Text style={[styles.modalFieldSubLabel, { color: theme.subtle }]}>Maximum amount</Text>
                   <View
                     style={[
                       styles.modalTextInputBox,
@@ -395,7 +395,7 @@ export function HisabFilterModal({ filterModalVisible, setFilterModalVisible, se
               ]}
               activeOpacity={0.7}
             >
-              <Text style={[styles.filterResetBtnText, { color: theme.text }]}>Reset All</Text>
+              <Text style={[styles.filterResetBtnText, { color: theme.text }]}>Reset all</Text>
             </TouchableOpacity>
     
             <TouchableOpacity

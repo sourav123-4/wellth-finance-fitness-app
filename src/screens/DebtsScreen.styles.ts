@@ -40,9 +40,6 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
   },
-  heroBadgeIcon: {
-    fontSize: 14,
-  },
   heroBadgeText: {
     color: '#c7d2fe',
     fontSize: 11.5,
@@ -74,96 +71,6 @@ export const styles = StyleSheet.create({
     color: '#a5b4fc',
     fontSize: 12,
     fontWeight: '700',
-  },
-  heroMetricsStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginTop: 2,
-  },
-  heroMetricCol: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-  },
-  heroMetricLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  heroMetricVal: {
-    fontSize: 14.5,
-    fontWeight: '900',
-    letterSpacing: -0.2,
-  },
-  heroMetricSub: {
-    color: '#c7d2fe',
-    fontSize: 10,
-    fontWeight: '500',
-  },
-  heroMetricDivider: {
-    width: 1,
-    height: 32,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-  },
-
-  /* 2. TOP 3 KPI SUMMARY CARDS */
-  kpiCardsRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  kpiCard: {
-    flex: 1,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    gap: 4,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 5,
-    elevation: 2,
-  },
-  kpiIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  kpiIconEmoji: {
-    fontSize: 14,
-  },
-  kpiTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: -0.1,
-  },
-  kpiAmountGreen: {
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  kpiAmountRed: {
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  kpiAmountPurple: {
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  kpiSubText: {
-    fontSize: 10,
-    fontWeight: '500',
-    lineHeight: 12,
   },
 
   /* 3. SECTION CONTROL & SUBTABS */
@@ -227,9 +134,6 @@ export const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 12,
     gap: 5,
-  },
-  subTabPillIcon: {
-    fontSize: 12,
   },
   subTabPillText: {
     fontSize: 12,

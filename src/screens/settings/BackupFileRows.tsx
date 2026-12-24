@@ -8,6 +8,7 @@ import { useHisabAction } from '../../navigation/HisabAppContext';
 import { describeBackup, pickBackupFile, setBackupPassword } from '../../services/autoBackup';
 import { WrongPasswordError } from '../../services/backupCrypto';
 import { styles } from '../BudgetsScreen.styles';
+import { plural } from '../../utils/fastFormat';
 
 type Prompt = { kind: 'set' } | { kind: 'open'; open: (password: string) => Promise<string> };
 
@@ -28,7 +29,7 @@ export function BackupFileRows({ locked, onChanged }: { locked: boolean; onChang
     const made = info.createdAt ? ` made on ${new Date(info.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : '';
     Alert.alert(
       'Replace your records?',
-      `This backup${made} has ${info.entries} entries. Everything on this phone is replaced with it (your lock and keys stay).`,
+      `This backup${made} has ${plural(info.entries, 'entry', 'entries')}. Everything on this phone is replaced with it (your lock and keys stay).`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Restore', style: 'destructive', onPress: () => restoreBackupJson(json) },
@@ -86,7 +87,7 @@ export function BackupFileRows({ locked, onChanged }: { locked: boolean; onChang
     <>
       <View style={[styles.rowDivider, { backgroundColor: theme.borderSoft }]} />
       <TouchableOpacity style={styles.menuRow} onPress={restore} activeOpacity={0.7}>
-        <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+        <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
           <AppIcon name="upload" size={17} color={theme.primary} />
         </View>
         <View style={styles.menuTextCol}>
@@ -98,7 +99,7 @@ export function BackupFileRows({ locked, onChanged }: { locked: boolean; onChang
 
       <View style={[styles.rowDivider, { backgroundColor: theme.borderSoft }]} />
       <TouchableOpacity style={styles.menuRow} onPress={password} activeOpacity={0.7}>
-        <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+        <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
           <AppIcon name="lock" size={17} color={locked ? theme.success : theme.primary} />
         </View>
         <View style={styles.menuTextCol}>

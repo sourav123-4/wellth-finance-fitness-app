@@ -1,7 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
-import { AppIcon } from '../../components/AppIcon';
 import { money } from '../../components/UI';
 import { Transaction } from '../../types';
 import { formatRecordDate } from '../../utils/date';
@@ -112,8 +111,13 @@ export function getCategoryVisual(category: string, type: string, isDark: boolea
         amountColor: isDark ? '#fb7185' : '#e11d48',
       };
     case 'invest':
+    case 'investment':
+    case 'mutual fund':
+    case 'savings box':
     case 'stocks':
+    case 'equity / stocks':
     case 'trading':
+    case 'f&o trading':
       return {
         icon: 'invest',
         emoji: '📈',
@@ -123,6 +127,18 @@ export function getCategoryVisual(category: string, type: string, isDark: boolea
         pillBg: isDark ? '#1e1b4b' : '#e0e7ff',
         pillColor: isDark ? '#a5b4fc' : '#3730a3',
         amountColor: isDark ? '#a5b4fc' : '#6366f1',
+      };
+    case 'entertainment':
+    case 'movies':
+      return {
+        icon: 'entertainment',
+        emoji: '🎬',
+        bg: isDark ? '#2b1d05' : '#fefce8',
+        color: isDark ? '#facc15' : '#ca8a04',
+        border: isDark ? '#854d0e' : '#fef08a',
+        pillBg: isDark ? '#422006' : '#fef9c3',
+        pillColor: isDark ? '#fde68a' : '#a16207',
+        amountColor: isDark ? '#fb7185' : '#e11d48',
       };
     default:
       return {
@@ -147,190 +163,63 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
   theme,
   onEdit,
   onDelete,
+  showDivider = false,
+  showDate = false,
 }: {
   tx: Transaction;
   currency: string;
   theme: any;
   onEdit: (tx: Transaction) => void;
   onDelete: (tx: Transaction) => void;
+  /** A hairline above the row, for every row after the first in a group. */
+  showDivider?: boolean;
+  /** The date under the amount, for lists without day headings. */
+  showDate?: boolean;
 }) {
   const visual = getCategoryVisual(tx.category, tx.type, !!theme.dark);
-  const isIncome = tx.type === 'income';
-  const dateInfo = formatRecordDate(tx.date);
+  const sign = tx.type === 'income' ? '+' : tx.type === 'transfer' ? '⇄ ' : '−';
+  const amount = money(tx.amount, currency);
 
+  // One clean line per entry: tap to edit (delete is in the editor), hold to delete straight away.
   return (
-    <View
-      style={[
-        styles.ledgerRowCard,
-        {
-          backgroundColor: theme.surface,
-          borderColor: theme.borderSoft || theme.border,
-        },
-      ]}
+    <TouchableOpacity
+      activeOpacity={0.6}
+      onPress={() => onEdit(tx)}
+      onLongPress={() => onDelete(tx)}
+      delayLongPress={450}
+      accessibilityRole="button"
+      accessibilityLabel={`${tx.title}, ${sign === '−' ? 'minus ' : sign === '+' ? 'plus ' : ''}${amount}, ${tx.category}${tx.paymentMethod ? `, ${tx.paymentMethod}` : ''}`}
+      accessibilityHint="Opens the entry to edit or delete. Hold to delete."
+      style={[styles.txRow, showDivider ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border } : null]}
     >
-      <View style={styles.ledgerRowMain}>
-        <View
-          style={[
-            styles.txAvatarCircle,
-            {
-              backgroundColor: visual.bg,
-              borderColor: visual.border,
-            },
-          ]}
-        >
-          <Text style={styles.txAvatarEmoji}>{visual.emoji}</Text>
-        </View>
-
-        <View style={styles.ledgerTitleBlock}>
-          <Text
-            style={[styles.ledgerTitleText, { color: theme.text }]}
-            numberOfLines={1}
-          >
-            {tx.title}
-          </Text>
-
-          <View style={styles.ledgerMetaRow}>
-            <View
-              style={[
-                styles.categoryPill,
-                {
-                  backgroundColor: visual.pillBg,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.categoryPillText,
-                  {
-                    color: visual.pillColor,
-                  },
-                ]}
-              >
-                {tx.category}
-              </Text>
-            </View>
-
-            <View
-              style={[
-                styles.methodPill,
-                {
-                  backgroundColor: theme.surfaceAlt,
-                },
-              ]}
-            >
-              <Text style={[styles.methodPillText, { color: theme.subtle }]}>
-                {tx.paymentMethod}
-              </Text>
-            </View>
-
-            <View
-              style={[
-                styles.datePill,
-                {
-                  backgroundColor: dateInfo.isToday
-                    ? theme.successSoft
-                    : dateInfo.isYesterday
-                    ? theme.primarySoft
-                    : theme.surfaceAlt,
-                  borderColor: dateInfo.isToday
-                    ? theme.success
-                    : dateInfo.isYesterday
-                    ? theme.primarySoft
-                    : theme.border,
-                },
-              ]}
-            >
-              <AppIcon
-                name="planner"
-                size={10}
-                color={dateInfo.isToday ? theme.success : dateInfo.isYesterday ? theme.primary : theme.muted}
-              />
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.datePillText,
-                  {
-                    color: dateInfo.isToday
-                      ? theme.success
-                      : dateInfo.isYesterday
-                      ? theme.primary
-                      : theme.muted,
-                    fontWeight: dateInfo.isToday || dateInfo.isYesterday ? '800' : '600',
-                  },
-                ]}
-              >
-                {dateInfo.label}
-              </Text>
-            </View>
-          </View>
-
-          {tx.notes ? (
-            <Text
-              style={[
-                styles.ledgerNotesText,
-                { color: theme.subtle },
-              ]}
-              numberOfLines={1}
-            >
-              "{tx.notes}"
-            </Text>
-          ) : null}
-        </View>
-
-        <View style={styles.ledgerRightBlock}>
-          <Text
-            style={[
-              styles.ledgerAmountText,
-              {
-                color: visual.amountColor,
-              },
-            ]}
-          >
-            {isIncome ? '+' : tx.type === 'transfer' ? '⇄ ' : '-'}
-            {money(tx.amount, currency)}
-          </Text>
-
-          <View style={styles.ledgerMicroActionsRow}>
-            <TouchableOpacity
-              onPress={() => onEdit(tx)}
-              style={[
-                styles.iconOnlyMicroActionBtn,
-                {
-                  backgroundColor: theme.primarySoft,
-                  borderColor: theme.primarySoft,
-                },
-              ]}
-              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-              activeOpacity={0.6}
-            >
-              <AppIcon
-                name="edit"
-                size={13}
-                color={theme.primary}
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => onDelete(tx)}
-              style={[
-                styles.iconOnlyMicroActionBtn,
-                {
-                  backgroundColor: theme.dangerSoft,
-                  borderColor: theme.dangerSoft,
-                },
-              ]}
-              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-              activeOpacity={0.6}
-            >
-              <AppIcon
-                name="trash"
-                size={13}
-                color={theme.danger}
-              />
-            </TouchableOpacity>
-          </View>
-        </View>
+      <View style={[styles.txAvatarCircle, { backgroundColor: visual.bg }]}>
+        <Text style={styles.txAvatarEmoji}>{visual.emoji}</Text>
       </View>
-    </View>
+
+      <View style={styles.ledgerTitleBlock}>
+        <Text style={[styles.ledgerTitleText, { color: theme.text }]} numberOfLines={1}>
+          {tx.title}
+        </Text>
+        <Text style={[styles.txMetaText, { color: theme.subtle }]} numberOfLines={1}>
+          <Text style={{ color: visual.pillColor, fontWeight: '700' }}>{tx.category}</Text>
+          {tx.paymentMethod ? `  ·  ${tx.paymentMethod}` : ''}
+        </Text>
+        {tx.notes ? (
+          <Text style={[styles.ledgerNotesText, { color: theme.subtle }]} numberOfLines={1}>
+            {tx.notes}
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={styles.ledgerRightBlock}>
+        <Text style={[styles.ledgerAmountText, { color: visual.amountColor }]} numberOfLines={1}>
+          {sign}
+          {amount}
+        </Text>
+        {showDate ? (
+          <Text style={[styles.txDateText, { color: theme.subtle }]}>{formatRecordDate(tx.date).label}</Text>
+        ) : null}
+      </View>
+    </TouchableOpacity>
   );
 });

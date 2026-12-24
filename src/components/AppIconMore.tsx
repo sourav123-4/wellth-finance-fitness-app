@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 /** Second half of the AppIcon drawings, kept apart so each file stays small. Returns null for unknown names. */
 export function drawMoreIcons(name: string, iconSize: number, strokeWidth: number, color: string): React.ReactElement | null {
@@ -704,26 +705,15 @@ export function drawMoreIcons(name: string, iconSize: number, strokeWidth: numbe
       );
 
     case 'flame':
-      // Teardrop flame with a lighter core
+      // Flame with a side tongue and a lighter core (drawn as a path: boxes cannot make the shape)
       return (
-        <View style={{ width: iconSize, height: iconSize, alignItems: 'center', justifyContent: 'flex-end' }}>
-          <View
-            style={{
-              width: iconSize * 0.64,
-              height: iconSize * 0.64,
-              marginBottom: iconSize * 0.08,
-              backgroundColor: color,
-              borderTopLeftRadius: iconSize * 0.32,
-              borderBottomLeftRadius: iconSize * 0.32,
-              borderBottomRightRadius: iconSize * 0.32,
-              transform: [{ rotate: '45deg' }],
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <View style={{ width: iconSize * 0.22, height: iconSize * 0.22, borderRadius: iconSize * 0.11, backgroundColor: '#ffffff', opacity: 0.55 }} />
-          </View>
-        </View>
+        <Svg width={iconSize} height={iconSize} viewBox="0 0 24 24">
+          <Path
+            d="M12 2.5c.6 3.2 2.6 5 4.4 6.9C18 11 19 12.8 19 15a7 7 0 0 1-14 0c0-2.6 1.4-4.6 3-6 .2 1.6 1 2.8 2.2 3.4C9.7 9 10.6 5.4 12 2.5z"
+            fill={color}
+          />
+          <Path d="M12 13c1.3 1.2 2.5 2.3 2.5 4a2.5 2.5 0 0 1-5 0c0-1.5 1.1-2.7 2.5-4z" fill="#ffffff" opacity={0.55} />
+        </Svg>
       );
 
     case 'scale':

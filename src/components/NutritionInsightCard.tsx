@@ -6,8 +6,8 @@ import { useAppTheme } from '../theme/appTheme';
 import { localDateISO } from '../utils/date';
 import { ProgressRing } from './ProgressRing';
 import { weightChange } from '../utils/fitnessNudges';
+import { MACRO_COLORS } from '../theme/fitnessColors';
 
-const MACRO_COLORS = { protein: '#2DB3A6', carbs: '#D9B45A', fats: '#D98AB0' };
 const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 type Status = { label: string; tone: 'good' | 'warn' | 'bad' | 'idle'; message: string };
@@ -70,6 +70,8 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
   const { profile, meals, weightHistory, totalConsumedCalories, totalConsumedProtein, totalConsumedCarbs, totalConsumedFats } = useFitnessApp();
   const now = new Date();
   const share = expectedShare(now);
+  // After 10 pm the eating day is over: no "eat soon" or "eat next".
+  const dayOver = share >= 1;
   const hourNow = now.getHours();
   const dayKey = localDateISO(now);
 
@@ -85,7 +87,15 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
     if (eaten > target * 1.1) return { label: 'Over target', tone: 'bad', message: `${eaten - target} kcal over today's ${target} kcal. Keep the rest of today light.` };
     if (eaten >= target * 0.92) return { label: 'Target hit', tone: 'good', message: proteinTarget && protein < proteinTarget * 0.9 ? `Calories done. Protein is ${proteinTarget - protein} g short — add a protein-rich snack.` : 'Calories and protein done for today. Well done.' };
     if (eaten < expected * 0.7) {
-      return { label: 'Behind', tone: share > 0.6 ? 'bad' : 'warn', message: `You should be near ${Math.round(expected)} kcal by now but have eaten ${eaten}. Eat about ${Math.round(expected - eaten)} kcal soon.` };
+      // Amber, not red: being behind on food is a nudge, not an error. Late at night, don't
+      // push a whole day's food; and never ask for more than about one meal at a time.
+      const message =
+        dayOver
+          ? eaten === 0
+            ? 'Nothing logged today. Log what you ate, or start fresh tomorrow.'
+            : `${eaten} of ${target} kcal logged today. Log anything you missed.`
+          : `You should be near ${Math.round(expected)} kcal by now but have eaten ${eaten}. Eat about ${Math.min(Math.round(expected - eaten), Math.round(target / 3))} kcal soon.`;
+      return { label: 'Behind', tone: 'warn', message };
     }
     return { label: 'On track', tone: 'good', message: `${Math.max(0, target - eaten)} kcal and ${Math.max(0, proteinTarget - protein)} g protein left for today.` };
   })();
@@ -94,8 +104,8 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
   const toneSoft = { good: theme.successSoft, warn: theme.warningSoft, bad: theme.dangerSoft, idle: theme.surfaceAlt }[status.tone];
 
   const suggestions = useMemo(
-    () => (target ? suggestFoods(target - eaten, proteinTarget - protein, slotFor(hourNow)) : []),
-    [target, eaten, proteinTarget, protein, hourNow]
+    () => (target && !dayOver ? suggestFoods(target - eaten, proteinTarget - protein, slotFor(hourNow)) : []),
+    [target, dayOver, eaten, proteinTarget, protein, hourNow]
   );
 
   // Last 7 days, oldest first; today is the last bar.

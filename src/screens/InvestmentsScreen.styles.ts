@@ -40,11 +40,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
   },
-  heroBadgeIcon: {
-    fontSize: 14,
-  },
   heroBadgeText: {
-    color: '#ddd6fe',
+    color: 'rgba(255, 255, 255, 0.7)',
     fontSize: 11.5,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -58,6 +55,13 @@ export const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '800',
   },
+  heroAmountLabel: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 4,
+    marginBottom: -8,
+  },
   heroAmountRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -65,6 +69,7 @@ export const styles = StyleSheet.create({
     gap: 10,
   },
   heroAmount: {
+    flexShrink: 1,
     color: '#ffffff',
     fontSize: 32,
     fontWeight: '900',
@@ -99,7 +104,7 @@ export const styles = StyleSheet.create({
     gap: 2,
   },
   heroMetricLabel: {
-    color: '#c4b5fd',
+    color: 'rgba(255, 255, 255, 0.7)',
     fontSize: 10.5,
     fontWeight: '600',
   },
@@ -114,73 +119,43 @@ export const styles = StyleSheet.create({
     height: 22,
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
   },
+  splitBox: {
+    gap: 8,
+    marginTop: 2,
+  },
   allocationBarTrack: {
     flexDirection: 'row',
-    height: 6,
-    borderRadius: 3,
+    height: 8,
+    borderRadius: 4,
     overflow: 'hidden',
-    marginTop: 2,
     gap: 2,
   },
   allocationSegment: {
     height: '100%',
     borderRadius: 2,
   },
-
-  /* 2. TOP 3 KPI SUMMARY CARDS */
-  kpiCardsRow: {
+  splitLegend: {
     flexDirection: 'row',
-    gap: 8,
+    flexWrap: 'wrap',
+    columnGap: 12,
+    rowGap: 4,
   },
-  kpiCard: {
-    flex: 1,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    gap: 4,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 5,
-    elevation: 2,
-  },
-  kpiIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
-    borderWidth: 1,
+  splitLegendItem: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
+    gap: 5,
+    maxWidth: '100%',
   },
-  kpiIconEmoji: {
-    fontSize: 14,
+  splitDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
-  kpiTitle: {
-    fontSize: 11,
+  splitLegendText: {
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontSize: 11.5,
     fontWeight: '700',
-    letterSpacing: -0.1,
-  },
-  kpiAmountBlue: {
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  kpiAmountPurple: {
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  kpiAmountGreen: {
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  kpiSubText: {
-    fontSize: 10,
-    fontWeight: '500',
-    lineHeight: 12,
+    flexShrink: 1,
   },
 
   /* 3. SECTION CONTROL HEADER & SUB-TABS */
@@ -244,9 +219,6 @@ export const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 12,
     gap: 5,
-  },
-  subTabPillIcon: {
-    fontSize: 12,
   },
   subTabPillText: {
     fontSize: 12,
@@ -535,13 +507,22 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  allocationNameWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    flexShrink: 1,
+    marginRight: 10,
+  },
   allocationName: {
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '700',
+    flexShrink: 1,
   },
   allocationVal: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   allocationProgressTrack: {
     height: 7,
@@ -561,19 +542,14 @@ export const styles = StyleSheet.create({
     padding: 14,
     gap: 14,
   },
-  analyticsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
   analyticsTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
   },
   analyticsSub: {
-    fontSize: 11,
-    fontWeight: '500',
-    marginTop: 2,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 3,
   },
   projectionsGrid: {
     flexDirection: 'row',
@@ -581,8 +557,10 @@ export const styles = StyleSheet.create({
   },
   projectionBox: {
     flex: 1,
+    minWidth: 0,
     borderRadius: 14,
-    padding: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
     alignItems: 'center',
     gap: 4,
   },
@@ -591,11 +569,12 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
   },
   projectionAmount: {
-    fontSize: 13.5,
-    fontWeight: '900',
+    fontSize: 15,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   projectionGain: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
   },
 

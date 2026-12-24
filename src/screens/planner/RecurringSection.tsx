@@ -24,7 +24,7 @@ export function RecurringSection({ theme, state, activeRecCount, setRecModalVisi
     <View style={styles.sectionContainer}>
       <View style={styles.sectionHeadRow}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.sectionHeading, { color: theme.text }]}>Recurring Rules</Text>
+          <Text style={[styles.sectionHeading, { color: theme.text }]}>Recurring payments</Text>
           <Text style={[styles.sectionSubHeading, { color: theme.muted }]}>
             {state.recurringRules.length ? `${activeRecCount} active subscriptions & repeat bills` : 'Automated recurring dues'}
           </Text>
@@ -127,7 +127,7 @@ export function RecurringSection({ theme, state, activeRecCount, setRecModalVisi
             <View style={[styles.emptyIconCircle, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="bills" size={26} color={theme.primary} />
             </View>
-            <Text style={[styles.emptyTitle, { color: theme.text }]}>No Recurring Rules</Text>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>No recurring payments yet</Text>
             <Empty text="Save recurring expenses like WiFi, rent, and OTT subscriptions." />
           </View>
         )}

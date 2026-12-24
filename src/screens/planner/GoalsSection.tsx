@@ -149,7 +149,7 @@ export function GoalsSection({ theme, state, activeGoalsCount, totalGoalsSaved, 
             <View style={[styles.emptyIconCircle, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="planner" size={26} color={theme.primary} />
             </View>
-            <Text style={[styles.emptyTitle, { color: theme.text }]}>No Savings Goals Yet</Text>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>No savings goals yet</Text>
             <Empty text="Create a goal for emergency funds, travel, or vehicle purchase." />
           </View>
         )}

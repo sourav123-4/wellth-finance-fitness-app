@@ -93,7 +93,7 @@ export const WeightTrendChart: React.FC<WeightTrendChartProps> = ({
           <Text style={[styles.progressVal, { color: theme.muted }]}>
             Start: {startWeight} {unit}
           </Text>
-          <Text style={[styles.progressVal, { color: theme.accent, fontWeight: '700' }]}>
+          <Text style={[styles.progressVal, { color: theme.text, fontWeight: '800' }]}>
             Current: {currentWeight} {unit}
           </Text>
           <Text style={[styles.progressVal, { color: theme.primary, fontWeight: '700' }]}>
@@ -112,7 +112,7 @@ export const WeightTrendChart: React.FC<WeightTrendChartProps> = ({
             ]}
           />
         </View>
-        <Text style={[styles.progressPercentText, { color: theme.accent }]}>
+        <Text style={[styles.progressPercentText, { color: theme.primary }]}>
           {progressPercent}% of the way to your target
         </Text>
       </View>
@@ -123,12 +123,12 @@ export const WeightTrendChart: React.FC<WeightTrendChartProps> = ({
           <View style={styles.emptyBox}>
             <Text style={[styles.emptyTitle, { color: theme.text }]}>No weigh-ins yet</Text>
             <Text style={[styles.emptyText, { color: theme.muted }]}>
-              Tap "Log Weight" to start your trend. Weigh in at the same time each morning for the most accurate line.
+              Tap "+ Log weight" to start your trend. Weigh in at the same time each morning for the most accurate line.
             </Text>
           </View>
         ) : (
-          <View style={[styles.targetLine, { top: `${((maxW - targetWeight) / range) * 100}%`, borderColor: theme.accent }]}>
-            <Text style={[styles.targetTag, { color: theme.accent, backgroundColor: theme.bg }]}>Target {targetWeight}</Text>
+          <View style={[styles.targetLine, { top: `${((maxW - targetWeight) / range) * 100}%`, borderColor: theme.success }]}>
+            <Text style={[styles.targetTag, { color: theme.success, backgroundColor: theme.bg }]}>Target {targetWeight}</Text>
           </View>
         )}
 

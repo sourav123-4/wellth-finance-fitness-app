@@ -12,12 +12,15 @@ import { useFitnessApp } from '../navigation/FitnessAppContext';
 import { useAppTheme } from '../theme/appTheme';
 import { RestTimerModal } from '../components/RestTimerModal';
 import { ExerciseThumb } from '../components/ExerciseThumb';
+import { ProgressRing } from '../components/ProgressRing';
+import { RING_COLORS } from '../theme/fitnessColors';
 import { WeightPickerModal, formatKg } from '../components/WeightPickerModal';
 import { lightLoadReps } from '../utils/workoutPlanner';
 import { ExerciseDetailModal } from './ExerciseDetailModal';
 import { Exercise } from '../types/fitness';
 import { EXERCISES_DATABASE, MUSCLE_GROUPS_META } from '../data/exercisesData';
 import { localDateISO, nextStreakDays } from '../utils/date';
+import { plural } from '../utils/fastFormat';
 
 export const ActiveWorkoutScreen = ({ navigation }: any) => {
   const theme = useAppTheme();
@@ -136,19 +139,26 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Workout Session Info Banner */}
-        <View style={[styles.infoBanner, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
-          <View>
-            <Text style={[styles.sessionTitle, { color: theme.text }]}>{activeWorkout.title}</Text>
-            <Text style={[styles.sessionTime, { color: theme.muted }]}>
-              ⏱ {clock} • {doneSets}/{totalSets} sets done
+        <View style={[styles.infoBanner, { backgroundColor: theme.hero, borderColor: theme.heroBorder }]}>
+          <ProgressRing
+            size={58}
+            stroke={6}
+            progress={totalSets ? doneSets / totalSets : 0}
+            color={RING_COLORS.protein}
+            track="rgba(255,255,255,0.16)"
+          >
+            <Text style={styles.ringCount}>{doneSets}/{totalSets}</Text>
+          </ProgressRing>
+          <View style={styles.sessionInfo}>
+            <Text style={styles.sessionTitle} numberOfLines={1}>{activeWorkout.title}</Text>
+            <Text style={styles.sessionTime}>
+              ⏱ {clock} · {totalSets > 0 && doneSets >= totalSets ? 'all sets done ✓' : `${plural(totalSets - doneSets, 'set')} to go`}
             </Text>
           </View>
 
           <View style={styles.volumeBadge}>
-            <Text style={[styles.volumeNumber, { color: theme.primary }]}>
-              {activeWorkout.totalVolumeKg}
-            </Text>
-            <Text style={[styles.volumeLabel, { color: theme.subtle }]}>VOL ({profile.unit.toUpperCase()})</Text>
+            <Text style={styles.volumeNumber}>{activeWorkout.totalVolumeKg}</Text>
+            <Text style={styles.volumeLabel}>VOL ({profile.unit.toUpperCase()})</Text>
           </View>
         </View>
 
@@ -447,31 +457,41 @@ const styles = StyleSheet.create({
   },
   infoBanner: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 14,
     padding: 14,
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 1,
     marginBottom: 16,
   },
+  ringCount: { color: '#ffffff', fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  sessionInfo: { flex: 1, minWidth: 0 },
   sessionTitle: {
+    color: '#ffffff',
     fontSize: 16,
     fontWeight: '900',
   },
   sessionTime: {
-    fontSize: 11,
-    marginTop: 2,
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 3,
+    fontVariant: ['tabular-nums'],
   },
   volumeBadge: {
     alignItems: 'flex-end',
   },
   volumeNumber: {
+    color: '#ffffff',
     fontSize: 20,
     fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   volumeLabel: {
-    fontSize: 9,
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 9.5,
     fontWeight: '800',
+    marginTop: 1,
   },
   exerciseCard: {
     borderRadius: 18,

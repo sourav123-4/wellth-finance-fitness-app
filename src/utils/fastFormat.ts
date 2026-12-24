@@ -90,3 +90,6 @@ export function clockTime(value: Date | number = new Date()) {
 
 /** 1 → "1st", 22 → "22nd", 13 → "13th". */
 export const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
+
+/** "1 record", "3 records"; pass the plural when it is not just word + "s" ("1 entry", "2 entries"). */
+export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;

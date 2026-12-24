@@ -21,6 +21,15 @@ export function nextStreakDays(lastWorkoutDate: string | undefined, streakDays: 
   return lastWorkoutDate === localDateISO(new Date(y, m - 1, d - 1)) ? (streakDays || 0) + 1 : 1;
 }
 
+/**
+ * The streak to show today. The saved count only changes when a workout is logged, so after a
+ * missed day it would still show the old number; it is 0 once the last workout is before yesterday.
+ */
+export function currentStreak(lastWorkoutDate: string | undefined, streakDays: number, todayStr: string = localDateISO()) {
+  if (!lastWorkoutDate || !streakDays) return 0;
+  return lastWorkoutDate === todayStr || lastWorkoutDate === shiftDateISO(todayStr, -1) ? streakDays : 0;
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
@@ -37,6 +46,17 @@ export function formatRecordDate(dateStr?: string, now: Date = new Date()) {
   if (clean === yesterday) return { label: 'Yesterday', isToday: false, isYesterday: true };
   const label = `${d} ${MONTHS[m - 1]}${y === now.getFullYear() ? '' : ` ${y}`}`;
   return { label, isToday: false, isYesterday: false };
+}
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** Heading for one day in a list: "Today", "Yesterday", "Sat, 6 Dec", or "Fri, 31 Oct 2025" outside this year. */
+export function formatDayHeading(dateStr?: string, now: Date = new Date()) {
+  const info = formatRecordDate(dateStr, now);
+  if (info.isToday || info.isYesterday) return info.label;
+  const [y, m, d] = (dateStr || '').trim().slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return info.label;
+  return `${WEEKDAYS[new Date(y, m - 1, d).getDay()]}, ${info.label}`;
 }
 
 /** "2026-10" → "Oct 2026"; anything else is returned unchanged. */

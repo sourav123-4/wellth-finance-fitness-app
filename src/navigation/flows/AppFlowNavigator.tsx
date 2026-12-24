@@ -20,7 +20,7 @@ import { TitanFitBottomTabBar } from '../../components/TitanFitBottomTabBar';
 import { FitnessHeader } from '../../components/FitnessHeader';
 import { AppDrawer, FitnessDrawerConfig } from '../../components/AppDrawer';
 import { useFitnessApp } from '../FitnessAppContext';
-import { localDateISO } from '../../utils/date';
+import { currentStreak, localDateISO } from '../../utils/date';
 import { FitnessThemeProvider, useAppTheme } from '../../theme/appTheme';
 import { FitnessOnboardingScreen } from '../../screens/FitnessOnboardingScreen';
 import { AppSwitchTransition } from '../../components/AppSwitchTransition';
@@ -40,7 +40,7 @@ function TitanFitTabsNavigator({ navigation }: { navigation: any }) {
     logoutUser: useHisabAction('logoutUser'),
   };
   const { setAppMode } = useAppMode();
-  const { activeWorkout, startWorkout, weeklySplit, profile } = useFitnessApp();
+  const { activeWorkout, startWorkout, startRoutine, routines, checkins, weeklySplit, profile } = useFitnessApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeRoute, setActiveRoute] = useState('Today');
 
@@ -54,23 +54,32 @@ function TitanFitTabsNavigator({ navigation }: { navigation: any }) {
 
   const startTodayWorkout = useCallback(() => {
     if (!activeWorkout) {
-      const today = weeklySplit.find(day => day.dayIndex === new Date().getDay());
+      const dayIndex = new Date().getDay();
+      const today = weeklySplit.find(day => day.dayIndex === dayIndex);
+      // Without a plan day, today's routine (if not already done today) instead of an empty workout.
+      const routine = routines.find(r => r.days.includes(dayIndex) && r.exerciseIds.length > 0);
+      const routineDone = !!routine && checkins.some(c => c.id === `${localDateISO()}|${routine.id}` && c.completed);
       if (today && !today.isRestDay && today.exerciseIds.length > 0) {
         startWorkout(today.splitTitle, today.exerciseIds, today.targetMuscles, today.prescriptions);
+      } else if (routine && !routineDone) {
+        startRoutine(routine.id);
       } else {
         startWorkout('Free Workout', [], []);
       }
     }
     navigation.navigate('ActiveWorkout');
-  }, [activeWorkout, navigation, startWorkout, weeklySplit]);
+  }, [activeWorkout, checkins, navigation, routines, startRoutine, startWorkout, weeklySplit]);
 
   const showStreak = useCallback(() => {
     const doneToday = profile.lastWorkoutDate === localDateISO();
+    const streak = currentStreak(profile.lastWorkoutDate, profile.streakDays);
     Alert.alert(
-      `🔥 ${profile.streakDays}-day streak`,
+      streak > 0 ? `🔥 ${streak}-day streak` : '🔥 Start a streak',
       doneToday
         ? "You've trained today. Come back tomorrow to keep it going."
-        : 'Finish a workout today to keep your streak alive.',
+        : streak > 0
+          ? 'Finish a workout today to keep your streak alive.'
+          : 'Finish a workout today to start a new streak.',
       doneToday ? [{ text: 'Nice' }] : [{ text: 'Later', style: 'cancel' }, { text: 'Start workout', onPress: startTodayWorkout }]
     );
   }, [profile.lastWorkoutDate, profile.streakDays, startTodayWorkout]);
@@ -104,7 +113,7 @@ function TitanFitTabsNavigator({ navigation }: { navigation: any }) {
               routeName={route.name}
               firstName={firstName}
               initial={initial}
-              streakDays={profile.streakDays}
+              streakDays={currentStreak(profile.lastWorkoutDate, profile.streakDays)}
               onOpenDrawer={() => setDrawerOpen(true)}
               onOpenProfile={() => goToTab('Profile')}
               onOpenStreak={showStreak}

@@ -16,14 +16,14 @@ import { ExerciseVisualCard } from '../components/ExerciseVisualCard';
 import { ExerciseDetailModal } from './ExerciseDetailModal';
 import { ALL_MUSCLE_PARTS_BREAKDOWN } from '../data/exercisesData';
 
-const muscleCategories: { id: MuscleGroup; label: string; emoji: string }[] = [
-  { id: 'chest', label: 'Chest', emoji: '🏋️' },
-  { id: 'back', label: 'Back', emoji: '🦅' },
-  { id: 'arms', label: 'Arms', emoji: '💪' },
-  { id: 'shoulders', label: 'Shoulders', emoji: '🥥' },
-  { id: 'legs', label: 'Legs', emoji: '🦵' },
-  { id: 'abs', label: 'Core', emoji: '⚡' },
-  { id: 'fullbody', label: 'Full Body', emoji: '🌐' },
+const muscleCategories: { id: MuscleGroup; label: string }[] = [
+  { id: 'chest', label: 'Chest' },
+  { id: 'back', label: 'Back' },
+  { id: 'arms', label: 'Arms' },
+  { id: 'shoulders', label: 'Shoulders' },
+  { id: 'legs', label: 'Legs' },
+  { id: 'abs', label: 'Core' },
+  { id: 'fullbody', label: 'Full body' },
 ];
 
 export const ExerciseExplorerScreen = () => {
@@ -153,7 +153,6 @@ export const ExerciseExplorerScreen = () => {
                       ]}
                       onPress={() => setSelectedMuscle(item.id)}
                     >
-                      <Text style={styles.muscleTabEmoji}>{item.emoji}</Text>
                       <Text
                         style={[
                           styles.muscleTabLabel,
@@ -232,27 +231,20 @@ export const ExerciseExplorerScreen = () => {
               />
             </View>
 
-            {/* ANATOMICAL REGIONAL BREAKDOWN FOR SELECTED MUSCLE */}
+            {/* The muscle's regions: tap one to open an exercise that trains it */}
             {currentBreakdownParts.length > 0 && (
-              <View style={[styles.breakdownBox, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-                <View style={styles.breakdownHeader}>
-                  <Text style={styles.breakdownEmoji}>{currentCategory.emoji}</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.breakdownTitle, { color: theme.text }]}>
-                      {currentCategory.label.toUpperCase()} - ANATOMICAL REGIONS
-                    </Text>
-                    <Text style={[styles.breakdownSub, { color: theme.muted }]}>
-                      Tap any muscle head to launch 3D human biomechanical execution
-                    </Text>
-                  </View>
-                </View>
+              <View style={styles.breakdownBox}>
+                <Text style={[styles.breakdownTitle, { color: theme.text }]}>{currentCategory.label} regions</Text>
+                <Text style={[styles.breakdownSub, { color: theme.muted }]}>Tap one to see an exercise that trains it</Text>
 
-                <View style={styles.partsGrid}>
-                  {currentBreakdownParts.map((part) => (
+                <View style={[styles.partsGrid, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
+                  {currentBreakdownParts.map((part, i) => (
                     <TouchableOpacity
                       key={part.id}
                       activeOpacity={0.75}
-                      style={[styles.partCard, { backgroundColor: theme.surface, borderColor: `${part.color}55` }]}
+                      style={[styles.partCard, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${part.name}. ${part.target}. Opens an exercise for it`}
                       onPress={() => {
                         const matchedEx =
                           exercises.find((e) => e.id === part.primaryExerciseId) ||
@@ -268,13 +260,11 @@ export const ExerciseExplorerScreen = () => {
                       }}
                     >
                       <View style={[styles.partDot, { backgroundColor: part.color }]} />
-                      <View style={{ flex: 1 }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={[styles.partName, { color: theme.text }]}>{part.name}</Text>
                         <Text style={[styles.partTarget, { color: theme.muted }]}>{part.target}</Text>
-                        <View style={styles.partTagRow}>
-                          <Text style={[styles.partTag, { color: part.color }]}>See the exercise ›</Text>
-                        </View>
                       </View>
+                      <Text style={[styles.partTag, { color: theme.subtle }]}>›</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -446,9 +436,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 6,
   },
-  muscleTabEmoji: {
-    fontSize: 15,
-  },
   muscleTabLabel: {
     fontSize: 12.5,
   },
@@ -491,60 +478,45 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   breakdownBox: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 14,
-    marginVertical: 12,
-  },
-  breakdownHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 12,
-  },
-  breakdownEmoji: {
-    fontSize: 22,
+    marginTop: 18,
+    marginBottom: 6,
   },
   breakdownTitle: {
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+    fontSize: 16,
+    fontWeight: '800',
   },
   breakdownSub: {
-    fontSize: 11,
-    marginTop: 1,
+    fontSize: 12.5,
+    marginTop: 2,
+    marginBottom: 10,
   },
   partsGrid: {
-    gap: 8,
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingHorizontal: 14,
   },
   partCard: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 10,
+    alignItems: 'center',
+    paddingVertical: 13,
+    gap: 12,
   },
   partDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    marginTop: 4,
   },
   partName: {
-    fontSize: 13,
-    fontWeight: '800',
-    marginBottom: 2,
+    fontSize: 14.5,
+    fontWeight: '700',
   },
   partTarget: {
-    fontSize: 11,
-    lineHeight: 15,
-  },
-  partTagRow: {
-    marginTop: 4,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 2,
   },
   partTag: {
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 20,
+    fontWeight: '600',
   },
 });

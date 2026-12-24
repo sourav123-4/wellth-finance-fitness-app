@@ -126,9 +126,6 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 2,
   },
-  aiAvatarText: {
-    fontSize: 14,
-  },
   msgBubble: {
     maxWidth: '84%',
     flexShrink: 1,
@@ -235,14 +232,14 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   promptPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
     borderWidth: 1,
   },
   promptPillText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   inputBar: {
     flexDirection: 'row',

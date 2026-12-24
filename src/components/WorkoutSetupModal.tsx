@@ -26,6 +26,7 @@ import { dailyTargetsForGoal } from '../utils/musclePlan';
 import { EquipmentScanUnavailableError, scanEquipmentPhoto } from '../services/equipmentScanService';
 import { AppIcon } from './AppIcon';
 import { COMMON_DUMBBELL_KG, formatKg } from './WeightPickerModal';
+import { plural } from '../utils/fastFormat';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const STEP_TITLES = ['Where do you train?', 'What equipment do you have?', 'Your schedule & goal', 'Your full plan'];
@@ -535,7 +536,7 @@ export function WorkoutSetupModal({ visible, onClose }: { visible: boolean; onCl
                         <Text style={[styles.gearTitle, { color: day ? theme.text : theme.subtle }]}>{day ? day.title : 'Rest & recovery'}</Text>
                         <Text style={[styles.optionText, { color: theme.subtle }]}>
                           {day
-                            ? `${day.exercises.length} exercises · ~${estimateWorkoutMinutes(day.exercises.map(e => e.id), Object.fromEntries(day.exercises.map(e => [e.id, e.prescription])))} min`
+                            ? `${plural(day.exercises.length, 'exercise')} · ~${estimateWorkoutMinutes(day.exercises.map(e => e.id), Object.fromEntries(day.exercises.map(e => [e.id, e.prescription])))} min`
                             : goal === 'weight_loss'
                               ? 'Walk 30–45 min, stretch'
                               : 'Light walk and stretching'}

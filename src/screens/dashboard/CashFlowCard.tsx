@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
 import { styles } from '../DashboardScreen.styles';
+import { formatMonthLabel } from '../../utils/date';
 
 export type CashFlowCardProps = {
   theme: import('../../theme/appTheme').AppTheme;
@@ -31,7 +32,7 @@ export function CashFlowCard({ theme, currentMonth, cashFlowChartScale, onOpenTa
           Monthly Cash Flow Breakdown
         </Text>
         <Text style={[styles.cardHeaderSub, { color: theme.subtle }]}>
-          {currentMonth}
+          {formatMonthLabel(currentMonth)}
         </Text>
       </View>
     

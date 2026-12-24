@@ -57,7 +57,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
           <View style={styles.modalHeader}>
             <View>
               <Text style={[styles.modalTitle, { color: theme.text }]}>
-                {editingInvId ? 'Edit Investment / SIP' : 'Add Investment / SIP'}
+                {editingInvId ? 'Edit investment' : 'Add investment or SIP'}
               </Text>
               <Text style={[styles.modalSub, { color: theme.subtle }]}>
                 Track your stock, mutual fund, IPO, or monthly SIP
@@ -80,7 +80,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
           >
               {/* Category Selection Chips */}
               <View style={styles.modalSection}>
-                <Text style={[styles.modalFieldLabel, { color: theme.text }]}>Asset Category</Text>
+                <Text style={[styles.modalFieldLabel, { color: theme.text }]}>Category</Text>
                 <View style={styles.categoryChipsRow}>
                   {[FD_CATEGORY, RD_CATEGORY, SAVINGS_BOX_CATEGORY, 'Mutual Fund', 'Equity / Stocks', PPF_CATEGORY, 'Gold / Crypto', 'IPO', 'Derivatives'].map(cat => {
                     const sel = invForm.category === cat;
@@ -122,7 +122,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
               {/* Platform Selector Chips (a savings box is kept at home) */}
               {!isBox ? (
               <View style={styles.modalSection}>
-                <Text style={[styles.modalFieldLabel, { color: theme.text }]}>Broker / Platform</Text>
+                <Text style={[styles.modalFieldLabel, { color: theme.text }]}>Platform</Text>
                 <View style={styles.categoryChipsRow}>
                   {['Groww', 'Zerodha', 'SBI MF', 'Upstox', 'Angel One', 'IndMoney'].map(plat => {
                     const sel = invForm.platform === plat;
@@ -330,11 +330,11 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
     
               {/* Investment Status (Active vs Completed / All Done) */}
               <View style={styles.modalSection}>
-                <Text style={[styles.modalFieldLabel, { color: theme.text }]}>Investment Status</Text>
+                <Text style={[styles.modalFieldLabel, { color: theme.text }]}>Status</Text>
                 <View style={styles.categoryChipsRow}>
                   {[
-                    { key: 'active', label: 'Active 📈' },
-                    { key: 'completed', label: 'All Done / Completed ✅' },
+                    { key: 'active', label: 'Active' },
+                    { key: 'completed', label: 'Done' },
                   ].map(st => {
                     const sel = (invForm.status || 'active') === st.key;
                     return (
@@ -366,7 +366,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
               {/* Modal Footer Save Button */}
               <View style={{ marginTop: 16, marginBottom: 24 }}>
                 <Button
-                  label={editingInvId ? 'Update Asset' : 'Save Investment Asset'}
+                  label={editingInvId ? 'Save changes' : 'Save investment'}
                   onPress={handleSaveInvestment}
                   tone="primary"
                 />

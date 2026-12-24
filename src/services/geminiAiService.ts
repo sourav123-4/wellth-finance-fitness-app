@@ -1,7 +1,7 @@
 import { deleteSecret, getSecret, setSecret } from './secureStorage';
 import { AIChatMessage, UserProfile } from '../types/fitness';
 import { GEMINI_FAST_MODELS, GEMINI_SMART_MODELS } from '../config/aiModels';
-import { localDateISO } from '../utils/date';
+import { currentStreak, localDateISO } from '../utils/date';
 import { waterOn } from '../utils/water';
 import { geminiGenerateContent, groqChatViaProxy, isAiProxyAvailable } from './aiProxy';
 
@@ -100,7 +100,7 @@ function buildCoachInstructions(profile: UserProfile, context: CoachContext = {}
     `- Goal: ${GOAL_LABEL[profile.fitnessGoal] || profile.fitnessGoal || 'not set'}; experience: ${profile.experience || 'not set'}; activity: ${String(profile.activityLevel || 'not set').replace(/_/g, ' ')}`,
     `- Weight now: ${known(profile.currentWeightKg, 'kg')}; target: ${known(profile.targetWeightKg, 'kg')}; height: ${known(profile.heightCm, 'cm')}`,
     `- Daily targets: ${known(profile.targetCalories, 'kcal')}, protein ${known(profile.targetProteinGrams, 'g')}, carbs ${known(profile.targetCarbsGrams, 'g')}, fats ${known(profile.targetFatsGrams, 'g')}, water ${known(profile.dailyWaterTargetMl, 'ml')}`,
-    `- Water logged today: ${waterOn(profile, localDateISO())} ml; streak: ${profile.streakDays || 0} days`,
+    `- Water logged today: ${waterOn(profile, localDateISO())} ml; streak: ${currentStreak(profile.lastWorkoutDate, profile.streakDays)} days`,
   ];
 
   if (context.todayPlan) {

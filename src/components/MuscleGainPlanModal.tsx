@@ -9,6 +9,7 @@ import { MUSCLE_GAIN_RULES, muscleGainMeals, muscleGainTargets } from '../utils/
 import { buildWeeklyPlan, describeSetup, gearForProfile, planToSplit, recommendedDays } from '../utils/workoutPlanner';
 import { WorkoutSetupModal } from './WorkoutSetupModal';
 import { AppIcon } from './AppIcon';
+import { plural } from '../utils/fastFormat';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const exerciseName = (id: string) => EXERCISES_DATABASE.find(e => e.id === id)?.name || id;
@@ -136,7 +137,7 @@ export function MuscleGainPlanModal({ visible, onClose }: { visible: boolean; on
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.dayTitle, { color: day ? theme.text : theme.subtle }]}>{day ? day.title : 'Rest & recovery'}</Text>
-                    {day ? <Text style={[styles.daySub, { color: theme.subtle }]}>{day.exercises.length} exercises</Text> : null}
+                    {day ? <Text style={[styles.daySub, { color: theme.subtle }]}>{plural(day.exercises.length, 'exercise')}</Text> : null}
                   </View>
                   {day ? <AppIcon name={open ? 'chevron-up' : 'chevron-down'} size={14} color={theme.subtle} /> : null}
                 </TouchableOpacity>

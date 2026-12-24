@@ -37,7 +37,7 @@ export const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.8,
-    color: '#a5b4fc',
+    color: 'rgba(255, 255, 255, 0.7)',
   },
   monthBadge: {
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
@@ -73,7 +73,7 @@ export const styles = StyleSheet.create({
   heroTrackLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#c7d2fe',
+    color: 'rgba(255, 255, 255, 0.7)',
   },
   heroTrackVal: {
     fontSize: 11.5,
@@ -100,39 +100,6 @@ export const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '700',
     color: '#e0e7ff',
-  },
-
-  // KPI Row
-  kpiRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  kpiCard: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 10,
-    alignItems: 'flex-start',
-    minHeight: 88,
-  },
-  kpiIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  kpiValue: {
-    fontSize: 14.5,
-    fontWeight: '900',
-    lineHeight: 19,
-  },
-  kpiLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    marginTop: 2,
-    letterSpacing: 0.2,
   },
 
   // Subtabs

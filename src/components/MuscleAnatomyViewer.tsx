@@ -127,7 +127,7 @@ export const MuscleAnatomyViewer: React.FC<MuscleAnatomyViewerProps> = ({
                 ]}
               >
                 <Text style={[styles.muscleTagText, { color: activeMeta.color }]}>
-                  ⚡ {muscleName}
+                  {muscleName}
                 </Text>
               </View>
             ))}

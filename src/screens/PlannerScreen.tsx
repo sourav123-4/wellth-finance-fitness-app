@@ -13,9 +13,11 @@ import { TouchableOpacity } from '../components/Touchable';
 import { KeyboardAvoidingView } from '../components/KeyboardAvoidingView';
 import { Button, Card, ChipRow, DatePickerField, Empty, Field, money } from '../components/UI';
 import { withTypedDues , minimumDue } from '../utils/cardDues';
-import { localDateISO } from '../utils/date';
+import { formatMonthLabel, localDateISO } from '../utils/date';
 import { BillCalendarEvent, CreditCard, FinanceInsight, HisabPatch, HisabState, SavingsGoal } from '../types';
 import { useAppTheme } from '../theme/appTheme';
+import { HeroGlow } from '../components/HeroGlow';
+import { StatStrip } from '../components/StatStrip';
 import { AppIcon } from '../components/AppIcon';
 import { useHisabAction } from '../navigation/HisabAppContext';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
@@ -273,15 +275,16 @@ export const PlannerScreen = React.memo(function PlannerScreen({
       {/* 1. HERO CARD */}
       {/* ========================================================================= */}
       <View style={[styles.heroCard, { backgroundColor: theme.hero, borderColor: theme.heroBorder }]}>
+        <HeroGlow radius={19} />
         <View style={styles.heroTopRow}>
-          <View style={[styles.heroIconBox, { backgroundColor: 'rgba(99, 102, 241, 0.3)', borderColor: '#818cf8' }]}>
-            <AppIcon name="planner" size={24} color="#a5b4fc" />
+          <View style={[styles.heroIconBox, { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.18)' }]}>
+            <AppIcon name="planner" size={22} color="#ffffff" />
           </View>
           <View style={styles.heroCopy}>
             <View style={styles.heroKickerRow}>
-              <Text style={styles.heroKicker}>FINANCIAL PLANNER & GOALS</Text>
+              <Text style={styles.heroKicker}>PLANNER & GOALS</Text>
               <View style={styles.monthBadge}>
-                <Text style={styles.monthBadgeText}>{currentMonth}</Text>
+                <Text style={styles.monthBadgeText}>{formatMonthLabel(currentMonth)}</Text>
               </View>
             </View>
             <Text style={styles.heroMainAmount} numberOfLines={1} adjustsFontSizeToFit>
@@ -296,7 +299,7 @@ export const PlannerScreen = React.memo(function PlannerScreen({
         {/* Goals Progress Bar */}
         <View style={styles.heroTrackWrap}>
           <View style={styles.heroTrackHeader}>
-            <Text style={styles.heroTrackLabel}>Savings Goals Milestone</Text>
+            <Text style={styles.heroTrackLabel}>Savings goals</Text>
             <Text style={styles.heroTrackVal}>{goalsProgressPct}%</Text>
           </View>
           <View style={styles.heroTrackBg}>
@@ -314,43 +317,13 @@ export const PlannerScreen = React.memo(function PlannerScreen({
       {/* ========================================================================= */}
       {/* 2. TOP 3 KPI STAT CARDS */}
       {/* ========================================================================= */}
-      <View style={styles.kpiRow}>
-        <View style={[styles.kpiCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[styles.kpiIconBox, { backgroundColor: theme.dangerSoft }]}>
-            <AppIcon name="emi" size={14} color={theme.danger} />
-          </View>
-          <Text style={[styles.kpiValue, { color: theme.danger }]} numberOfLines={1} adjustsFontSizeToFit>
-            {money(totalDuesThisMonth, state.currency)}
-          </Text>
-          <Text style={[styles.kpiLabel, { color: theme.muted }]} numberOfLines={1}>
-            Monthly Dues
-          </Text>
-        </View>
-
-        <View style={[styles.kpiCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[styles.kpiIconBox, { backgroundColor: theme.successSoft }]}>
-            <AppIcon name="planner" size={14} color={theme.success} />
-          </View>
-          <Text style={[styles.kpiValue, { color: theme.success }]} numberOfLines={1} adjustsFontSizeToFit>
-            {money(totalGoalsSaved, state.currency)}
-          </Text>
-          <Text style={[styles.kpiLabel, { color: theme.muted }]} numberOfLines={1}>
-            Goals Saved
-          </Text>
-        </View>
-
-        <View style={[styles.kpiCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[styles.kpiIconBox, { backgroundColor: theme.primarySoft }]}>
-            <AppIcon name="bills" size={14} color={theme.primary} />
-          </View>
-          <Text style={[styles.kpiValue, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit>
-            {money(totalMonthlyRecurring, state.currency)}
-          </Text>
-          <Text style={[styles.kpiLabel, { color: theme.muted }]} numberOfLines={1}>
-            Recurring
-          </Text>
-        </View>
-      </View>
+      <StatStrip
+        items={[
+          { label: 'Monthly dues', value: money(totalDuesThisMonth, state.currency), icon: 'calendar-clock', tint: theme.danger },
+          { label: 'Goals saved', value: money(totalGoalsSaved, state.currency), icon: 'planner', tint: theme.success },
+          { label: 'Recurring', value: money(totalMonthlyRecurring, state.currency), icon: 'refresh' },
+        ]}
+      />
 
       {/* ========================================================================= */}
       {/* 3. SEGMENTED SUBTABS */}
@@ -372,7 +345,7 @@ export const PlannerScreen = React.memo(function PlannerScreen({
           activeOpacity={0.8}
         >
           <Text style={[styles.subtabText, { color: activeSection === 'calendar' ? '#ffffff' : theme.muted }]}>
-            EMI Calendar ({events.length})
+            EMI calendar ({events.length})
           </Text>
         </TouchableOpacity>
 
@@ -452,7 +425,7 @@ export const PlannerScreen = React.memo(function PlannerScreen({
               <AppIcon name="chevron-left" size={16} color={theme.text} />
             </TouchableOpacity>
             <View style={styles.navCenter}>
-              <Text style={[styles.navMonthTitle, { color: theme.text }]}>{currentMonth}</Text>
+              <Text style={[styles.navMonthTitle, { color: theme.text }]}>{formatMonthLabel(currentMonth)}</Text>
               <Text style={[styles.navMonthSub, { color: theme.muted }]}>
                 {events.length} {events.length === 1 ? 'EMI scheduled' : 'EMIs scheduled'}
               </Text>
@@ -511,8 +484,8 @@ export const PlannerScreen = React.memo(function PlannerScreen({
                 <View style={[styles.emptyIconCircle, { backgroundColor: theme.primarySoft }]}>
                   <AppIcon name="loans" size={26} color={theme.primary} />
                 </View>
-                <Text style={[styles.emptyTitle, { color: theme.text }]}>No Loan EMIs Scheduled</Text>
-                <Empty text="No active loan EMIs due for this month." />
+                <Text style={[styles.emptyTitle, { color: theme.text }]}>No loan EMIs this month</Text>
+                <Empty text="EMIs from your loans show up here on their due dates." />
               </View>
             )}
           </View>
@@ -592,7 +565,7 @@ export const PlannerScreen = React.memo(function PlannerScreen({
               <View style={[styles.splitPreviewCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.primary }]}>
                 <View style={styles.splitPreviewHeader}>
                   <AppIcon name="shopping" size={16} color={theme.primary} />
-                  <Text style={[styles.splitPreviewTitle, { color: theme.text }]}>Split Breakdown</Text>
+                  <Text style={[styles.splitPreviewTitle, { color: theme.text }]}>Split breakdown</Text>
                 </View>
                 <Text style={[styles.splitPreviewText, { color: theme.muted }]}>
                   {money(splitAmount, state.currency)} split between {totalSplitCount} people (You + {splitPeopleList.length} friends):
@@ -630,7 +603,7 @@ export const PlannerScreen = React.memo(function PlannerScreen({
             <View style={[styles.modalHandle, { backgroundColor: theme.border }]} />
             <View style={styles.modalHead}>
               <View>
-                <Text style={[styles.modalTitle, { color: theme.text }]}>{editingGoalId ? 'Edit Savings Goal' : 'New Savings Goal'}</Text>
+                <Text style={[styles.modalTitle, { color: theme.text }]}>{editingGoalId ? 'Edit savings goal' : 'New savings goal'}</Text>
                 <Text style={[styles.modalSub, { color: theme.muted }]}>Define milestone target & timeline</Text>
               </View>
               <TouchableOpacity
@@ -705,7 +678,7 @@ export const PlannerScreen = React.memo(function PlannerScreen({
             <View style={[styles.modalHandle, { backgroundColor: theme.border }]} />
             <View style={styles.modalHead}>
               <View>
-                <Text style={[styles.modalTitle, { color: theme.text }]}>{editingRuleId ? 'Edit Recurring Payment' : 'Add Recurring Rule'}</Text>
+                <Text style={[styles.modalTitle, { color: theme.text }]}>{editingRuleId ? 'Edit recurring payment' : 'Add a recurring payment'}</Text>
                 <Text style={[styles.modalSub, { color: theme.muted }]}>Set up auto-repeat bill or subscription</Text>
               </View>
               <TouchableOpacity
@@ -836,7 +809,7 @@ export const PlannerScreen = React.memo(function PlannerScreen({
             <View style={[styles.modalHandle, { backgroundColor: theme.border }]} />
             <View style={styles.modalHead}>
               <View>
-                <Text style={[styles.modalTitle, { color: theme.text }]}>{editingCardId ? 'Edit Credit Card' : 'Add Credit Card'}</Text>
+                <Text style={[styles.modalTitle, { color: theme.text }]}>{editingCardId ? 'Edit credit card' : 'Add credit card'}</Text>
                 <Text style={[styles.modalSub, { color: theme.muted }]}>Track credit limit, balance & due dates</Text>
               </View>
               <TouchableOpacity

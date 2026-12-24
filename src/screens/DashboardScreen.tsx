@@ -2,7 +2,7 @@ import { SpendDonut } from '../components/SpendDonut';
 import { Deferred } from '../components/Deferred';
 import { DailyActivityChart } from '../components/DailyActivityChart';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TouchableOpacity } from '../components/Touchable';
 import { AppIcon, IconName } from '../components/AppIcon';
 import { money } from '../components/UI';
@@ -18,10 +18,11 @@ import { WellthTodayCard } from '../components/WellthTodayCard';
 import { cmpStr } from '../utils/fastFormat';
 import { styles } from './DashboardScreen.styles';
 import { ImportCsvModal } from './dashboard/ImportCsvModal';
-import { YearlyReportModal } from './dashboard/YearlyReportModal';
+import { YearlyReportModal, YearReport } from './dashboard/YearlyReportModal';
 import { MerchantReportModal } from './dashboard/MerchantReportModal';
 import { RecentTransactions } from './dashboard/RecentTransactions';
 import { CashFlowCard } from './dashboard/CashFlowCard';
+import { getCategoryVisual } from './hisab/TransactionRowCard';
 
 const DONUT_SIZE = 150;
 
@@ -192,21 +193,24 @@ export const DashboardScreen = React.memo(function DashboardScreen({
     });
   }, [monthTxs, theme.primary, theme.success, theme.warning, theme.danger]);
 
-  // 3. MONTH OVER MONTH (MoM) TREND DATA (Dynamic 6-month historical roll)
-  const momTrendData = useMemo(() => {
-    const [yearStr, monthStr] = currentMonth.split('-');
-    const curYear = Number(yearStr) || new Date().getFullYear();
-    const curMonth = Number(monthStr) || (new Date().getMonth() + 1);
-
-    const months: { month: string; income: number; outflow: number }[] = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(curYear, curMonth - 1 - i, 1);
-      const mStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  // 3. YEAR REPORT: the year of the month on screen, month by month from January
+  // (all twelve for a past year, up to this month for the current one).
+  const yearReport: YearReport = useMemo(() => {
+    const now = new Date();
+    const year = Number(currentMonth.slice(0, 4)) || now.getFullYear();
+    const lastMonth = year < now.getFullYear() ? 12 : year === now.getFullYear() ? now.getMonth() + 1 : Number(currentMonth.slice(5, 7)) || 12;
+    const months: YearReport['months'] = [];
+    let incomePaise = 0;
+    let outflowPaise = 0;
+    for (let m = 1; m <= lastMonth; m++) {
+      const mStr = `${year}-${String(m).padStart(2, '0')}`;
       const t = monthSummary(ledger, mStr).totals;
-      const outflow = fromPaise(toPaise(t.expense) + toPaise(t.emi) + toPaise(t.investment));
-      months.push({ month: mStr, income: t.income, outflow });
+      const outPaise = toPaise(t.expense) + toPaise(t.emi) + toPaise(t.investment);
+      incomePaise += toPaise(t.income);
+      outflowPaise += outPaise;
+      months.push({ month: mStr, income: t.income, outflow: fromPaise(outPaise) });
     }
-    return months;
+    return { year, months, income: fromPaise(incomePaise), outflow: fromPaise(outflowPaise) };
   }, [ledger, currentMonth]);
 
   // Cash Flow Breakdown Dynamic Scale
@@ -218,10 +222,14 @@ export const DashboardScreen = React.memo(function DashboardScreen({
       monthEmisPaid,
       1000
     );
-    const stepUnit = highestVal > 100000 ? 50000 : highestVal > 50000 ? 20000 : 10000;
-    const roundedMax = Math.ceil((highestVal * 1.2) / stepUnit) * stepUnit || 60000;
-    const step2 = Math.round((roundedMax * 2) / 3);
-    const step1 = Math.round(roundedMax / 3);
+    // Three equal steps of a round size, so the axis reads ₹9k / ₹6k / ₹3k rather than
+    // ₹10k / ₹6.7k / ₹3.3k, with the tallest bar filling most of the chart.
+    const rawStep = (highestVal * 1.1) / 3;
+    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const f = rawStep / magnitude;
+    const step1 = ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(n => f <= n) || 10) * magnitude;
+    const step2 = step1 * 2;
+    const roundedMax = step1 * 3;
 
     const formatCompact = (amt: number) => {
       if (amt <= 0) return '₹0';
@@ -255,105 +263,6 @@ export const DashboardScreen = React.memo(function DashboardScreen({
     '⚡ Bills ₹1,200',
     '🍔 Lunch ₹250',
   ];
-
-  const getCategoryVisual = (category: string, type: string, isDark: boolean) => {
-    const isIncome =
-      type === 'income' ||
-      category.toLowerCase() === 'income' ||
-      category.toLowerCase() === 'salary';
-
-    if (isIncome) {
-      return {
-        icon: 'income',
-        emoji: '💰',
-        bg: isDark ? '#062d1f' : '#dcfce7',
-        color: isDark ? '#34d399' : theme.success,
-        border: isDark ? '#047857' : '#bbf7d0',
-        pillBg: isDark ? '#064e3b' : '#dcfce7',
-        pillColor: isDark ? '#a7f3d0' : theme.success,
-        amountColor: isDark ? '#34d399' : theme.success,
-      };
-    }
-
-    switch (category.toLowerCase()) {
-      case 'bills':
-      case 'rent':
-      case 'utilities':
-      case 'emi':
-        return {
-          icon: 'bills',
-          emoji: '⚡',
-          bg: isDark ? '#2a0c04' : '#fff7ed',
-          color: isDark ? '#fb923c' : theme.warning,
-          border: isDark ? '#7c2d12' : '#fed7aa',
-          pillBg: isDark ? '#431407' : '#ffedd5',
-          pillColor: isDark ? '#fdba74' : '#c2410c',
-          amountColor: isDark ? theme.danger : theme.danger,
-        };
-      case 'food':
-      case 'dining':
-      case 'grocery':
-        return {
-          icon: 'food',
-          emoji: '🍽',
-          bg: isDark ? '#3b0716' : '#fff1f2',
-          color: isDark ? theme.danger : theme.danger,
-          border: isDark ? '#881337' : '#fecdd3',
-          pillBg: isDark ? '#4c0519' : '#ffe4e6',
-          pillColor: isDark ? '#fda4af' : '#be123c',
-          amountColor: isDark ? theme.danger : theme.danger,
-        };
-      case 'transport':
-      case 'fuel':
-      case 'travel':
-      case 'bus':
-        return {
-          icon: 'transport',
-          emoji: '⛽',
-          bg: isDark ? '#032035' : '#f0f9ff',
-          color: isDark ? '#38bdf8' : theme.accent,
-          border: isDark ? '#075985' : '#bae6fd',
-          pillBg: isDark ? '#082f49' : '#e0f2fe',
-          pillColor: isDark ? '#7dd3fc' : '#0369a1',
-          amountColor: isDark ? theme.danger : theme.danger,
-        };
-      case 'shopping':
-        return {
-          icon: 'shopping',
-          emoji: '🛍',
-          bg: isDark ? '#24043e' : '#faf5ff',
-          color: isDark ? '#c084fc' : theme.primary,
-          border: isDark ? '#581c87' : '#e9d5ff',
-          pillBg: isDark ? '#3b0764' : '#f3e8ff',
-          pillColor: isDark ? '#d8b4fe' : '#7e22ce',
-          amountColor: isDark ? theme.danger : theme.danger,
-        };
-      case 'invest':
-      case 'stocks':
-      case 'trading':
-        return {
-          icon: 'invest',
-          emoji: '📈',
-          bg: isDark ? '#110e38' : '#eef2ff',
-          color: isDark ? '#818cf8' : theme.primary,
-          border: isDark ? '#312e81' : '#c7d2fe',
-          pillBg: isDark ? '#1e1b4b' : '#e0e7ff',
-          pillColor: isDark ? '#a5b4fc' : '#3730a3',
-          amountColor: isDark ? '#a5b4fc' : theme.primary,
-        };
-      default:
-        return {
-          icon: 'general',
-          emoji: '🏷',
-          bg: isDark ? '#0f172a' : '#f8fafc',
-          color: isDark ? '#94a3b8' : '#64748b',
-          border: isDark ? '#334155' : '#e2e8f0',
-          pillBg: isDark ? '#1e293b' : '#f1f5f9',
-          pillColor: isDark ? '#cbd5e1' : '#475569',
-          amountColor: isDark ? theme.danger : theme.danger,
-        };
-    }
-  };
 
   // Top action handlers
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -521,7 +430,7 @@ export const DashboardScreen = React.memo(function DashboardScreen({
       </View>
 
       {/* 3. Today across both apps */}
-      <WellthTodayCard mode="hisab" style={{ marginBottom: 0 }} />
+      <WellthTodayCard style={{ marginBottom: 0 }} />
 
       {/* 2. ✨ AI SMART QUICK ENTRY CARD */}
       <View
@@ -586,6 +495,7 @@ export const DashboardScreen = React.memo(function DashboardScreen({
               disabled={isTranscribing}
               style={[
                 styles.aiMicButton,
+                { backgroundColor: theme.primarySoft },
                 isRecording && styles.aiMicButtonActive,
               ]}
               activeOpacity={0.7}
@@ -700,7 +610,7 @@ export const DashboardScreen = React.memo(function DashboardScreen({
         {categoryData.length === 0 ? (
           <View style={{ paddingVertical: 20, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: theme.subtle, fontSize: 13, fontWeight: '600' }}>
-              No expenses recorded for {currentMonth}
+              No expenses recorded for {formatMonthLabel(currentMonth)}
             </Text>
           </View>
         ) : (
@@ -714,10 +624,7 @@ export const DashboardScreen = React.memo(function DashboardScreen({
                   onPress={() => onSelectCategory ? onSelectCategory(item.category) : onOpenTab?.('hisab')}
                   style={[
                     styles.categoryLegendRow,
-                    {
-                      backgroundColor: theme.surface,
-                      borderColor: theme.borderSoft,
-                    },
+                    idx > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border } : null,
                   ]}
                 >
                   <View style={styles.legendLeftCol}>
@@ -726,7 +633,6 @@ export const DashboardScreen = React.memo(function DashboardScreen({
                         styles.legendAvatarCircle,
                         {
                           backgroundColor: visual.bg,
-                          borderColor: visual.border,
                         },
                       ]}
                     >
@@ -796,13 +702,13 @@ export const DashboardScreen = React.memo(function DashboardScreen({
       </View>
 
       {/* 6. RECENT TRANSACTIONS */}
-      <RecentTransactions theme={theme} transactionsToDisplay={transactionsToDisplay} onOpenTab={onOpenTab} getCategoryVisual={getCategoryVisual} onSelectCategory={onSelectCategory} state={state} editTransaction={editTransaction} removeTransaction={removeTransaction} />
+      <RecentTransactions theme={theme} transactionsToDisplay={transactionsToDisplay} onOpenTab={onOpenTab} state={state} editTransaction={editTransaction} removeTransaction={removeTransaction} />
 
       {/* MODAL: MERCHANT REPORT */}
-      <MerchantReportModal activeReportModal={activeReportModal} setActiveReportModal={setActiveReportModal} sheetBottomPadding={sheetBottomPadding} theme={theme} transactionsToDisplay={transactionsToDisplay} state={state} />
+      <MerchantReportModal activeReportModal={activeReportModal} setActiveReportModal={setActiveReportModal} sheetBottomPadding={sheetBottomPadding} theme={theme} monthTxs={monthTxs} monthLabel={formatMonthLabel(currentMonth)} state={state} />
 
       {/* MODAL: YEARLY REPORT */}
-      <YearlyReportModal activeReportModal={activeReportModal} setActiveReportModal={setActiveReportModal} sheetBottomPadding={sheetBottomPadding} theme={theme} state={state} momTrendData={momTrendData} />
+      <YearlyReportModal activeReportModal={activeReportModal} setActiveReportModal={setActiveReportModal} sheetBottomPadding={sheetBottomPadding} theme={theme} state={state} report={yearReport} />
 
       {/* MODAL: IMPORT BANK CSV */}
       <ImportCsvModal activeReportModal={activeReportModal} setActiveReportModal={setActiveReportModal} sheetBottomPadding={sheetBottomPadding} theme={theme} />

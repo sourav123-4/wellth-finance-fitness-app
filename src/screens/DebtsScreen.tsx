@@ -18,11 +18,14 @@ import { DebtPayment, DebtRecord, HisabState } from '../types';
 import { formatRecordDate, localDateISO } from '../utils/date';
 import { useAppTheme } from '../theme/appTheme';
 import { AiQuickLine } from '../components/AiQuickLine';
+import { HeroGlow } from '../components/HeroGlow';
+import { StatStrip } from '../components/StatStrip';
 import { AppIcon } from '../components/AppIcon';
 import { useHisabAction } from '../navigation/HisabAppContext';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 import { styles } from './DebtsScreen.styles';
 import { DebtFormModal } from './debts/DebtFormModal';
+import { plural } from '../utils/fastFormat';
 
 export const DebtsScreen = React.memo(function DebtsScreen({
   state,
@@ -236,28 +239,28 @@ export const DebtsScreen = React.memo(function DebtsScreen({
 
       {/* 1. UDHAR & DEBTS HERO OVERVIEW CARD */}
       <View style={[styles.heroCard, { backgroundColor: theme.hero, borderColor: theme.heroBorder, shadowColor: theme.hero }]}>
+        <HeroGlow radius={21} accent="#34d399" />
         {/* Top Tag Row */}
         <View style={styles.heroTopRow}>
           <View style={styles.heroBadge}>
-            <Text style={styles.heroBadgeIcon}>🤝</Text>
-            <Text style={styles.heroBadgeText}>UDHAR & DUES OVERVIEW</Text>
+            <Text style={styles.heroBadgeText}>UDHAR & DUES</Text>
           </View>
           <View
             style={[
               styles.heroStatusPill,
               {
                 backgroundColor:
-                  debtStats.netBalance >= 0 ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                  debtStats.netBalance === 0 ? 'rgba(255, 255, 255, 0.14)' : debtStats.netBalance > 0 ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)',
               },
             ]}
           >
             <Text
               style={[
                 styles.heroStatusText,
-                { color: debtStats.netBalance >= 0 ? '#4ade80' : '#f87171' },
+                { color: debtStats.netBalance === 0 ? '#e2e8f0' : debtStats.netBalance > 0 ? '#4ade80' : '#f87171' },
               ]}
             >
-              {debtStats.netBalance >= 0 ? '▲ Net To Receive' : '▼ Net To Pay'}
+              {debtStats.netBalance === 0 ? '✓ All settled' : debtStats.netBalance > 0 ? '▲ To receive' : '▼ To pay'}
             </Text>
           </View>
         </View>
@@ -268,130 +271,19 @@ export const DebtsScreen = React.memo(function DebtsScreen({
             {money(Math.abs(debtStats.netBalance), state.currency)}
           </Text>
           <Text style={styles.heroNetStatusSub}>
-            {debtStats.netBalance >= 0 ? 'You are owed' : 'You owe others'}
-          </Text>
-        </View>
-
-        {/* 2-Column Split Details inside Hero */}
-        <View style={styles.heroMetricsStrip}>
-          <View style={styles.heroMetricCol}>
-            <Text style={[styles.heroMetricLabel, { color: '#86efac' }]}>To Receive (Lent)</Text>
-            <Text style={[styles.heroMetricVal, { color: '#4ade80' }]}>
-              +{money(debtStats.totalLent, state.currency)}
-            </Text>
-            <Text style={styles.heroMetricSub}>{debtStats.pendingLentCount} people</Text>
-          </View>
-
-          <View style={styles.heroMetricDivider} />
-
-          <View style={styles.heroMetricCol}>
-            <Text style={[styles.heroMetricLabel, { color: '#fca5a5' }]}>To Pay (Borrowed)</Text>
-            <Text style={[styles.heroMetricVal, { color: '#f87171' }]}>
-              -{money(debtStats.totalBorrowed, state.currency)}
-            </Text>
-            <Text style={styles.heroMetricSub}>{debtStats.pendingBorrowedCount} people</Text>
-          </View>
-        </View>
-      </View>
-
-      {/* 2. TOP 3 KPI SUMMARY CARDS */}
-      <View style={styles.kpiCardsRow}>
-        {/* To Receive */}
-        <View
-          style={[
-            styles.kpiCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.borderSoft || theme.border,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.kpiIconBox,
-              {
-                backgroundColor: theme.successSoft,
-                borderColor: theme.successSoft,
-              },
-            ]}
-          >
-            <Text style={styles.kpiIconEmoji}>💚</Text>
-          </View>
-          <Text style={[styles.kpiTitle, { color: theme.subtle }]} numberOfLines={1}>
-            To Receive
-          </Text>
-          <Text style={[styles.kpiAmountGreen, { color: theme.success }]} numberOfLines={1}>
-            {money(debtStats.totalLent, state.currency)}
-          </Text>
-          <Text style={[styles.kpiSubText, { color: theme.subtle }]} numberOfLines={1}>
-            {debtStats.pendingLentCount} pending
-          </Text>
-        </View>
-
-        {/* To Pay */}
-        <View
-          style={[
-            styles.kpiCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.borderSoft || theme.border,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.kpiIconBox,
-              {
-                backgroundColor: theme.dangerSoft,
-                borderColor: theme.dangerSoft,
-              },
-            ]}
-          >
-            <Text style={styles.kpiIconEmoji}>🔴</Text>
-          </View>
-          <Text style={[styles.kpiTitle, { color: theme.subtle }]} numberOfLines={1}>
-            To Pay
-          </Text>
-          <Text style={[styles.kpiAmountRed, { color: theme.danger }]} numberOfLines={1}>
-            {money(debtStats.totalBorrowed, state.currency)}
-          </Text>
-          <Text style={[styles.kpiSubText, { color: theme.subtle }]} numberOfLines={1}>
-            {debtStats.pendingBorrowedCount} dues
-          </Text>
-        </View>
-
-        {/* Settled */}
-        <View
-          style={[
-            styles.kpiCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.borderSoft || theme.border,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.kpiIconBox,
-              {
-                backgroundColor: theme.primarySoft,
-                borderColor: theme.primarySoft,
-              },
-            ]}
-          >
-            <Text style={styles.kpiIconEmoji}>🏁</Text>
-          </View>
-          <Text style={[styles.kpiTitle, { color: theme.subtle }]} numberOfLines={1}>
-            Settled
-          </Text>
-          <Text style={[styles.kpiAmountPurple, { color: theme.primary }]} numberOfLines={1}>
-            {money(debtStats.totalSettled, state.currency)}
-          </Text>
-          <Text style={[styles.kpiSubText, { color: theme.subtle }]} numberOfLines={1}>
-            Cleared history
+            {debtStats.netBalance === 0 ? 'Nothing to settle' : debtStats.netBalance > 0 ? 'You are owed' : 'You owe others'}
           </Text>
         </View>
       </View>
+
+      {/* 2. KEY NUMBERS: what makes up the net figure above */}
+      <StatStrip
+        items={[
+          { label: 'To receive', value: money(debtStats.totalLent, state.currency), sub: `${debtStats.pendingLentCount} pending`, icon: 'arrow-up', tint: theme.success, valueColor: theme.success },
+          { label: 'To pay', value: money(debtStats.totalBorrowed, state.currency), sub: plural(debtStats.pendingBorrowedCount, 'due'), icon: 'arrow-down', tint: theme.danger, valueColor: theme.danger },
+          { label: 'Settled', value: money(debtStats.totalSettled, state.currency), sub: 'All time', icon: 'check' },
+        ]}
+      />
 
       {/* 3. SECTION CONTROL & SUBTABS */}
       <View
@@ -405,9 +297,9 @@ export const DebtsScreen = React.memo(function DebtsScreen({
       >
         <View style={styles.sectionHeaderRow}>
           <View>
-            <Text style={[styles.sectionHeading, { color: theme.text }]}>Udhar Records</Text>
+            <Text style={[styles.sectionHeading, { color: theme.text }]}>Udhar records</Text>
             <Text style={[styles.sectionSubHeading, { color: theme.subtle }]}>
-              {debtStats.totalCount} entries • {debtStats.pendingLentCount + debtStats.pendingBorrowedCount} active
+              {plural(debtStats.totalCount, 'entry', 'entries')} • {debtStats.pendingLentCount + debtStats.pendingBorrowedCount} active
             </Text>
           </View>
           <TouchableOpacity
@@ -428,10 +320,10 @@ export const DebtsScreen = React.memo(function DebtsScreen({
           keyboardShouldPersistTaps="always"
         >
           {[
-            { key: 'all', label: `All (${debtStats.totalCount})`, icon: '📋' },
-            { key: 'receive', label: `To Receive (${debtStats.pendingLentCount})`, icon: '💚' },
-            { key: 'pay', label: `To Pay (${debtStats.pendingBorrowedCount})`, icon: '🔴' },
-            { key: 'settled', label: 'Settled', icon: '🏁' },
+            { key: 'all', label: `All (${debtStats.totalCount})` },
+            { key: 'receive', label: `To receive (${debtStats.pendingLentCount})` },
+            { key: 'pay', label: `To pay (${debtStats.pendingBorrowedCount})` },
+            { key: 'settled', label: 'Settled' },
           ].map(tab => {
             const active = activeSubTab === tab.key;
             return (
@@ -450,7 +342,6 @@ export const DebtsScreen = React.memo(function DebtsScreen({
                 ]}
                 activeOpacity={0.75}
               >
-                <Text style={styles.subTabPillIcon}>{tab.icon}</Text>
                 <Text
                   style={[
                     styles.subTabPillText,
@@ -506,12 +397,12 @@ export const DebtsScreen = React.memo(function DebtsScreen({
             ]}
           >
             <Text style={{ fontSize: 32 }}>🤝</Text>
-            <Text style={[styles.emptyTitle, { color: theme.text }]}>No Udhar Records Found</Text>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>{searchQuery ? 'No matches' : 'No udhar yet'}</Text>
             <Text style={[styles.emptySub, { color: theme.subtle }]}>
-              {searchQuery ? 'Try adjusting your search query' : 'Tap "Add Udhar" to track lent or borrowed money.'}
+              {searchQuery ? 'Try a different name or amount.' : 'Tap "Add Udhar" to track money you lent or borrowed.'}
             </Text>
             <TouchableOpacity onPress={() => openAddModal('lent')} style={[styles.addNewDebtBtn, { backgroundColor: theme.primary }]}>
-              <Text style={styles.addNewDebtBtnText}>Add First Record</Text>
+              <Text style={styles.addNewDebtBtnText}>Add Udhar</Text>
             </TouchableOpacity>
           </View>
         ) : (

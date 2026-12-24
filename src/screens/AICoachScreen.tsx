@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { AppIcon } from '../components/AppIcon';
 import { TouchableOpacity } from '../components/Touchable';
 import { KeyboardAvoidingView } from '../components/KeyboardAvoidingView';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -84,8 +85,8 @@ function TypingBubble({ theme }: { theme: any }) {
 
   return (
     <View style={styles.typingMessageWrapper}>
-      <View style={[styles.aiAvatar, { backgroundColor: theme.primarySoft, borderColor: theme.primary, borderWidth: 1 }]}>
-        <Text style={styles.aiAvatarText}>🤖</Text>
+      <View style={[styles.aiAvatar, { backgroundColor: theme.primary }]}>
+        <AppIcon name="spark" size={15} color="#ffffff" />
       </View>
       <View style={[styles.typingBubbleCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
         <View style={styles.typingDotsRow}>
@@ -409,8 +410,8 @@ export const AICoachScreen = () => {
     return (
       <View style={[styles.msgWrapper, isUser ? styles.userMsgWrapper : styles.aiMsgWrapper]}>
         {!isUser && (
-          <View style={[styles.aiAvatar, { backgroundColor: theme.primarySoft, borderColor: theme.primary, borderWidth: 1 }]}>
-            <Text style={styles.aiAvatarText}>🤖</Text>
+          <View style={[styles.aiAvatar, { backgroundColor: theme.primary }]}>
+            <AppIcon name="spark" size={15} color="#ffffff" />
           </View>
         )}
         <View
@@ -525,10 +526,10 @@ export const AICoachScreen = () => {
             renderItem={({ item }) => (
               <TouchableOpacity
                 activeOpacity={0.75}
-                style={[styles.promptPill, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}
+                style={[styles.promptPill, { backgroundColor: theme.primarySoft, borderColor: theme.primarySoft }]}
                 onPress={() => handleSend(item)}
               >
-                <Text style={[styles.promptPillText, { color: theme.text }]}>⚡ {item}</Text>
+                <Text style={[styles.promptPillText, { color: theme.primary }]}>{item}</Text>
               </TouchableOpacity>
             )}
           />

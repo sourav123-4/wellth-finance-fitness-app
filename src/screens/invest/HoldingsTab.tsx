@@ -1,6 +1,6 @@
 import React from 'react';
 import { depositInfo } from '../../utils/depositMath';
-import { isSavingsBox, RD_CATEGORY } from '../../utils/investmentEntry';
+import { isRunningSip, isSavingsBox, platformLabel, RD_CATEGORY } from '../../utils/investmentEntry';
 import { Text, View } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
 import { money } from '../../components/UI';
@@ -23,9 +23,11 @@ export type HoldingsTabProps = {
   handlePaySipAction: (inv: import('../../types/index').Investment) => void;
   openEditModal: (inv: import('../../types/index').Investment) => void;
   handleDeleteInvestment: (inv: import('../../types/index').Investment) => void;
+  /** "2026-12": a SIP paid this month shows as paid. */
+  thisMonth: string;
 };
 
-export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQuery, openAddModal, getAssetColorTheme, state, addToBox, takeFromBox, setBoxPrompt, handleToggleStatus, handlePaySipAction, openEditModal, handleDeleteInvestment }: HoldingsTabProps) {
+export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQuery, openAddModal, getAssetColorTheme, state, addToBox, takeFromBox, setBoxPrompt, handleToggleStatus, handlePaySipAction, openEditModal, handleDeleteInvestment, thisMonth }: HoldingsTabProps) {
   return (
     <>{activeSubTab === 'holdings' && (
       <View style={styles.listContainer}>
@@ -40,12 +42,12 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
             ]}
           >
             <Text style={{ fontSize: 32 }}>💼</Text>
-            <Text style={[styles.emptyTitle, { color: theme.text }]}>No Investments Found</Text>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>{searchQuery ? 'No matches' : 'No investments yet'}</Text>
             <Text style={[styles.emptySub, { color: theme.subtle }]}>
-              {searchQuery ? 'Try adjusting your search query' : 'Tap "Add Asset" to log your first investment.'}
+              {searchQuery ? 'Try a different name or platform.' : 'Tap "Add Asset" to log your first investment.'}
             </Text>
             <TouchableOpacity onPress={openAddModal} style={[styles.addNewAssetBtn, { backgroundColor: theme.primary }]}>
-              <Text style={styles.addNewAssetBtnText}>Add First Asset</Text>
+              <Text style={styles.addNewAssetBtnText}>Add Asset</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -56,6 +58,7 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
             const retPct = invVal > 0 ? (retAmt / invVal) * 100 : 0;
             const isPos = retAmt >= 0;
             const isCompleted = inv.status === 'completed';
+            const paidThisMonth = inv.lastPaidMonth === thisMonth;
             const assetTheme = getAssetColorTheme(inv.category, inv.platform, inv.name);
     
             return (
@@ -78,7 +81,7 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                       styles.assetAvatarCircle,
                       {
                         backgroundColor: assetTheme.lightBg,
-                        borderColor: assetTheme.bg,
+                        borderColor: assetTheme.lightBg,
                       },
                     ]}
                   >
@@ -92,8 +95,8 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                         {inv.name}
                       </Text>
                       {isCompleted && (
-                        <View style={styles.completedBadgePill}>
-                          <Text style={[styles.completedBadgeText, { color: theme.success }]}>All Done ✅</Text>
+                        <View style={[styles.completedBadgePill, { backgroundColor: theme.successSoft, borderColor: theme.successSoft }]}>
+                          <Text style={[styles.completedBadgeText, { color: theme.success }]}>✓ Done</Text>
                         </View>
                       )}
                     </View>
@@ -105,7 +108,7 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                       </View>
                       <View style={[styles.platformBadgePill, { backgroundColor: theme.surfaceAlt || '#f1f5f9' }]}>
                         <Text style={[styles.platformBadgeText, { color: theme.subtle }]}>
-                          {inv.platform || 'Direct'}
+                          {platformLabel(inv)}
                         </Text>
                       </View>
                       {Number(inv.monthlySip) > 0 && (
@@ -158,7 +161,7 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                     </View>
                     <Text style={{ color: curVal >= inv.targetAmount ? theme.success : theme.muted, fontSize: 12, fontWeight: '700' }}>
                       {curVal >= inv.targetAmount
-                        ? 'Target reached 🎉'
+                        ? 'Target reached ✓'
                         : `${Math.round((curVal / inv.targetAmount) * 100)}% · ${money(inv.targetAmount - curVal, state.currency)} to go`}
                     </Text>
                   </View>
@@ -203,10 +206,11 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                       style={[
                         styles.toggleStatusMiniBtn,
                         isCompleted
-                          ? { backgroundColor: theme.successSoft, borderColor: '#86efac' }
-                          : { backgroundColor: theme.surface, borderColor: '#ddd6fe' },
+                          ? { backgroundColor: theme.successSoft, borderColor: theme.successSoft }
+                          : { backgroundColor: theme.surface, borderColor: theme.primarySoft },
                       ]}
                       activeOpacity={0.8}
+                      accessibilityLabel={isCompleted ? `Make ${inv.name} active again` : `Mark ${inv.name} done`}
                     >
                       <Text
                         style={[
@@ -214,17 +218,20 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                           { color: isCompleted ? theme.success : theme.primary },
                         ]}
                       >
-                        {isCompleted ? '↺ Reactivate' : '✓ Mark Done'}
+                        {isCompleted ? '↺ Make active' : '✓ Mark done'}
                       </Text>
                     </TouchableOpacity>
     
-                    {Number(inv.monthlySip) > 0 && (
+                    {Number(inv.monthlySip) > 0 && isRunningSip(inv) && (
                       <TouchableOpacity
                         onPress={() => handlePaySipAction(inv)}
-                        style={[styles.paySipMiniBtn, { backgroundColor: theme.primary }]}
+                        style={[styles.paySipMiniBtn, { backgroundColor: paidThisMonth ? theme.successSoft : theme.primary }]}
                         activeOpacity={0.8}
+                        accessibilityLabel={paidThisMonth ? `${inv.name} is paid this month` : `Pay this month's ${inv.category === RD_CATEGORY ? 'RD' : 'SIP'} for ${inv.name}`}
                       >
-                        <Text style={styles.paySipMiniBtnText}>{inv.category === RD_CATEGORY ? '⚡ Pay RD' : '⚡ Pay SIP'}</Text>
+                        <Text style={[styles.paySipMiniBtnText, paidThisMonth && { color: theme.success }]}>
+                          {paidThisMonth ? '✓ Paid' : inv.category === RD_CATEGORY ? 'Pay RD' : 'Pay SIP'}
+                        </Text>
                       </TouchableOpacity>
                     )}
                     </>

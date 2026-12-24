@@ -19,14 +19,17 @@ import { AppIcon, IconName } from '../components/AppIcon';
 import { Skeleton, SkeletonGroup } from '../components/Skeleton';
 import { ExerciseDetailModal } from './ExerciseDetailModal';
 import { Exercise } from '../types/fitness';
-import { formatRecordDate, localDateISO } from '../utils/date';
+import { currentStreak, formatDayHeading, localDateISO } from '../utils/date';
 import { useTodayISO } from '../hooks/useTodayISO';
 import { waterOn } from '../utils/water';
-import { WellthTodayCard } from '../components/WellthTodayCard';
-import { cmpStr } from '../utils/fastFormat';
+import { FitnessTodayHero, litres } from '../components/FitnessTodayHero';
+import { KCAL_COLOR, MACRO_COLORS, WATER_COLOR } from '../theme/fitnessColors';
+import { cmpStr, plural } from '../utils/fastFormat';
 
 const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WATER_STEP_ML = 250;
+/** Most glasses drawn in the water bar; a bigger target makes each one hold more. */
+const MAX_GLASSES = 14;
 
 /** Dates (YYYY-MM-DD) of the current Sunday-to-Saturday week, matching the split's day indexes. */
 function currentWeekDates() {
@@ -56,6 +59,7 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
     setPlanSetupRequested,
     pendingBackup,
     backUpFitnessNow,
+    routines,
   } = useFitnessApp();
 
   // Follows the clock, so a screen left open overnight moves on to the new day.
@@ -104,31 +108,47 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
       sessions: inWeek.length,
       minutes: inWeek.reduce((sum, w) => sum + (w.durationMinutes || 0), 0),
       volume: inWeek.reduce((sum, w) => sum + (w.totalVolumeKg || 0), 0),
-      // Days before the plan was created don't count towards this week's target.
-      planned: weeklySplit.filter(
-        d => !d.isRestDay && d.exerciseIds.length > 0 && (!profile.planStartDate || weekDates[d.dayIndex] >= profile.planStartDate)
-      ).length,
+      // Training days this week from the plan and from routines, each day once. Days before the
+      // plan or routine was made don't count towards this week's target.
+      planned: weekDates.filter((date, idx) => {
+        const day = weeklySplit.find(d => d.dayIndex === idx);
+        const planDay = !!day && !day.isRestDay && day.exerciseIds.length > 0 && (!profile.planStartDate || date >= profile.planStartDate);
+        return planDay || routines.some(r => r.days.includes(idx) && r.exerciseIds.length > 0 && date >= (r.createdAt || '').slice(0, 10));
+      }).length,
     };
-  }, [completed, weekDates, weeklySplit, profile.planStartDate]);
+  }, [completed, weekDates, weeklySplit, profile.planStartDate, routines]);
   const recentWorkouts = useMemo(() => [...completed].sort((a, b) => cmpStr(b.date, a.date)).slice(0, 3), [completed]);
   const trainedToday = weekStats.trainedDates.has(todayISO);
 
   const waterToday = waterOn(profile, todayISO);
   const estMinutes = estimateWorkoutMinutes(selectedDay.exerciseIds, selectedDay.prescriptions);
+  const heroStats = [
+    { label: 'Day streak', value: `${currentStreak(profile.lastWorkoutDate, profile.streakDays)}` },
+    { label: 'This week', value: weekStats.planned ? `${weekStats.sessions}/${weekStats.planned}` : `${weekStats.sessions}` },
+    { label: 'Week volume', value: formatVolume(weekStats.volume) },
+  ];
+  // Training days (plan or routine) get a dot in the week strip.
+  const isTrainingDay = (idx: number) => {
+    const day = weeklySplit.find(d => d.dayIndex === idx);
+    return (!!day && !day.isRestDay && day.exerciseIds.length > 0) || routines.some(r => r.days.includes(idx) && r.exerciseIds.length > 0);
+  };
+
+  const waterTarget = profile.dailyWaterTargetMl || 0;
+  const glasses = Math.max(1, Math.min(MAX_GLASSES, Math.round(waterTarget / WATER_STEP_ML) || 1));
+  const glassMl = waterTarget > 0 ? waterTarget / glasses : WATER_STEP_ML;
+  const glassesFull = Math.min(glasses, Math.floor(waterToday / glassMl + 1e-6));
+  const glassesLeft = Math.ceil(Math.max(0, waterTarget - waterToday) / WATER_STEP_ML);
 
   const handleStartWorkout = () => {
     if (!activeWorkout) startWorkout(selectedDay.splitTitle, selectedDay.exerciseIds, selectedDay.targetMuscles, selectedDay.prescriptions);
     navigation.navigate('ActiveWorkout');
   };
 
-  const pct = (value: number, target: number) => (target > 0 ? Math.min(1, value / target) : 0);
-
-
   const quickActions: { label: string; icon: IconName; tint: string; onPress: () => void }[] = [
-    { label: 'Scan food', icon: 'scan', tint: theme.primary, onPress: () => setFoodScannerVisible(true) },
+    { label: 'Scan food', icon: 'scan', tint: KCAL_COLOR, onPress: () => setFoodScannerVisible(true) },
     { label: 'Log weight', icon: 'scale', tint: theme.primary, onPress: () => navigation.navigate('Weight') },
-    { label: 'Ask coach', icon: 'spark', tint: theme.primary, onPress: () => navigation.navigate('AICoach') },
-    { label: 'Voice log', icon: 'voice', tint: theme.primary, onPress: () => setVoiceModalVisible(true) },
+    { label: 'Ask coach', icon: 'spark', tint: '#8B5CF6', onPress: () => navigation.navigate('AICoach') },
+    { label: 'Voice log', icon: 'voice', tint: MACRO_COLORS.protein, onPress: () => setVoiceModalVisible(true) },
   ];
 
   const card = [styles.card, { backgroundColor: theme.surface, borderColor: theme.borderSoft }];
@@ -150,7 +170,7 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
             <Text style={[styles.backupBannerAction, { color: theme.primary }]}>Back up now</Text>
           </TouchableOpacity>
         ) : null}
-        <WellthTodayCard mode="fitness" />
+        <FitnessTodayHero stats={heroStats} />
         {activeWorkout ? (
           <TouchableOpacity
             activeOpacity={0.85}
@@ -161,7 +181,7 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
             <View style={{ flex: 1 }}>
               <Text style={styles.resumeTitle}>Workout in progress</Text>
               <Text style={styles.resumeSub} numberOfLines={1}>
-                {activeWorkout.title} · {activeWorkout.exercises.length} exercises
+                {activeWorkout.title} · {plural(activeWorkout.exercises.length, 'exercise')}
               </Text>
             </View>
             <Text style={styles.resumeAction}>Resume ›</Text>
@@ -183,33 +203,31 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
         ) : null}
 
         {/* Week strip */}
-        <View style={styles.weekRow}>
+        <View style={[styles.weekRow, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
           {DAYS_SHORT.map((dayName, idx) => {
             const selected = selectedDayIndex === idx;
-            const day = weeklySplit.find(d => d.dayIndex === idx);
+            const isTodayCell = idx === todayIndex;
             const trained = weekStats.trainedDates.has(weekDates[idx]);
-            const rest = !day || day.isRestDay || day.exerciseIds.length === 0;
+            const training = isTrainingDay(idx);
             return (
               <TouchableOpacity
                 key={dayName}
                 activeOpacity={0.75}
                 onPress={() => setSelectedDayIndex(idx)}
-                style={[
-                  styles.dayCell,
-                  {
-                    backgroundColor: selected ? theme.primary : theme.surface,
-                    borderColor: selected ? theme.primary : idx === todayIndex ? theme.primary : theme.borderSoft,
-                  },
-                ]}
-                accessibilityLabel={`${dayName}${trained ? ', trained' : rest ? ', rest day' : ''}`}
+                style={[styles.dayCell, { backgroundColor: selected ? theme.primary : isTodayCell ? theme.primarySoft : 'transparent' }]}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${dayName} ${Number(weekDates[idx].slice(8))}${isTodayCell ? ', today' : ''}${trained ? ', trained' : training ? ', training day' : ', rest day'}`}
               >
-                <Text style={[styles.dayName, { color: selected ? '#ffffff' : theme.muted }]}>{dayName}</Text>
-                <Text style={[styles.dayDate, { color: selected ? '#ffffff' : theme.text }]}>{Number(weekDates[idx].slice(8))}</Text>
+                <Text style={[styles.dayName, { color: selected ? 'rgba(255,255,255,0.8)' : isTodayCell ? theme.primary : theme.subtle }]}>{dayName}</Text>
+                <Text style={[styles.dayDate, { color: selected ? '#ffffff' : isTodayCell ? theme.primary : theme.text }]}>{Number(weekDates[idx].slice(8))}</Text>
                 <View
                   style={[
                     styles.dayMark,
                     {
-                      backgroundColor: trained ? theme.success : rest ? 'transparent' : selected ? 'rgba(255,255,255,0.6)' : theme.borderSoft,
+                      backgroundColor: trained
+                        ? selected ? '#ffffff' : theme.success
+                        : training ? (selected ? 'rgba(255,255,255,0.45)' : theme.border) : 'transparent',
                     },
                   ]}
                 />
@@ -221,51 +239,65 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
         {/* The person's own routines, with today's as a checklist */}
         <RoutinesCard onOpenWorkout={() => navigation.navigate('ActiveWorkout')} />
 
-        {/* Plan card */}
-        <View style={[styles.planCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[styles.planGlow, { backgroundColor: theme.primary }]} />
-          <Text style={[styles.planEyebrow, { color: theme.primary }]}>
-            {!hasPlan ? 'GET STARTED' : isToday ? (trainedToday ? 'TODAY · DONE ✓' : "TODAY'S PLAN") : `${selectedDay.dayName.toUpperCase()}'S PLAN`}
-          </Text>
-          <Text style={[styles.planTitle, { color: theme.text }]} numberOfLines={2}>
-            {!hasPlan ? 'No workout plan yet' : selectedDay.isRestDay || scheduledExercises.length === 0 ? 'Rest & recovery' : selectedDay.splitTitle}
-          </Text>
-          {!hasPlan ? (
-            <>
-              <Text style={[styles.planMeta, { color: theme.muted }]}>
-                Tell us where you train (home or gym) and what equipment you have. We'll build your full week with sets and reps.
-              </Text>
-              <TouchableOpacity activeOpacity={0.85} style={[styles.planButton, { backgroundColor: theme.primary, marginTop: 14 }]} onPress={() => setSetupVisible(true)}>
-                <AppIcon name="plus" size={14} color="#ffffff" />
-                <Text style={[styles.planButtonText, { color: '#ffffff' }]}>Build my workout plan</Text>
-              </TouchableOpacity>
-            </>
-          ) : selectedDay.isRestDay || scheduledExercises.length === 0 ? (
-            <Text style={[styles.planMeta, { color: theme.muted }]}>Stretch, walk and hydrate. Muscles grow while you recover.</Text>
-          ) : (
-            <>
-              <Text style={[styles.planMeta, { color: theme.muted }]}>
-                {scheduledExercises.length} exercises · ~{estMinutes} min
-              </Text>
-              <View style={styles.muscleRow}>
-                {selectedDay.targetMuscles.map(mg => {
-                  const meta = MUSCLE_GROUPS_META.find(m => m.id === mg);
-                  return (
-                    <View key={mg} style={[styles.musclePill, { backgroundColor: theme.primarySoft }]}>
-                      <Text style={[styles.musclePillText, { color: theme.primary }]}>{meta?.title || mg}</Text>
-                    </View>
-                  );
-                })}
-              </View>
-              <TouchableOpacity activeOpacity={0.85} style={[styles.planButton, { backgroundColor: theme.primary }]} onPress={handleStartWorkout}>
-                <AppIcon name="play" size={14} color="#ffffff" />
-                <Text style={[styles.planButtonText, { color: '#ffffff' }]}>
-                  {activeWorkout ? 'Resume workout' : isToday ? 'Start workout' : `Do ${selectedDay.dayName}'s workout now`}
+        {/* Plan card. With routines but no plan, a one-line offer is enough: the routines are the plan. */}
+        {!hasPlan && routines.length > 0 ? (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setSetupVisible(true)}
+            style={[styles.setupRow, { backgroundColor: theme.surface, borderColor: theme.borderSoft, marginTop: 0 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Build a full weekly workout plan"
+          >
+            <Text style={styles.setupRowEmoji}>🗓️</Text>
+            <Text style={[styles.setupRowText, { color: theme.text }]} numberOfLines={1}>Want a full weekly plan?</Text>
+            <Text style={[styles.cardLink, { color: theme.primary }]}>Build one ›</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={[styles.planCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <View style={[styles.planGlow, { backgroundColor: theme.primary }]} />
+            <Text style={[styles.planEyebrow, { color: theme.primary }]}>
+              {!hasPlan ? 'GET STARTED' : isToday ? (trainedToday ? 'TODAY · DONE ✓' : "TODAY'S PLAN") : `${selectedDay.dayName.toUpperCase()}'S PLAN`}
+            </Text>
+            <Text style={[styles.planTitle, { color: theme.text }]} numberOfLines={2}>
+              {!hasPlan ? 'No workout plan yet' : selectedDay.isRestDay || scheduledExercises.length === 0 ? 'Rest & recovery' : selectedDay.splitTitle}
+            </Text>
+            {!hasPlan ? (
+              <>
+                <Text style={[styles.planMeta, { color: theme.muted }]}>
+                  Tell us where you train (home or gym) and what equipment you have. We'll build your full week with sets and reps.
                 </Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
+                <TouchableOpacity activeOpacity={0.85} style={[styles.planButton, { backgroundColor: theme.primary, marginTop: 14 }]} onPress={() => setSetupVisible(true)}>
+                  <AppIcon name="plus" size={14} color="#ffffff" />
+                  <Text style={[styles.planButtonText, { color: '#ffffff' }]}>Build my workout plan</Text>
+                </TouchableOpacity>
+              </>
+            ) : selectedDay.isRestDay || scheduledExercises.length === 0 ? (
+              <Text style={[styles.planMeta, { color: theme.muted }]}>Stretch, walk and hydrate. Muscles grow while you recover.</Text>
+            ) : (
+              <>
+                <Text style={[styles.planMeta, { color: theme.muted }]}>
+                  {plural(scheduledExercises.length, 'exercise')} · ~{estMinutes} min
+                </Text>
+                <View style={styles.muscleRow}>
+                  {selectedDay.targetMuscles.map(mg => {
+                    const meta = MUSCLE_GROUPS_META.find(m => m.id === mg);
+                    return (
+                      <View key={mg} style={[styles.musclePill, { backgroundColor: theme.primarySoft }]}>
+                        <Text style={[styles.musclePillText, { color: theme.primary }]}>{meta?.title || mg}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+                <TouchableOpacity activeOpacity={0.85} style={[styles.planButton, { backgroundColor: theme.primary }]} onPress={handleStartWorkout}>
+                  <AppIcon name="play" size={14} color="#ffffff" />
+                  <Text style={[styles.planButtonText, { color: '#ffffff' }]}>
+                    {activeWorkout ? 'Resume workout' : isToday ? 'Start workout' : `Do ${selectedDay.dayName}'s workout now`}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        )}
 
         {profile.trainingLocation ? (
           <TouchableOpacity activeOpacity={0.8} onPress={() => setSetupVisible(true)} style={[styles.setupRow, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
@@ -275,29 +307,12 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
           </TouchableOpacity>
         ) : null}
 
-        {/* This week */}
-        <View style={styles.statsRow}>
-          {[
-            { label: 'Streak', value: `${profile.streakDays}d`, icon: 'flame' as IconName, tint: theme.primary },
-            { label: 'This week', value: `${weekStats.sessions}/${weekStats.planned || 0}`, icon: 'dumbbell' as IconName, tint: theme.primary },
-            { label: 'Volume', value: formatVolume(weekStats.volume), icon: 'reports' as IconName, tint: theme.accent },
-          ].map(stat => (
-            <View key={stat.label} style={[styles.statTile, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
-              <View style={[styles.statIcon, { backgroundColor: `${stat.tint}22` }]}>
-                <AppIcon name={stat.icon} size={18} color={stat.tint} />
-              </View>
-              <Text style={[styles.statValue, { color: theme.text }]}>{stat.value}</Text>
-              <Text style={[styles.statLabel, { color: theme.subtle }]}>{stat.label}</Text>
-            </View>
-          ))}
-        </View>
-
         {/* Quick actions */}
         <View style={styles.quickRow}>
           {quickActions.map(action => (
             <TouchableOpacity key={action.label} style={styles.quickItem} activeOpacity={0.75} onPress={action.onPress}>
-              <View style={[styles.quickIcon, { backgroundColor: `${action.tint}1f`, borderColor: `${action.tint}40` }]}>
-                <AppIcon name={action.icon} size={18} color={action.tint} />
+              <View style={[styles.quickIcon, { backgroundColor: `${action.tint}1c` }]}>
+                <AppIcon name={action.icon} size={20} color={action.tint} />
               </View>
               <Text style={[styles.quickLabel, { color: theme.text }]}>{action.label}</Text>
             </TouchableOpacity>
@@ -328,28 +343,35 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
         {/* Nutrition: today vs target, what to eat next, last 7 days */}
         <NutritionInsightCard onLogFood={() => setFoodScannerVisible(true)} />
 
-        {/* Water */}
-        <View style={[card, styles.waterCard]}>
-          <View style={[styles.statIcon, { backgroundColor: 'rgba(14,165,233,0.14)' }]}>
-            <Text style={{ fontSize: 15 }}>💧</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.cardTitle, { color: theme.text }]}>
-              {(waterToday / 1000).toFixed(2).replace(/\.?0+$/, '')} L
-              <Text style={{ color: theme.subtle, fontWeight: '600', fontSize: 13 }}> / {(profile.dailyWaterTargetMl / 1000).toFixed(1)} L water</Text>
-            </Text>
-            <View style={[styles.trackThin, { backgroundColor: theme.surfaceAlt, marginTop: 8 }]}>
-              <View style={[styles.fill, { width: `${pct(waterToday, profile.dailyWaterTargetMl) * 100}%`, backgroundColor: '#5AA9D6' }]} />
+        {/* Water: one bar segment per glass */}
+        <View style={card}>
+          <View style={styles.waterHead}>
+            <View style={[styles.statIcon, { backgroundColor: `${WATER_COLOR}24` }]}>
+              <Text style={styles.waterEmoji}>💧</Text>
             </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.cardTitle, { color: theme.text }]}>
+                {litres(waterToday)} L
+                <Text style={[styles.waterTarget, { color: theme.subtle }]}> / {litres(waterTarget)} L water</Text>
+              </Text>
+              <Text style={[styles.waterSub, { color: theme.muted }]}>
+                {waterTarget && glassesLeft === 0 ? 'Target reached for today ✓' : `${plural(glassesLeft, 'glass', 'glasses')} to go`}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.waterButton, { backgroundColor: WATER_COLOR }]}
+              activeOpacity={0.8}
+              onPress={() => logWater(WATER_STEP_ML)}
+              accessibilityLabel="Add a glass of water"
+            >
+              <Text style={styles.waterButtonText}>+250 ml</Text>
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity
-            style={[styles.waterButton, { backgroundColor: '#5AA9D6' }]}
-            activeOpacity={0.8}
-            onPress={() => logWater(WATER_STEP_ML)}
-            accessibilityLabel="Add a glass of water"
-          >
-            <Text style={styles.waterButtonText}>+250 ml</Text>
-          </TouchableOpacity>
+          <View style={styles.glassRow}>
+            {Array.from({ length: glasses }, (_, i) => (
+              <View key={i} style={[styles.glass, { backgroundColor: i < glassesFull ? WATER_COLOR : theme.surfaceAlt }]} />
+            ))}
+          </View>
         </View>
 
         {/* Exercises for the selected day */}
@@ -382,20 +404,22 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
             <Text style={[styles.emptySub, { color: theme.muted }]}>Finish your first session and it will show up here.</Text>
           </View>
         ) : (
-          recentWorkouts.map(w => (
-            <View key={w.id} style={[card, styles.historyRow]}>
-              <View style={[styles.statIcon, { backgroundColor: `${theme.primary}22` }]}>
-                <AppIcon name="dumbbell" size={15} color={theme.primary} />
+          <View style={[card, styles.historyCard]}>
+            {recentWorkouts.map((w, i) => (
+              <View key={w.id} style={[styles.historyRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}>
+                <View style={[styles.historyIcon, { backgroundColor: theme.primarySoft }]}>
+                  <AppIcon name="dumbbell" size={16} color={theme.primary} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[styles.historyTitle, { color: theme.text }]} numberOfLines={1}>{w.title}</Text>
+                  <Text style={[styles.historyMeta, { color: theme.subtle }]} numberOfLines={1}>
+                    {formatDayHeading(w.date)} · {w.durationMinutes} min · {plural(w.exercises.length, 'exercise')}
+                  </Text>
+                </View>
+                <Text style={[styles.historyVolume, { color: theme.text }]}>{formatVolume(w.totalVolumeKg)}</Text>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.historyTitle, { color: theme.text }]} numberOfLines={1}>{w.title}</Text>
-                <Text style={[styles.historyMeta, { color: theme.subtle }]}>
-                  {formatRecordDate(w.date).label} · {w.durationMinutes} min · {w.exercises.length} exercises
-                </Text>
-              </View>
-              <Text style={[styles.historyVolume, { color: theme.text }]}>{formatVolume(w.totalVolumeKg)}</Text>
-            </View>
-          ))
+            ))}
+          </View>
         )}
         </Deferred>
       </ScrollView>
@@ -425,21 +449,13 @@ function TodaySkeleton() {
   const card = [styles.card, { backgroundColor: theme.surface, borderColor: theme.borderSoft }];
   return (
     <SkeletonGroup style={[styles.container, styles.scrollContent, { backgroundColor: theme.bg }]}>
-      <View style={styles.weekRow}>
-        {DAYS_SHORT.map(day => (
-          <Skeleton key={day} height={58} radius={14} style={{ flex: 1 }} width={undefined} />
-        ))}
-      </View>
+      <Skeleton height={262} radius={24} style={{ marginBottom: 14 }} />
+      <Skeleton height={72} radius={20} style={{ marginBottom: 14 }} />
       <Skeleton height={168} radius={22} style={{ marginBottom: 14 }} />
-      <View style={styles.statsRow}>
-        {[0, 1, 2].map(i => (
-          <Skeleton key={i} height={92} radius={16} style={{ flex: 1 }} width={undefined} />
-        ))}
-      </View>
       <View style={styles.quickRow}>
         {[0, 1, 2, 3].map(i => (
           <View key={i} style={styles.quickItem}>
-            <Skeleton width={50} height={50} radius={16} />
+            <Skeleton width={52} height={52} radius={18} />
             <Skeleton width={46} height={9} />
           </View>
         ))}
@@ -486,17 +502,11 @@ const styles = StyleSheet.create({
   resumeTitle: { color: '#ffffff', fontSize: 14, fontWeight: '800' },
   resumeSub: { color: '#ffffff', opacity: 0.9, fontSize: 12, marginTop: 1 },
   resumeAction: { color: '#ffffff', fontSize: 13, fontWeight: '800' },
-  weekRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 6, marginBottom: 14 },
-  dayCell: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  dayName: { fontSize: 10.5, fontWeight: '700' },
-  dayDate: { fontSize: 15, fontWeight: '800', marginTop: 2 },
-  dayMark: { width: 6, height: 6, borderRadius: 3, marginTop: 4 },
+  weekRow: { flexDirection: 'row', gap: 2, padding: 6, borderRadius: 20, borderWidth: 1, marginBottom: 14 },
+  dayCell: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 14 },
+  dayName: { fontSize: 11, fontWeight: '700' },
+  dayDate: { fontSize: 16, fontWeight: '800', marginTop: 3, fontVariant: ['tabular-nums'] },
+  dayMark: { width: 5, height: 5, borderRadius: 3, marginTop: 5 },
   planCard: { borderRadius: 22, borderWidth: 1, padding: 18, overflow: 'hidden', marginBottom: 14 },
   planGlow: {
     position: 'absolute',
@@ -525,37 +535,27 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   planButtonText: { fontSize: 15, fontWeight: '800' },
-  statsRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
-  statTile: { flex: 1, borderRadius: 16, borderWidth: 1, padding: 12 },
-  statIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  statValue: { fontSize: 18, fontWeight: '900', marginTop: 8 },
-  statLabel: { fontSize: 11.5, fontWeight: '600', marginTop: 1 },
-  quickRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 },
-  quickItem: { flex: 1, alignItems: 'center', gap: 6 },
-  quickIcon: { width: 50, height: 50, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  statIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  quickRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
+  quickItem: { flex: 1, alignItems: 'center', gap: 7 },
+  quickIcon: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   quickLabel: { fontSize: 11.5, fontWeight: '700' },
   card: { borderRadius: 18, borderWidth: 1, padding: 14, marginBottom: 12 },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardTitle: { fontSize: 15, fontWeight: '800' },
   cardLink: { fontSize: 13, fontWeight: '700' },
-  calorieRow: { flexDirection: 'row', alignItems: 'baseline', marginTop: 10 },
-  calorieValue: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
-  calorieTarget: { fontSize: 13, fontWeight: '600' },
-  calorieLeft: { marginLeft: 'auto', fontSize: 12.5, fontWeight: '700' },
-  track: { height: 10, borderRadius: 5, overflow: 'hidden', marginTop: 8 },
-  trackThin: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 5 },
-  fill: { height: '100%', borderRadius: 5 },
   macroRow: { flexDirection: 'row', gap: 12, marginTop: 14 },
-  macroCol: { flex: 1 },
-  macroLabel: { fontSize: 11.5, fontWeight: '700' },
-  macroValue: { fontSize: 13.5, fontWeight: '800', marginTop: 2 },
   planPromo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   setupPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, marginBottom: 12 },
   setupRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, marginTop: 12, marginBottom: 14 },
   setupRowEmoji: { fontSize: 18 },
   setupRowText: { flex: 1, fontSize: 13.5, fontWeight: '700' },
   planPromoEmoji: { fontSize: 28 },
-  waterCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  waterHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  waterEmoji: { fontSize: 16 },
+  waterTarget: { fontWeight: '600', fontSize: 13 },
+  waterSub: { fontSize: 12, marginTop: 2 },
+  glassRow: { flexDirection: 'row', gap: 4, marginTop: 14 },
+  glass: { flex: 1, height: 8, borderRadius: 4 },
   waterButton: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
   waterButtonText: { color: '#ffffff', fontSize: 12.5, fontWeight: '800' },
   sectionHeader: {
@@ -569,7 +569,9 @@ const styles = StyleSheet.create({
   emptyCard: { alignItems: 'center', paddingVertical: 20 },
   emptyTitle: { fontSize: 14, fontWeight: '800' },
   emptySub: { fontSize: 12.5, marginTop: 4, textAlign: 'center' },
-  historyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
+  historyCard: { paddingVertical: 2 },
+  historyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  historyIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   historyTitle: { fontSize: 14, fontWeight: '800' },
   historyMeta: { fontSize: 12, marginTop: 2 },
   historyVolume: { fontSize: 13, fontWeight: '800' },

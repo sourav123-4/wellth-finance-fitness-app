@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  StyleSheet,
 } from 'react-native';
 import { TouchableOpacity } from '../components/Touchable';
 import { KeyboardAvoidingView } from '../components/KeyboardAvoidingView';
@@ -26,7 +27,10 @@ import { dailyTargetsForGoal } from '../utils/musclePlan';
 import { useTodayISO } from '../hooks/useTodayISO';
 import { formatRecordDate, shiftDateISO } from '../utils/date';
 import { waterOn } from '../utils/water';
-import { longDate } from '../utils/fastFormat';
+import { groupIN, longDate, plural } from '../utils/fastFormat';
+import { StatStrip } from '../components/StatStrip';
+import { litres } from '../components/FitnessTodayHero';
+import { KCAL_COLOR, MACRO_COLORS, WATER_COLOR } from '../theme/fitnessColors';
 import { styles } from './WeightTrackerScreen.styles';
 
 /** How many days back the food log can be opened, to add a meal that was missed. */
@@ -203,10 +207,11 @@ export const WeightTrackerScreen = () => {
     { id: 'maintenance', label: 'Stay fit', emoji: '⚖️' },
   ];
 
-  const waterPercent = Math.min(
-    100,
-    Math.round((dayWaterMl / (profile.dailyWaterTargetMl || 3000)) * 100)
-  );
+  // Water as glasses: one bar segment per 250 ml glass (at most 14; a bigger target makes each hold more).
+  const waterTarget = profile.dailyWaterTargetMl || 3000;
+  const glasses = Math.max(1, Math.min(14, Math.round(waterTarget / 250)));
+  const glassesFull = Math.min(glasses, Math.floor(dayWaterMl / (waterTarget / glasses) + 1e-6));
+  const glassesLeft = Math.ceil(Math.max(0, waterTarget - dayWaterMl) / 250);
 
   const caloriePercent = Math.min(
     100,
@@ -239,7 +244,7 @@ export const WeightTrackerScreen = () => {
               style={[styles.logWeightBtn, { backgroundColor: theme.primary }]}
               onPress={() => setWeightInputModal(true)}
             >
-              <Text style={styles.logWeightBtnText}>+ Log Weight</Text>
+              <Text style={styles.logWeightBtnText}>+ Log weight</Text>
             </TouchableOpacity>
 
             <View style={[styles.targetPill, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
@@ -308,60 +313,56 @@ export const WeightTrackerScreen = () => {
           goal={profile.fitnessGoal}
         />
 
-        {/* Quick Body Stats & Metrics */}
-        <View style={styles.metricsGrid}>
-          <View style={[styles.metricCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
-            <Text style={[styles.metricLabel, { color: theme.muted }]}>BMI</Text>
-            <Text style={[styles.metricValue, { color: theme.accent }]}>{bmi}</Text>
-            <Text style={[styles.metricSub, { color: theme.subtle }]}>
-              {parseFloat(bmi) < 18.5 ? 'Underweight' : parseFloat(bmi) < 25 ? 'Healthy range' : 'Overweight'}
-            </Text>
-          </View>
-
-          <View style={[styles.metricCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
-            <Text style={[styles.metricLabel, { color: theme.muted }]}>CALORIES</Text>
-            <Text style={[styles.metricValue, { color: theme.primary }]}>{profile.targetCalories}</Text>
-            <Text style={[styles.metricSub, { color: theme.subtle }]}>kcal / day</Text>
-          </View>
-
-          <View style={[styles.metricCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
-            <Text style={[styles.metricLabel, { color: theme.muted }]}>PROTEIN</Text>
-            <Text style={[styles.metricValue, { color: theme.success }]}>{profile.targetProteinGrams}g</Text>
-            <Text style={[styles.metricSub, { color: theme.subtle }]}>
-              {profile.currentWeightKg > 0 ? `${(profile.targetProteinGrams / profile.currentWeightKg).toFixed(1)} g per kg` : 'per day'}
-            </Text>
-          </View>
-        </View>
+        {/* Daily targets at a glance */}
+        <StatStrip
+          style={{ marginBottom: 14 }}
+          items={[
+            {
+              label: 'BMI',
+              value: bmi,
+              sub: parseFloat(bmi) < 18.5 ? 'Underweight' : parseFloat(bmi) < 25 ? 'Healthy range' : 'Overweight',
+              icon: 'scale',
+            },
+            { label: 'Calories', value: groupIN(profile.targetCalories), sub: 'kcal a day', icon: 'flame', tint: KCAL_COLOR },
+            {
+              label: 'Protein',
+              value: `${profile.targetProteinGrams} g`,
+              sub: profile.currentWeightKg > 0 ? `${(profile.targetProteinGrams / profile.currentWeightKg).toFixed(1)} g per kg` : 'a day',
+              icon: 'food',
+              tint: MACRO_COLORS.protein,
+            },
+          ]}
+        />
 
         {/* Below the top of the screen: drawn a frame after the page opens. */}
         <Deferred minHeight={800}>
         {/* Nutrition Plan Banner */}
         <TouchableOpacity
           activeOpacity={0.8}
-          style={[styles.macroBanner, { backgroundColor: theme.surfaceAlt, borderColor: theme.primary }]}
+          style={[styles.macroBanner, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}
           onPress={() => setMacroModalVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Change your calorie and macro targets"
         >
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.macroBannerTitle, { color: theme.text }]}>
-              📊 Calories & macros
-            </Text>
-            <Text style={[styles.macroBannerSub, { color: theme.muted }]}>
-              Protein: {profile.targetProteinGrams}g • Carbs: {profile.targetCarbsGrams}g • Fats: {profile.targetFatsGrams}g
+          <View style={[styles.rowIcon, { backgroundColor: theme.primarySoft }]}>
+            <AppIcon name="sliders" size={16} color={theme.primary} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[styles.macroBannerTitle, { color: theme.text }]}>Calories & macros</Text>
+            <Text style={[styles.macroBannerSub, { color: theme.muted }]} numberOfLines={1}>
+              Protein {profile.targetProteinGrams} g · Carbs {profile.targetCarbsGrams} g · Fats {profile.targetFatsGrams} g
             </Text>
           </View>
-          <Text style={[styles.macroBannerArrow, { color: theme.primary }]}>Customize ➔</Text>
+          <Text style={[styles.macroBannerArrow, { color: theme.primary }]}>Change ›</Text>
         </TouchableOpacity>
 
         {/* WHAT I EAT - TODAY'S MEAL & MACRO TRACKER */}
         <View style={[styles.foodCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
           <View style={styles.foodCardHeader}>
             <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={{ fontSize: 16 }}>🍽️</Text>
-                <Text style={[styles.foodCardTitle, { color: theme.text }]}>
-                  {isFoodToday ? "Today's food" : foodDaysBack === 1 ? "Yesterday's food" : `Food on ${foodDayLabel}`}
-                </Text>
-              </View>
+              <Text style={[styles.foodCardTitle, { color: theme.text }]}>
+                {isFoodToday ? "Today's food" : foodDaysBack === 1 ? "Yesterday's food" : `Food on ${foodDayLabel}`}
+              </Text>
               <Text style={[styles.foodCardSubtitle, { color: theme.muted }]}>
                 {isFoodToday
                   ? 'Log meals by photo or by name to count calories and protein'
@@ -374,7 +375,7 @@ export const WeightTrackerScreen = () => {
               style={[styles.addMealBtn, { backgroundColor: theme.primary }]}
               onPress={() => setFoodModalVisible(true)}
             >
-              <Text style={styles.addMealBtnText}>{isFoodToday ? '+ Log Meal / Scan' : `+ Add to ${foodDayLabel}`}</Text>
+              <Text style={styles.addMealBtnText}>{isFoodToday ? '+ Log meal' : `+ Add to ${foodDayLabel}`}</Text>
             </TouchableOpacity>
           </View>
 
@@ -418,9 +419,9 @@ export const WeightTrackerScreen = () => {
           <View style={[styles.calorieProgressBox, { backgroundColor: theme.surfaceAlt }]}>
             <View style={styles.calorieProgressTop}>
               <Text style={[styles.calorieProgressLabel, { color: theme.text }]}>
-                🔥 Calories {isFoodToday ? 'today' : foodDaysBack === 1 ? 'yesterday' : `on ${foodDayLabel}`}
+                Calories {isFoodToday ? 'today' : foodDaysBack === 1 ? 'yesterday' : `on ${foodDayLabel}`}
               </Text>
-              <Text style={[styles.calorieProgressValues, { color: theme.primary }]}>
+              <Text style={[styles.calorieProgressValues, { color: theme.text }]}>
                 {totalConsumedCalories} <Text style={{ color: theme.muted, fontSize: 12 }}>/ {profile.targetCalories} kcal ({caloriePercent}%)</Text>
               </Text>
             </View>
@@ -428,7 +429,7 @@ export const WeightTrackerScreen = () => {
               <View
                 style={[
                   styles.progressBarFill,
-                  { width: `${caloriePercent}%`, backgroundColor: theme.primary },
+                  { width: `${caloriePercent}%`, backgroundColor: KCAL_COLOR },
                 ]}
               />
             </View>
@@ -436,35 +437,24 @@ export const WeightTrackerScreen = () => {
 
           {/* 3 Macro Gauges: Protein, Carbs, Fats */}
           <View style={styles.macroMiniGauges}>
-            <View style={[styles.macroGaugeCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-              <Text style={[styles.macroGaugeTitle, { color: theme.accent }]}>🍗 PROTEIN</Text>
-              <Text style={[styles.macroGaugeVal, { color: theme.text }]}>
-                {totalConsumedProtein}g <Text style={{ color: theme.muted, fontSize: 10 }}>/ {profile.targetProteinGrams}g</Text>
-              </Text>
-              <View style={[styles.miniBarTrack, { backgroundColor: theme.bg }]}>
-                <View style={[styles.miniBarFill, { width: `${proteinPercent}%`, backgroundColor: theme.accent }]} />
+            {[
+              { label: 'Protein', value: totalConsumedProtein, target: profile.targetProteinGrams, pct: proteinPercent, color: MACRO_COLORS.protein },
+              { label: 'Carbs', value: totalConsumedCarbs, target: profile.targetCarbsGrams, pct: carbsPercent, color: MACRO_COLORS.carbs },
+              { label: 'Fats', value: totalConsumedFats, target: profile.targetFatsGrams, pct: fatsPercent, color: MACRO_COLORS.fats },
+            ].map(m => (
+              <View key={m.label} style={[styles.macroGaugeCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
+                <View style={styles.macroGaugeHead}>
+                  <View style={[styles.macroDot, { backgroundColor: m.color }]} />
+                  <Text style={[styles.macroGaugeTitle, { color: theme.muted }]}>{m.label}</Text>
+                </View>
+                <Text style={[styles.macroGaugeVal, { color: theme.text }]}>
+                  {m.value} g <Text style={{ color: theme.subtle, fontSize: 11, fontWeight: '600' }}>/ {m.target} g</Text>
+                </Text>
+                <View style={[styles.miniBarTrack, { backgroundColor: theme.bg }]}>
+                  <View style={[styles.miniBarFill, { width: `${m.pct}%`, backgroundColor: m.color }]} />
+                </View>
               </View>
-            </View>
-
-            <View style={[styles.macroGaugeCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-              <Text style={[styles.macroGaugeTitle, { color: theme.success }]}>🌾 CARBS</Text>
-              <Text style={[styles.macroGaugeVal, { color: theme.text }]}>
-                {totalConsumedCarbs}g <Text style={{ color: theme.muted, fontSize: 10 }}>/ {profile.targetCarbsGrams}g</Text>
-              </Text>
-              <View style={[styles.miniBarTrack, { backgroundColor: theme.bg }]}>
-                <View style={[styles.miniBarFill, { width: `${carbsPercent}%`, backgroundColor: theme.success }]} />
-              </View>
-            </View>
-
-            <View style={[styles.macroGaugeCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-              <Text style={[styles.macroGaugeTitle, { color: '#FF0055' }]}>🥑 FATS</Text>
-              <Text style={[styles.macroGaugeVal, { color: theme.text }]}>
-                {totalConsumedFats}g <Text style={{ color: theme.muted, fontSize: 10 }}>/ {profile.targetFatsGrams}g</Text>
-              </Text>
-              <View style={[styles.miniBarTrack, { backgroundColor: theme.bg }]}>
-                <View style={[styles.miniBarFill, { width: `${fatsPercent}%`, backgroundColor: '#FF0055' }]} />
-              </View>
-            </View>
+            ))}
           </View>
 
           {/* Meals List Header */}
@@ -584,64 +574,78 @@ export const WeightTrackerScreen = () => {
           )}
         </View>
 
-        {/* Water / Hydration Tracker */}
+        {/* Water: one bar segment per glass */}
         <View style={[styles.waterCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
           <View style={styles.waterHeader}>
-            <View>
-              <Text style={[styles.waterTitle, { color: theme.text }]}>
-                💧 Water{isFoodToday ? '' : ` · ${foodDayLabel}`}
+            <View style={[styles.rowIcon, { backgroundColor: `${WATER_COLOR}24` }]}>
+              <Text style={styles.rowEmoji}>💧</Text>
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.waterTitle, { color: theme.text }]} numberOfLines={1}>
+                {litres(dayWaterMl)} L
+                <Text style={[styles.waterTarget, { color: theme.subtle }]}>
+                  {' '}/ {litres(waterTarget)} L{isFoodToday ? '' : ` · ${foodDayLabel}`}
+                </Text>
               </Text>
               <Text style={[styles.waterSub, { color: theme.muted }]}>
-                {dayWaterMl} / {profile.dailyWaterTargetMl} ml ({waterPercent}%)
+                {glassesLeft === 0 ? 'Target reached ✓' : `${plural(glassesLeft, 'glass', 'glasses')} to go`}
               </Text>
-            </View>
-
-            <View style={styles.waterActionRow}>
-              {dayWaterMl > 0 && (
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  style={[styles.waterBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}
-                  onPress={() => logWater(-250, foodDate)}
-                  accessibilityLabel="Remove 250 ml"
-                >
-                  <Text style={[styles.waterBtnText, { color: theme.muted }]}>−250</Text>
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity
-                activeOpacity={0.7}
-                style={[styles.waterBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.accent }]}
-                onPress={() => logWater(250, foodDate)}
-              >
-                <Text style={[styles.waterBtnText, { color: theme.accent }]}>+250ml</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.7}
-                style={[styles.waterBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.accent }]}
-                onPress={() => logWater(500, foodDate)}
-              >
-                <Text style={[styles.waterBtnText, { color: theme.accent }]}>+500ml</Text>
-              </TouchableOpacity>
             </View>
           </View>
 
-          {/* Water Progress Bar */}
-          <View style={[styles.waterBarTrack, { backgroundColor: theme.surfaceAlt }]}>
-            <View style={[styles.waterBarFill, { width: `${waterPercent}%`, backgroundColor: theme.accent }]} />
+          <View style={styles.glassRow}>
+            {Array.from({ length: glasses }, (_, i) => (
+              <View key={i} style={[styles.glass, { backgroundColor: i < glassesFull ? WATER_COLOR : theme.surfaceAlt }]} />
+            ))}
+          </View>
+
+          <View style={styles.waterActionRow}>
+            {dayWaterMl > 0 && (
+              <TouchableOpacity
+                activeOpacity={0.7}
+                style={[styles.waterBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}
+                onPress={() => logWater(-250, foodDate)}
+                accessibilityLabel="Remove 250 ml"
+              >
+                <Text style={[styles.waterBtnText, { color: theme.muted }]}>−250 ml</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={[styles.waterBtn, { backgroundColor: `${WATER_COLOR}1f`, borderColor: `${WATER_COLOR}66` }]}
+              onPress={() => logWater(500, foodDate)}
+              accessibilityLabel="Add 500 ml"
+            >
+              <Text style={[styles.waterBtnText, { color: WATER_COLOR }]}>+500 ml</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              style={[styles.waterBtn, { backgroundColor: WATER_COLOR, borderColor: WATER_COLOR }]}
+              onPress={() => logWater(250, foodDate)}
+              accessibilityLabel="Add a glass of water"
+            >
+              <Text style={[styles.waterBtnText, { color: '#ffffff' }]}>+250 ml</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
         {/* Body Circumference Measurements */}
         <View style={[styles.measureCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
           <View style={styles.measureHeader}>
-            <View>
-              <Text style={[styles.measureTitle, { color: theme.text }]}>📏 Body measurements</Text>
+            <View style={[styles.rowIcon, { backgroundColor: theme.primarySoft }]}>
+              <Text style={styles.rowEmoji}>📏</Text>
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.measureTitle, { color: theme.text }]}>Body measurements</Text>
               <Text style={[styles.measureSub, { color: theme.muted }]}>Track arms, chest and waist over time</Text>
             </View>
             <TouchableOpacity
-              style={[styles.measureEditBtn, { backgroundColor: theme.surfaceAlt }]}
+              style={[styles.measureEditBtn, { backgroundColor: theme.primarySoft }]}
               onPress={openMeasureForm}
+              accessibilityRole="button"
+              accessibilityLabel="Update body measurements"
             >
-              <Text style={[styles.measureEditText, { color: theme.accent }]}>+ Update</Text>
+              <Text style={[styles.measureEditText, { color: theme.primary }]}>+ Update</Text>
             </TouchableOpacity>
           </View>
 
@@ -677,12 +681,14 @@ export const WeightTrackerScreen = () => {
 
         {/* Weight Log History */}
         {weightHistory.length > 0 ? (
-          <Text style={[styles.historyHeading, { color: theme.text }]}>RECENT WEIGH-INS</Text>
+          <Text style={[styles.historyHeading, { color: theme.muted }]}>RECENT WEIGH-INS</Text>
         ) : null}
-        {[...weightHistory].reverse().map((entry) => (
+        {weightHistory.length > 0 ? (
+        <View style={[styles.historyCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
+        {[...weightHistory].reverse().map((entry, i) => (
           <View
             key={entry.id}
-            style={[styles.historyRow, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}
+            style={[styles.historyRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }]}
           >
             <View>
               <Text style={[styles.historyDate, { color: theme.text }]}>
@@ -691,7 +697,7 @@ export const WeightTrackerScreen = () => {
               <Text style={[styles.historyNotes, { color: theme.muted }]}>{entry.notes}</Text>
             </View>
             <View style={styles.historyRight}>
-              <Text style={[styles.historyWeight, { color: theme.primary }]}>
+              <Text style={[styles.historyWeight, { color: theme.text }]}>
                 {entry.weightKg} {profile.unit}
               </Text>
               <TouchableOpacity
@@ -715,6 +721,8 @@ export const WeightTrackerScreen = () => {
             </View>
           </View>
         ))}
+        </View>
+        ) : null}
         </Deferred>
       </ScrollView>
 

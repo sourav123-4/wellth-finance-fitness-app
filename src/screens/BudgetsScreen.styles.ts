@@ -32,7 +32,7 @@ export const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.8,
-    color: '#c4b5fd',
+    color: 'rgba(255, 255, 255, 0.7)',
   },
   heroMainAmount: {
     fontSize: 27,
@@ -57,7 +57,7 @@ export const styles = StyleSheet.create({
   heroTrackLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#ddd6fe',
+    color: 'rgba(255, 255, 255, 0.7)',
   },
   heroTrackVal: {
     fontSize: 11.5,
@@ -83,41 +83,9 @@ export const styles = StyleSheet.create({
   heroFooterText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#ede9fe',
+    color: 'rgba(255, 255, 255, 0.8)',
   },
 
-  // KPI Row
-  kpiRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  kpiCard: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 10,
-    alignItems: 'flex-start',
-    minHeight: 88,
-  },
-  kpiIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  kpiValue: {
-    fontSize: 14.5,
-    fontWeight: '900',
-    lineHeight: 19,
-  },
-  kpiLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    marginTop: 2,
-    letterSpacing: 0.2,
-  },
 
   // Sections
   sectionWrap: { gap: 8 },

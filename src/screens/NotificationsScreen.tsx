@@ -360,7 +360,7 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
         style={[
           styles.summaryCard,
           {
-            backgroundColor: theme.surfaceAlt || 'rgba(255,255,255,0.04)',
+            backgroundColor: theme.surface,
             borderColor: theme.borderSoft || theme.border,
           },
         ]}
@@ -403,7 +403,7 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
       <View
         style={[
           styles.reminderRow,
-          { backgroundColor: theme.surfaceAlt || 'rgba(255,255,255,0.04)', borderColor: theme.borderSoft || theme.border },
+          { backgroundColor: theme.surface, borderColor: theme.borderSoft || theme.border },
         ]}
       >
         <View style={{ flex: 1 }}>
@@ -415,7 +415,8 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
         <Switch
           value={phoneReminders === true}
           onValueChange={togglePhoneReminders}
-          trackColor={{ true: theme.primary, false: theme.borderSoft || '#334155' }}
+          // The off track must stand out from a white card, or the switch looks missing.
+          trackColor={{ true: theme.primary, false: theme.dark ? 'rgba(255,255,255,0.22)' : '#C9D0DB' }}
           thumbColor="#ffffff"
         />
       </View>
@@ -545,7 +546,7 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
                   styles.card,
                   {
                     backgroundColor: item.isRead
-                      ? theme.surfaceAlt || 'rgba(255,255,255,0.03)'
+                      ? theme.surface
                       : theme.primarySoft
                       ? `${theme.primary}12`
                       : 'rgba(124, 58, 237, 0.08)',

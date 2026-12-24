@@ -49,7 +49,7 @@ export function useHisabEntries(h: Stage3) {
       transactions: [...normalizedItems, ...current.transactions],
     }));
     showToast({
-      title: 'Added Successfully',
+      title: 'Added',
       message: toastMsg || `${normalizedItems.length} hisab ${normalizedItems.length > 1 ? 'entries' : 'entry'} added`,
       type: 'success',
       duration: 1500,
@@ -93,7 +93,7 @@ export function useHisabEntries(h: Stage3) {
     setForm(current => ({ ...current, editingTxId: tx.id }));
     openTab('hisab');
     showToast({
-      title: 'Editing Entry',
+      title: 'Editing entry',
       message: `Loaded "${tx.title}" for editing`,
       type: 'info',
       duration: 1500,
@@ -334,7 +334,7 @@ export function useHisabEntries(h: Stage3) {
       setVoiceModalOpen(true);
 
       showToast({
-        title: 'Voice Recognized',
+        title: 'Got it',
         message: `"${text.length > 40 ? text.slice(0, 40) + '...' : text}"`,
         type: 'info',
       });

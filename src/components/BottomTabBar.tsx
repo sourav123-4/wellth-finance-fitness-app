@@ -128,7 +128,7 @@ export const BottomTabBar = React.memo(function BottomTabBar({
         </View>
       </View>
 
-      {/* Tab 4: Insights */}
+      {/* Tab 4: Invest (investments, loans and Udhar) */}
       <TouchableOpacity
         onPress={() => onOpenTab('invest')}
         style={styles.tabButton}
@@ -149,7 +149,7 @@ export const BottomTabBar = React.memo(function BottomTabBar({
             },
           ]}
         >
-          Insights
+          Invest
         </Text>
       </TouchableOpacity>
 

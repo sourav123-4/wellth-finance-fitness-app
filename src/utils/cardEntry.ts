@@ -1,5 +1,5 @@
 import type { CreditCard, Transaction } from '../types';
-import { defaultBillDays, unpaidBillStart } from './cardDues';
+import { defaultBillDays, unpaidBillStart } from './cardBillDays';
 
 /**
  * Credit card spends and bill payments in a typed or spoken entry: "500 swiggy hdfc card",

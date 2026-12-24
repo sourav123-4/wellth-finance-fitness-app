@@ -330,7 +330,7 @@ export const styles = StyleSheet.create({
   },
   barChartContainer: {
     flexDirection: 'row',
-    height: 160,
+    height: 152,
     marginTop: 6,
     marginBottom: 4,
   },
@@ -348,7 +348,7 @@ export const styles = StyleSheet.create({
   },
   barsStage: {
     flex: 1,
-    height: 160,
+    height: 152,
     position: 'relative',
   },
   gridLinesOverlay: {
@@ -365,7 +365,7 @@ export const styles = StyleSheet.create({
   },
   barsRow: {
     flex: 1,
-    height: 160,
+    height: 152,
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-around',
@@ -373,7 +373,7 @@ export const styles = StyleSheet.create({
   barColumn: {
     alignItems: 'center',
     width: '23%',
-    height: 160,
+    height: 152,
     justifyContent: 'flex-end',
   },
   floatingBarBadge: {
@@ -410,7 +410,6 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
     marginTop: 8,
-    marginBottom: 8,
   },
   dotIndicator: {
     width: 6,
@@ -418,7 +417,7 @@ export const styles = StyleSheet.create({
     borderRadius: 3,
   },
   barColumnLabel: {
-    fontSize: 9.5,
+    fontSize: 10.5,
     fontWeight: '700',
     textAlign: 'center',
   },
@@ -457,22 +456,14 @@ export const styles = StyleSheet.create({
     marginTop: 1,
   },
   categoryLegendGrid: {
-    gap: 8,
     marginTop: 6,
   },
+  // Plain rows split by hairlines, like the entry lists (no boxes inside the card).
   categoryLegendRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
-    shadowRadius: 3,
-    elevation: 1,
+    paddingVertical: 12,
   },
   legendLeftCol: {
     flexDirection: 'row',
@@ -482,10 +473,9 @@ export const styles = StyleSheet.create({
     marginRight: 10,
   },
   legendAvatarCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    borderWidth: 1,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -765,6 +755,13 @@ export const styles = StyleSheet.create({
   yearlyMonthText: {
     fontSize: 12,
     fontWeight: '700',
+  },
+  yearlyRowAmount: {
+    flex: 1.4,
+    textAlign: 'right',
+    fontSize: 12.5,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   csvGuideBox: {
     padding: 12,

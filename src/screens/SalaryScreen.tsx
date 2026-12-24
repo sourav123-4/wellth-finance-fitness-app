@@ -12,6 +12,8 @@ import {
 import { TouchableOpacity } from '../components/Touchable';
 import { KeyboardAvoidingView } from '../components/KeyboardAvoidingView';
 import { Button, Empty, Field, money, SegmentedRadio } from '../components/UI';
+import { HeroGlow } from '../components/HeroGlow';
+import { StatStrip } from '../components/StatStrip';
 import { AppIcon } from '../components/AppIcon';
 import { formatMonthLabel, formatRecordDate } from '../utils/date';
 import { useAppTheme } from '../theme/appTheme';
@@ -69,7 +71,8 @@ export const SalaryScreen = React.memo(function SalaryScreen({
   const totalCreditedSalary = useMemo(() => creditedRecords.reduce((sum, s) => sum + s.netAmount, 0), [creditedRecords]);
   const pendingSalary = useMemo(() => pendingRecords.reduce((sum, s) => sum + s.netAmount, 0), [pendingRecords]);
   const deductionRate = totalGross ? (totalDeductions / totalGross) * 100 : 0;
-  const takeHomeRate = Math.max(0, 100 - deductionRate);
+  // With no salary recorded there is no rate to show (not "100%").
+  const takeHomeRate = totalGross ? Math.max(0, 100 - deductionRate) : 0;
 
   const currentMonthSalary = useMemo(
     () =>
@@ -149,13 +152,14 @@ export const SalaryScreen = React.memo(function SalaryScreen({
       {/* ========================================================================= */}
       {/* 1. HERO CARD */}
       {/* ========================================================================= */}
-      <View style={[styles.heroCard, { backgroundColor: '#064e3b', borderColor: theme.success }]}>
+      <View style={[styles.heroCard, { backgroundColor: theme.hero, borderColor: theme.heroBorder }]}>
+        <HeroGlow radius={19} accent="#34d399" />
         <View style={styles.heroTopRow}>
-          <View style={[styles.heroIconBox, { backgroundColor: 'rgba(5, 150, 105, 0.35)', borderColor: '#34d399' }]}>
-            <AppIcon name="salary" size={24} color="#6ee7b7" />
+          <View style={[styles.heroIconBox, { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.18)' }]}>
+            <AppIcon name="salary" size={22} color="#ffffff" />
           </View>
           <View style={styles.heroCopy}>
-            <Text style={styles.heroKicker}>SALARY & INCOME OVERVIEW</Text>
+            <Text style={styles.heroKicker}>SALARY & INCOME</Text>
             <Text style={styles.heroMainAmount} numberOfLines={1} adjustsFontSizeToFit>
               {money(totalCreditedSalary, state.currency)}
             </Text>
@@ -168,8 +172,8 @@ export const SalaryScreen = React.memo(function SalaryScreen({
         {/* Progress track */}
         <View style={styles.heroTrackWrap}>
           <View style={styles.heroTrackHeader}>
-            <Text style={styles.heroTrackLabel}>Take-Home Pay Rate</Text>
-            <Text style={styles.heroTrackVal}>{takeHomeRate.toFixed(1)}%</Text>
+            <Text style={styles.heroTrackLabel}>Take-home pay rate</Text>
+            <Text style={styles.heroTrackVal}>{totalGross ? `${takeHomeRate.toFixed(1)}%` : '—'}</Text>
           </View>
           <View style={styles.heroTrackBg}>
             <View style={[styles.heroTrackFill, { width: `${takeHomeRate}%`, backgroundColor: '#34d399' }]} />
@@ -178,7 +182,7 @@ export const SalaryScreen = React.memo(function SalaryScreen({
 
         <View style={styles.heroFooter}>
           <Text style={styles.heroFooterText}>
-            {currentMonth} Net Pay: <Text style={{ color: '#ffffff', fontWeight: '900' }}>{money(currentMonthSalary, state.currency)}</Text>
+            {formatMonthLabel(currentMonth)} net pay: <Text style={{ color: '#ffffff', fontWeight: '900' }}>{money(currentMonthSalary, state.currency)}</Text>
           </Text>
         </View>
       </View>
@@ -186,43 +190,13 @@ export const SalaryScreen = React.memo(function SalaryScreen({
       {/* ========================================================================= */}
       {/* 2. TOP 3 KPI STAT CARDS */}
       {/* ========================================================================= */}
-      <View style={styles.kpiRow}>
-        <View style={[styles.kpiCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[styles.kpiIconBox, { backgroundColor: theme.primarySoft }]}>
-            <AppIcon name="salary" size={14} color={theme.primary} />
-          </View>
-          <Text style={[styles.kpiValue, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit>
-            {money(totalGross, state.currency)}
-          </Text>
-          <Text style={[styles.kpiLabel, { color: theme.muted }]} numberOfLines={1}>
-            Total Gross
-          </Text>
-        </View>
-
-        <View style={[styles.kpiCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[styles.kpiIconBox, { backgroundColor: theme.dangerSoft }]}>
-            <AppIcon name="arrow-down" size={14} color={theme.danger} />
-          </View>
-          <Text style={[styles.kpiValue, { color: theme.danger }]} numberOfLines={1} adjustsFontSizeToFit>
-            {money(totalDeductions, state.currency)}
-          </Text>
-          <Text style={[styles.kpiLabel, { color: theme.muted }]} numberOfLines={1}>
-            Deductions
-          </Text>
-        </View>
-
-        <View style={[styles.kpiCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[styles.kpiIconBox, { backgroundColor: theme.warningSoft }]}>
-            <AppIcon name="cloud" size={14} color={theme.warning} />
-          </View>
-          <Text style={[styles.kpiValue, { color: theme.warning }]} numberOfLines={1} adjustsFontSizeToFit>
-            {money(pendingSalary, state.currency)}
-          </Text>
-          <Text style={[styles.kpiLabel, { color: theme.muted }]} numberOfLines={1}>
-            Pending
-          </Text>
-        </View>
-      </View>
+      <StatStrip
+        items={[
+          { label: 'Total gross', value: money(totalGross, state.currency), icon: 'salary' },
+          { label: 'Deductions', value: money(totalDeductions, state.currency), icon: 'arrow-down', tint: theme.danger },
+          { label: 'Pending', value: money(pendingSalary, state.currency), icon: 'clock', tint: theme.warning },
+        ]}
+      />
 
       {/* ========================================================================= */}
       {/* 3. SEGMENTED SUBTABS */}
@@ -245,7 +219,7 @@ export const SalaryScreen = React.memo(function SalaryScreen({
           activeOpacity={0.8}
         >
           <Text style={[styles.subtabText, { color: activeTab === 'all' ? '#ffffff' : theme.muted }]}>
-            All History ({state.salary.length})
+            All ({state.salary.length})
           </Text>
         </TouchableOpacity>
 
@@ -290,7 +264,7 @@ export const SalaryScreen = React.memo(function SalaryScreen({
           activeOpacity={0.8}
         >
           <Text style={[styles.subtabText, { color: activeTab === 'tax' ? '#ffffff' : theme.muted }]}>
-            Tax & Deductions
+            Tax & deductions
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -339,7 +313,7 @@ export const SalaryScreen = React.memo(function SalaryScreen({
           <View style={[styles.taxTipCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <View style={styles.taxTipHead}>
               <AppIcon name="shield-check" size={16} color={theme.primary} />
-              <Text style={[styles.taxTipTitle, { color: theme.text }]}>Smart Tax Tips</Text>
+              <Text style={[styles.taxTipTitle, { color: theme.text }]}>Tax tips</Text>
             </View>
             <Text style={[styles.taxTipBody, { color: theme.muted }]}>
               • Maximize Section 80C exemptions (EPF, ELSS, PPF) up to ₹1.5L yearly.{'\n'}
@@ -396,8 +370,18 @@ export const SalaryScreen = React.memo(function SalaryScreen({
                 <View style={[styles.emptyIconCircle, { backgroundColor: theme.successSoft }]}>
                   <AppIcon name="salary" size={26} color={theme.success} />
                 </View>
-                <Text style={[styles.emptyTitle, { color: theme.text }]}>No Income Records Found</Text>
-                <Empty text={searchQuery ? 'No records match your search filter.' : 'No salary records added for this category.'} />
+                <Text style={[styles.emptyTitle, { color: theme.text }]}>
+                  {searchQuery ? 'No matches' : activeTab === 'all' ? 'No income records yet' : 'Nothing here yet'}
+                </Text>
+                <Empty
+                  text={
+                    searchQuery
+                      ? 'Try a different employer or month.'
+                      : activeTab === 'all'
+                        ? 'Tap "Add Income" to record your salary or other income.'
+                        : 'Records show up here once you add them.'
+                  }
+                />
               </View>
             )}
           </View>
@@ -497,7 +481,7 @@ function SalaryItemCard({
       {/* Meta Grid */}
       <View style={styles.metaRow}>
         <View style={[styles.metaPill, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-          <Text style={[styles.metaLabel, { color: theme.subtle }]}>Gross Pay</Text>
+          <Text style={[styles.metaLabel, { color: theme.subtle }]}>Gross pay</Text>
           <Text style={[styles.metaVal, { color: theme.text }]}>{money(record.grossAmount, currency)}</Text>
         </View>
         <View style={[styles.metaPill, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
@@ -595,7 +579,7 @@ function AddSalaryModal({
           <View style={[styles.modalHandle, { backgroundColor: theme.border }]} />
           <View style={styles.modalHead}>
             <View style={styles.modalTitleBlock}>
-              <Text style={[styles.modalTitle, { color: theme.text }]}>{editing ? 'Edit Income Record' : 'Add Income Record'}</Text>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>{editing ? 'Edit income' : 'Add income'}</Text>
               <Text style={[styles.modalSub, { color: theme.muted }]}>Record salary, bonus, or freelance payout</Text>
             </View>
             <TouchableOpacity

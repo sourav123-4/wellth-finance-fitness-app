@@ -9,7 +9,7 @@ import { isLockedBackup, lockBackup, unlockBackup } from './backupCrypto';
 /**
  * A weekly backup file in a folder the person picks once (Downloads, or a folder their Drive or
  * another cloud app syncs). Files there survive uninstalling the app, unlike the app's own storage.
- * Holds the same data as "Quick Export"; the lock PIN and API key are left out.
+ * Holds the same data as "Quick export"; the lock PIN and API key are left out.
  */
 const FOLDER_KEY = 'wellth.autoBackup.folder.v1';
 const LAST_KEY = 'wellth.autoBackup.last.v1';

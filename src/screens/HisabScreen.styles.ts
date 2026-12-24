@@ -21,20 +21,21 @@ export const styles = StyleSheet.create({
   smartCardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 4,
+    gap: 12,
   },
-  smartHeaderLeft: {
-    flexDirection: 'row',
+  smartIconTile: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'center',
   },
-  sparkleIcon: {
-    fontSize: 16,
+  smartHeaderText: {
+    flex: 1,
+    gap: 2,
   },
   smartTitleText: {
-    fontSize: 15,
+    fontSize: 15.5,
     fontWeight: '800',
     letterSpacing: -0.2,
   },
@@ -80,92 +81,28 @@ export const styles = StyleSheet.create({
     paddingRight: 4,
   },
   smartSuggestionChip: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 6,
-    borderRadius: 10,
+    borderRadius: 999,
     borderWidth: 1,
   },
   smartSuggestionChipText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   saveEntryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 12,
-    gap: 5,
-    shadowColor: '#6366f1',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  saveEntryBtnSparkle: {
-    fontSize: 12,
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    gap: 4,
   },
   saveEntryBtnText: {
     color: '#ffffff',
     fontSize: 12.5,
     fontWeight: '800',
     letterSpacing: -0.1,
-  },
-
-  /* 2. TOP 3 KPI SUMMARY CARDS */
-  kpiCardsRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  kpiCard: {
-    flex: 1,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    gap: 4,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 5,
-    elevation: 2,
-  },
-  kpiIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  kpiIconEmoji: {
-    fontSize: 14,
-  },
-  kpiTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: -0.1,
-  },
-  kpiAmountRed: {
-    fontSize: 15.5,
-    fontWeight: '900',
-    letterSpacing: -0.4,
-  },
-  kpiAmountGreen: {
-    fontSize: 15.5,
-    fontWeight: '900',
-    letterSpacing: -0.4,
-  },
-  kpiAmountAmber: {
-    fontSize: 15.5,
-    fontWeight: '900',
-    letterSpacing: -0.4,
-  },
-  kpiSubText: {
-    fontSize: 10,
-    fontWeight: '500',
-    lineHeight: 12,
   },
 
   /* 3. SECTION HEADER & SEARCH + FILTER TRIGGER */
@@ -290,104 +227,100 @@ export const styles = StyleSheet.create({
     color: '#ef4444',
   },
 
-  /* 4. TRANSACTION ITEMS (MATCHING DASHBOARD RECENT TRANSACTIONS STYLING) */
+  /* 4. TRANSACTION ITEMS: one card per day, entries as rows inside it */
   transactionsListContainer: {
-    gap: 10,
+    gap: 16,
   },
-  ledgerRowCard: {
-    borderRadius: 16,
+  dayGroup: {
+    gap: 8,
+  },
+  dayHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+  },
+  dayHeaderText: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  dayHeaderTotal: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  dayCard: {
+    borderRadius: 18,
     borderWidth: 1,
-    padding: 12,
-    shadowColor: '#000000',
+    paddingHorizontal: 14,
+    shadowColor: '#101828',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
     elevation: 1,
   },
-  ledgerRowMain: {
+  txRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
+    paddingVertical: 13,
   },
   txAvatarCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   txAvatarEmoji: {
-    fontSize: 17,
+    fontSize: 19,
   },
   ledgerTitleBlock: {
     flex: 1,
-    gap: 3,
+    gap: 2,
   },
   ledgerTitleText: {
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '700',
     letterSpacing: -0.2,
   },
-  ledgerMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexWrap: 'wrap',
-  },
-  categoryPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  categoryPillText: {
-    fontSize: 10.5,
-    lineHeight: 14,
-    fontWeight: '700',
-    includeFontPadding: false,
-  },
-  methodPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  methodPillText: {
-    fontSize: 10,
-    lineHeight: 14,
-    fontWeight: '600',
-    includeFontPadding: false,
-  },
-  ledgerDateText: {
-    fontSize: 10.5,
+  txMetaText: {
+    fontSize: 12.5,
     fontWeight: '500',
   },
   ledgerNotesText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
-    fontStyle: 'italic',
-    marginTop: 1,
   },
   ledgerRightBlock: {
     alignItems: 'flex-end',
-    gap: 5,
+    gap: 3,
+    maxWidth: '42%',
   },
   ledgerAmountText: {
-    fontSize: 14.5,
-    fontWeight: '900',
+    fontSize: 15,
+    fontWeight: '800',
     letterSpacing: -0.3,
   },
-  ledgerMicroActionsRow: {
+  txDateText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+
+  deleteEntryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
-  iconOnlyMicroActionBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 7,
-    borderWidth: 1,
-    alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingVertical: 13,
+    marginTop: 10,
+  },
+  deleteEntryBtnText: {
+    fontSize: 14,
+    fontWeight: '800',
   },
 
   /* ONLY Load More Button */
@@ -417,21 +350,6 @@ export const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '800',
     letterSpacing: -0.1,
-  },
-  datePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    flexShrink: 0,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  datePillText: {
-    fontSize: 11,
-    lineHeight: 14,
-    includeFontPadding: false,
   },
   listEndContainer: {
     flexDirection: 'row',

@@ -7,6 +7,7 @@ import { fetchExerciseMedia } from '../services/aiProxy';
 import { photoDemoFrames } from '../data/exercisePhotoDemos';
 import { MuscleBodyThumb, muscleTargetsFor } from './MuscleBodyMap';
 import { Deferred } from './Deferred';
+import { AppIcon } from './AppIcon';
 
 /**
  * Picture of an exercise: the ExerciseDB still (signed in), else its demo photo, else the bundled thumbnail, else a
@@ -17,6 +18,8 @@ export const ExerciseThumb = React.memo(function ExerciseThumb({ exercise, width
   const targets = useMemo(() => muscleTargetsFor(exercise), [exercise]);
   const [remote, setRemote] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  // The photo that has finished loading; until then a light icon shows, never an empty box.
+  const [loadedUri, setLoadedUri] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,14 +40,23 @@ export const ExerciseThumb = React.memo(function ExerciseThumb({ exercise, width
 
   return (
     <View style={[styles.box, { width, height, backgroundColor: theme.dark ? theme.surfaceAlt : '#ffffff', borderColor: theme.borderSoft }]}>
-      {uri ? (
-        <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} />
-      ) : (
+      {!uri ? (
         // The body map has many shapes: drawn a frame after the card, so lists open quickly.
         <Deferred minHeight={height}>
           <MuscleBodyThumb primary={targets.primary} secondary={targets.secondary} scale={Math.min(width, height) / 400} />
         </Deferred>
-      )}
+      ) : loadedUri !== uri ? (
+        <AppIcon name="dumbbell" size={Math.round(Math.min(width, height) * 0.34)} color={theme.subtle} />
+      ) : null}
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          onLoad={() => setLoadedUri(uri)}
+          onError={() => setFailed(true)}
+        />
+      ) : null}
     </View>
   );
 });

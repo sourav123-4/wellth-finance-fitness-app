@@ -165,7 +165,7 @@ export function CardsSection({ theme, state, totalCardOutstanding, setCardModalV
             <View style={[styles.emptyIconCircle, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="trading" size={26} color={theme.primary} />
             </View>
-            <Text style={[styles.emptyTitle, { color: theme.text }]}>No Credit Cards Added</Text>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>No credit cards yet</Text>
             <Empty text="Track balances, spends, and billing statements easily." />
           </View>
         )}

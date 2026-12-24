@@ -18,7 +18,7 @@ import {
 import { Transaction } from '../types';
 import { useAppTheme } from '../theme/appTheme';
 import { AppIcon, IconName } from './AppIcon';
-import { groupIN } from '../utils/fastFormat';
+import { groupIN, plural } from '../utils/fastFormat';
 
 export { SelectField } from './SelectField';
 export { SegmentedRadio } from './SegmentedRadio';
@@ -510,7 +510,7 @@ export const Ledger = React.memo(function Ledger({
   }
 
   return (
-    <Card title={title} subtitle={`${transactions.length} entries`}>
+    <Card title={title} subtitle={plural(transactions.length, 'entry', 'entries')}>
       {content}
     </Card>
   );

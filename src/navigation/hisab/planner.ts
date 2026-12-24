@@ -105,8 +105,8 @@ export function useHisabPlanner(h: Stage6) {
       transactions: [{ id: uid(), date: today(), title: `Salary - ${record.company}`, amount: record.netAmount, category: 'Income', type: 'income', paymentMethod: 'NetBanking', link: { kind: 'salary', id: record.id } }, ...current.transactions],
     }));
     showToast({
-      title: 'Salary Credited',
-      message: `Credited ${money(record.netAmount, state.currency)} to ledger`,
+      title: 'Salary credited',
+      message: `${money(record.netAmount, state.currency)} added to your Hisab`,
       type: 'success',
     });
   }
@@ -137,7 +137,7 @@ export function useHisabPlanner(h: Stage6) {
     }));
     setForm(current => ({ ...current, recTitle: '', recAmount: '', recDay: '', recCategory: '', recType: '', recPay: '', recFreq: '' }));
     showToast({
-      title: 'Recurring Rule Added',
+      title: 'Recurring payment added',
       message: `"${form.recTitle}" set to repeat monthly`,
       type: 'success',
     });
@@ -216,7 +216,7 @@ export function useHisabPlanner(h: Stage6) {
     }));
     setForm(current => ({ ...current, cardName: '', cardBank: '', cardLimit: '', cardOutstanding: '', cardStatement: '', cardDue: '' }));
     showToast({
-      title: 'Card Saved',
+      title: 'Card saved',
       message: `Credit card "${form.cardName}" added`,
       type: 'success',
     });
@@ -280,7 +280,7 @@ export function useHisabPlanner(h: Stage6) {
     }));
     setForm(current => ({ ...current, goalName: '', goalTarget: '', goalCurrent: '', goalMonthly: '', goalDate: '' }));
     showToast({
-      title: 'Goal Created',
+      title: 'Goal created',
       message: `Savings goal "${form.goalName}" created`,
       type: 'success',
     });
@@ -411,7 +411,7 @@ export function useHisabPlanner(h: Stage6) {
     patch(current => ({ transactions: [transaction, ...current.transactions], debts: [...debts, ...current.debts] }));
     setForm(current => ({ ...current, splitTitle: '', splitAmount: '', splitPeople: '', splitDate: '', splitCategory: '', splitPayment: '' }));
     showToast({
-      title: 'Split Created',
+      title: 'Split saved',
       message: `Split of ${money(amount, state.currency)} saved with ${people.length} friends`,
       type: 'success',
     });

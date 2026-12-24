@@ -7,12 +7,16 @@ import { useAppMode } from '../navigation/AppModeContext';
 import { useHisabAction, useHisabSelector } from '../navigation/HisabAppContext';
 import { PinSetupModal, PinSetupMode } from '../components/PinSetupModal';
 import { BodyStatsCard } from '../components/BodyStatsCard';
+import { StatStrip } from '../components/StatStrip';
+import { KCAL_COLOR } from '../theme/fitnessColors';
 import { BodyProfileModal } from '../components/BodyProfileModal';
 import { WorkoutSetupModal } from '../components/WorkoutSetupModal';
 import { AppIcon, IconName } from '../components/AppIcon';
 import { describeSetup } from '../utils/workoutPlanner';
 import { fitnessRemindersActive, toggleFitnessReminders } from '../services/fitnessReminders';
 import { PROTEIN_HOUR, WORKOUT_HOUR } from '../utils/fitnessReminderPlan';
+import { currentStreak } from '../utils/date';
+import { plural } from '../utils/fastFormat';
 
 const GOAL_LABEL: Record<string, string> = {
   weight_gain: 'Gain weight & muscle',
@@ -163,19 +167,14 @@ export const ProfileScreen = () => {
         </View>
 
         {/* Lifetime numbers */}
-        <View style={styles.statsRow}>
-          {[
-            { label: 'Workouts', value: `${workoutHistory.length}`, icon: 'dumbbell' as IconName },
-            { label: 'Total lifted', value: formatVolume(lifetimeVolume), icon: 'reports' as IconName },
-            { label: 'Streak', value: `${profile.streakDays} ${profile.streakDays === 1 ? 'day' : 'days'}`, icon: 'flame' as IconName },
-          ].map(stat => (
-            <View key={stat.label} style={[styles.statTile, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
-              <AppIcon name={stat.icon} size={16} color={theme.primary} />
-              <Text style={[styles.statValue, { color: theme.text }]} numberOfLines={1}>{stat.value}</Text>
-              <Text style={[styles.statLabel, { color: theme.subtle }]}>{stat.label}</Text>
-            </View>
-          ))}
-        </View>
+        <StatStrip
+          style={{ marginBottom: 14 }}
+          items={[
+            { label: 'Workouts', value: `${workoutHistory.length}`, icon: 'dumbbell' },
+            { label: 'Total lifted', value: formatVolume(lifetimeVolume), icon: 'reports' },
+            { label: 'Streak', value: plural(currentStreak(profile.lastWorkoutDate, profile.streakDays), 'day'), icon: 'flame', tint: KCAL_COLOR },
+          ]}
+        />
 
         <BodyStatsCard style={{ marginHorizontal: 0 }} />
 
@@ -290,10 +289,6 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 11, fontWeight: '800' },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7 },
   editText: { fontSize: 12.5, fontWeight: '800' },
-  statsRow: { flexDirection: 'row', gap: 10, marginBottom: 2 },
-  statTile: { flex: 1, borderWidth: 1, borderRadius: 16, padding: 12, gap: 4 },
-  statValue: { fontSize: 17, fontWeight: '900', marginTop: 2 },
-  statLabel: { fontSize: 11.5, fontWeight: '600' },
   sectionLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1, marginTop: 10, marginBottom: 8, marginLeft: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   rowIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

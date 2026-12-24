@@ -15,7 +15,11 @@ import { money } from '../components/UI';
 import { CreditCard, HisabPatch, HisabState, SavingsGoal, Transaction } from '../types';
 import { useAppTheme } from '../theme/appTheme';
 import { AppIcon } from '../components/AppIcon';
-import { useHisabAction } from '../navigation/HisabAppContext';
+import { useHisabAction, useHisabSelector } from '../navigation/HisabAppContext';
+import { HeroGlow } from '../components/HeroGlow';
+import { StatStrip } from '../components/StatStrip';
+import { formatMonthLabel, localMonthISO } from '../utils/date';
+import { plural } from '../utils/fastFormat';
 import { PinSetupModal, PinSetupMode } from '../components/PinSetupModal';
 import appConfig from '../../app.json';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
@@ -144,6 +148,27 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
 
   const remainingBudget = Math.max(0, totalBudget - monthlySpend);
   const budgetUsagePercent = totalBudget > 0 ? Math.min(100, Math.round((monthlySpend / totalBudget) * 100)) : 0;
+  const overBudget = totalBudget > 0 && monthlySpend > totalBudget;
+
+  // The month on screen: "per day" only makes sense while it is still running.
+  const viewedMonth = useHisabSelector(app => app.currentMonth) || localMonthISO();
+  const todayMonth = localMonthISO();
+  const daysLeft = useMemo(() => {
+    if (viewedMonth !== todayMonth) return 0;
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+  }, [viewedMonth, todayMonth]);
+
+  const spentByCategory = useMemo(() => {
+    const map: Record<string, number> = {};
+    txs.forEach(tx => {
+      if (tx.type === 'expense') map[tx.category] = (map[tx.category] || 0) + tx.amount;
+    });
+    return map;
+  }, [txs]);
+  const limitsSet = Object.values(state.budgets).filter(limit => numeric(limit) > 0).length;
+  const overLimitCount = Object.entries(state.budgets).filter(([cat, limit]) => numeric(limit) > 0 && (spentByCategory[cat] || 0) > numeric(limit)).length;
+  const topCategory = Object.entries(spentByCategory).sort((a, b) => b[1] - a[1])[0];
   const pinEnabled = Boolean(state.pinEnabled);
   const biometricEnabled = state.biometricEnabled !== false;
 
@@ -158,12 +183,13 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
       {/* 1. HERO CARD */}
       {/* ========================================================================= */}
       <View style={[styles.heroCard, { backgroundColor: theme.hero, borderColor: theme.heroBorder }]}>
+        <HeroGlow radius={19} accent="#a78bfa" />
         <View style={styles.heroTopRow}>
-          <View style={[styles.heroIconBox, { backgroundColor: 'rgba(124, 58, 237, 0.35)', borderColor: '#a78bfa' }]}>
-            <AppIcon name="wallet" size={24} color="#c4b5fd" />
+          <View style={[styles.heroIconBox, { backgroundColor: 'rgba(255, 255, 255, 0.14)', borderColor: 'rgba(255, 255, 255, 0.18)' }]}>
+            <AppIcon name="wallet" size={24} color="#ffffff" />
           </View>
           <View style={styles.heroCopy}>
-            <Text style={styles.heroKicker}>BUDGETS & FINANCIAL HEALTH</Text>
+            <Text style={styles.heroKicker}>{viewedMonth === todayMonth ? 'SPENT THIS MONTH' : `SPENT IN ${formatMonthLabel(viewedMonth).toUpperCase()}`}</Text>
             <Text style={styles.heroMainAmount} numberOfLines={1} adjustsFontSizeToFit>
               {money(monthlySpend, state.currency)}
             </Text>
@@ -176,7 +202,7 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
         {/* Budget Progress Bar */}
         <View style={styles.heroTrackWrap}>
           <View style={styles.heroTrackHeader}>
-            <Text style={styles.heroTrackLabel}>Budget Utilization</Text>
+            <Text style={styles.heroTrackLabel}>Budget used</Text>
             <Text style={styles.heroTrackVal}>{budgetUsagePercent}%</Text>
           </View>
           <View style={styles.heroTrackBg}>
@@ -194,66 +220,63 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
 
         <View style={styles.heroFooter}>
           <Text style={styles.heroFooterText}>
-            {totalBudget > 0 ? 'Remaining Balance: ' : 'Set category limits to track what is left'}
-            {totalBudget > 0 ? <Text style={{ color: '#ffffff', fontWeight: '900' }}>{money(remainingBudget, state.currency)}</Text> : null}
+            {totalBudget <= 0 ? 'Set category limits to see what is left' : overBudget ? 'Over budget by ' : 'Left to spend: '}
+            {totalBudget > 0 ? (
+              <Text style={{ color: overBudget ? '#fca5a5' : '#ffffff', fontWeight: '900' }}>
+                {money(overBudget ? monthlySpend - totalBudget : remainingBudget, state.currency)}
+              </Text>
+            ) : null}
           </Text>
         </View>
       </View>
 
-      {/* ========================================================================= */}
-      {/* 2. TOP 3 KPI STAT CARDS */}
-      {/* ========================================================================= */}
-      <View style={styles.kpiRow}>
-        <View style={[styles.kpiCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[styles.kpiIconBox, { backgroundColor: theme.primarySoft }]}>
-            <AppIcon name="wallet" size={14} color={theme.primary} />
-          </View>
-          <Text style={[styles.kpiValue, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit>
-            {money(totalBudget, state.currency)}
-          </Text>
-          <Text style={[styles.kpiLabel, { color: theme.muted }]} numberOfLines={1}>
-            Monthly Limit
-          </Text>
-        </View>
-
-        <View style={[styles.kpiCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[styles.kpiIconBox, { backgroundColor: theme.dangerSoft }]}>
-            <AppIcon name="arrow-down" size={14} color={theme.danger} />
-          </View>
-          <Text style={[styles.kpiValue, { color: theme.danger }]} numberOfLines={1} adjustsFontSizeToFit>
-            {money(monthlySpend, state.currency)}
-          </Text>
-          <Text style={[styles.kpiLabel, { color: theme.muted }]} numberOfLines={1}>
-            Spent So Far
-          </Text>
-        </View>
-
-        <View style={[styles.kpiCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={[styles.kpiIconBox, { backgroundColor: theme.successSoft }]}>
-            <AppIcon name="shield-check" size={14} color={theme.success} />
-          </View>
-          <Text style={[styles.kpiValue, { color: theme.success }]} numberOfLines={1} adjustsFontSizeToFit>
-            {money(remainingBudget, state.currency)}
-          </Text>
-          <Text style={[styles.kpiLabel, { color: theme.muted }]} numberOfLines={1}>
-            Remaining
-          </Text>
-        </View>
-      </View>
+      {/* 2. KEY NUMBERS: what the top card does not already say */}
+      <StatStrip
+        items={[
+          {
+            label: 'Per day',
+            value: totalBudget > 0 && daysLeft > 0 ? money(Math.floor(remainingBudget / daysLeft), state.currency) : '–',
+            sub:
+              totalBudget <= 0
+                ? 'Set a budget'
+                : daysLeft > 0
+                  ? `for ${plural(daysLeft, 'day')} left`
+                  : viewedMonth < todayMonth
+                    ? 'Month is over'
+                    : 'Not started yet',
+            icon: 'calendar',
+          },
+          {
+            label: 'Over limit',
+            value: String(overLimitCount),
+            sub: limitsSet === 0 ? 'No limits set' : overLimitCount === 0 ? 'All within limits' : `of ${plural(limitsSet, 'limit')}`,
+            icon: overLimitCount > 0 ? 'bell' : 'shield-check',
+            tint: overLimitCount > 0 ? theme.danger : theme.success,
+            valueColor: overLimitCount > 0 ? theme.danger : undefined,
+          },
+          {
+            label: 'Top spend',
+            value: topCategory ? money(topCategory[1], state.currency) : '–',
+            sub: topCategory ? topCategory[0] : 'Nothing spent yet',
+            icon: 'reports',
+            tint: theme.accent,
+          },
+        ]}
+      />
 
       {/* ========================================================================= */}
       {/* 3. QUICK SETTINGS SECTION */}
       {/* ========================================================================= */}
       <View style={styles.sectionWrap}>
-        <Text style={[styles.sectionHeading, { color: theme.text }]}>Quick Settings</Text>
+        <Text style={[styles.sectionHeading, { color: theme.text }]}>Quick settings</Text>
         <View style={[styles.menuCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           {/* App Lock */}
           <TouchableOpacity style={styles.menuRow} onPress={() => setActiveSheet('security')} activeOpacity={0.7}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+            <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="lock" size={17} color={theme.primary} />
             </View>
             <View style={styles.menuTextCol}>
-              <Text style={[styles.menuRowTitle, { color: theme.text }]}>App Lock</Text>
+              <Text style={[styles.menuRowTitle, { color: theme.text }]}>App lock</Text>
               <Text style={[styles.menuRowSub, { color: state.pinNeedsUpdate ? theme.danger : theme.muted }]}>
                 {!pinEnabled ? 'Not set' : state.pinNeedsUpdate ? 'Weak PIN, change it' : biometricEnabled ? 'PIN & biometrics' : 'PIN'}
               </Text>
@@ -267,11 +290,11 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
 
           {/* Monthly Budget */}
           <TouchableOpacity style={styles.menuRow} onPress={() => setActiveSheet('budgets')} activeOpacity={0.7}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+            <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="wallet" size={17} color={theme.primary} />
             </View>
             <View style={styles.menuTextCol}>
-              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Category Budgets</Text>
+              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Category budgets</Text>
               <Text style={[styles.menuRowSub, { color: theme.muted }]}>
                 {totalBudget > 0 ? `${money(monthlySpend, state.currency)} of ${money(totalBudget, state.currency)} spent` : 'No limits set · tap to add'}
               </Text>
@@ -283,11 +306,11 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
 
           {/* Appearance */}
           <TouchableOpacity style={styles.menuRow} onPress={() => setActiveSheet('appearance')} activeOpacity={0.7}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+            <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="sliders" size={17} color={theme.primary} />
             </View>
             <View style={styles.menuTextCol}>
-              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Themes & Appearance</Text>
+              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Themes & appearance</Text>
               <Text style={[styles.menuRowSub, { color: theme.muted }]}>{currentThemeLabel}</Text>
             </View>
             <AppIcon name="chevron-right" size={16} color={theme.muted} />
@@ -336,7 +359,7 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
             activeOpacity={0.8}
           >
             <Text style={[styles.signOutBtnText, { color: theme.danger }, (localOnly || !user || user.isAnonymous) && { color: '#ffffff' }]}>
-              {localOnly || !user || user.isAnonymous ? 'Sign In' : 'Sign Out'}
+              {localOnly || !user || user.isAnonymous ? 'Sign in' : 'Sign out'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -346,15 +369,15 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
       {/* 5. DATA & BACKUP SECTION */}
       {/* ========================================================================= */}
       <View style={styles.sectionWrap}>
-        <Text style={[styles.sectionHeading, { color: theme.text }]}>Data & Backup</Text>
+        <Text style={[styles.sectionHeading, { color: theme.text }]}>Data & backup</Text>
         <View style={[styles.menuCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
           {/* Backup & Restore */}
           <TouchableOpacity style={styles.menuRow} onPress={() => setActiveSheet('backup')} activeOpacity={0.7}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+            <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="cloud" size={17} color={theme.primary} />
             </View>
             <View style={styles.menuTextCol}>
-              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Backup & Restore</Text>
+              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Backup & restore</Text>
               <Text style={[styles.menuRowSub, { color: theme.muted }]}>Export or import JSON data</Text>
             </View>
             <AppIcon name="chevron-right" size={16} color={theme.muted} />
@@ -364,11 +387,11 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
 
           {/* Quick Export Data */}
           <TouchableOpacity style={styles.menuRow} onPress={buildBackup} activeOpacity={0.7}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+            <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="download" size={17} color={theme.primary} />
             </View>
             <View style={styles.menuTextCol}>
-              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Quick Export</Text>
+              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Quick export</Text>
               <Text style={[styles.menuRowSub, { color: theme.muted }]}>Share or save a full JSON backup</Text>
             </View>
             <AppIcon name="chevron-right" size={16} color={theme.muted} />
@@ -384,17 +407,17 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
             style={styles.menuRow}
             onPress={() =>
               Alert.alert(
-                'Help & Security Info',
+                'Help & security',
                 'Your records are saved on this phone and, when you are signed in, synced to your private Firebase account. Only you can read your cloud records. Data on the phone is protected by App Lock, not encrypted, so also keep a screen lock on your phone.',
               )
             }
             activeOpacity={0.7}
           >
-            <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+            <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="shield-check" size={17} color={theme.primary} />
             </View>
             <View style={styles.menuTextCol}>
-              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Help & Security Info</Text>
+              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Help & security</Text>
               <Text style={[styles.menuRowSub, { color: theme.muted }]}>Version {appConfig.expo.version}</Text>
             </View>
             <AppIcon name="chevron-right" size={16} color={theme.muted} />
@@ -407,9 +430,9 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
       {/* ========================================================================= */}
 
       {/* CATEGORY BUDGETS SHEET */}
-      <SettingsSheet title="Category Budgets & Limits" visible={activeSheet === 'budgets'} onClose={() => setActiveSheet(null)}>
+      <SettingsSheet title="Category budgets" visible={activeSheet === 'budgets'} onClose={() => setActiveSheet(null)}>
         <Text style={[styles.sheetSubtitle, { color: theme.muted, marginBottom: 12 }]}>
-          Set maximum spending limits for your monthly categories
+          Set a monthly spending limit for any category
         </Text>
         <View style={{ gap: 12 }}>
           {Object.entries(state.budgets).map(([cat, limit]) => {
@@ -454,7 +477,7 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
                 </View>
 
                 <View style={styles.catInputRow}>
-                  <Text style={[styles.catInputLabel, { color: theme.subtle }]}>Monthly Limit (₹):</Text>
+                  <Text style={[styles.catInputLabel, { color: theme.subtle }]}>Monthly limit</Text>
                   <TextInput
                     style={[styles.catLimitInput, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.borderSoft }]}
                     value={String(limit || '')}
@@ -476,17 +499,17 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
       <SettingsSheet title="Security & PIN" visible={activeSheet === 'security'} onClose={() => setActiveSheet(null)}>
         <View style={[styles.menuCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
           <View style={styles.menuRow}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+            <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="lock" size={17} color={theme.primary} />
             </View>
             <View style={styles.menuTextCol}>
-              <Text style={[styles.menuRowTitle, { color: theme.text }]}>App Lock (PIN Protection)</Text>
+              <Text style={[styles.menuRowTitle, { color: theme.text }]}>App lock (PIN)</Text>
               <Text style={[styles.menuRowSub, { color: theme.muted }]}>Ask for your 4-digit PIN when the app opens</Text>
             </View>
             <Switch
               value={pinEnabled}
               onValueChange={val => setPinSetupMode(val ? 'create' : 'disable')}
-              trackColor={{ false: '#e2e8f0', true: theme.primary }}
+              trackColor={{ false: theme.dark ? 'rgba(255,255,255,0.22)' : '#C9D0DB', true: theme.primary }}
               thumbColor="#ffffff"
               accessibilityLabel="App lock"
             />
@@ -501,7 +524,7 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
                 </Text>
               ) : null}
               <TouchableOpacity style={styles.menuRow} onPress={() => setPinSetupMode('change')} activeOpacity={0.7} accessibilityRole="button">
-                <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+                <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
                   <AppIcon name="lock" size={17} color={theme.primary} />
                 </View>
                 <View style={styles.menuTextCol}>
@@ -516,11 +539,11 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
           <View style={[styles.rowDivider, { backgroundColor: theme.borderSoft }]} />
 
           <View style={styles.menuRow}>
-            <View style={[styles.menuIconWrap, { backgroundColor: '#ede9fe' }]}>
+            <View style={[styles.menuIconWrap, { backgroundColor: theme.primarySoft }]}>
               <AppIcon name="shield-check" size={17} color={theme.primary} />
             </View>
             <View style={styles.menuTextCol}>
-              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Fingerprint / Biometric ID</Text>
+              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Fingerprint or face unlock</Text>
               <Text style={[styles.menuRowSub, { color: theme.muted }]}>
                 {pinEnabled ? 'Unlock with your fingerprint or face' : 'Turn on App Lock first'}
               </Text>
@@ -529,7 +552,7 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
               value={pinEnabled && biometricEnabled}
               disabled={!pinEnabled}
               onValueChange={val => patch({ biometricEnabled: val })}
-              trackColor={{ false: '#e2e8f0', true: theme.primary }}
+              trackColor={{ false: theme.dark ? 'rgba(255,255,255,0.22)' : '#C9D0DB', true: theme.primary }}
               thumbColor="#ffffff"
             />
           </View>
@@ -554,8 +577,8 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
       </SettingsSheet>
 
       {/* APPEARANCE SHEET */}
-      <SettingsSheet title="Themes & Appearance" visible={activeSheet === 'appearance'} onClose={() => setActiveSheet(null)}>
-        <Text style={[styles.sheetSectionTitle, { color: theme.text }]}>Choose Theme</Text>
+      <SettingsSheet title="Themes & appearance" visible={activeSheet === 'appearance'} onClose={() => setActiveSheet(null)}>
+        <Text style={[styles.sheetSectionTitle, { color: theme.text }]}>Choose a theme</Text>
         <Text style={[styles.sheetSubtitle, { color: theme.muted }]}>Select your preferred color theme</Text>
 
         <View style={styles.themeGrid2x2}>
@@ -596,13 +619,13 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
         <View style={[styles.menuCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.border, marginTop: 16 }]}>
           <View style={styles.menuRow}>
             <View style={styles.menuTextCol}>
-              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Compact Mode</Text>
+              <Text style={[styles.menuRowTitle, { color: theme.text }]}>Compact mode</Text>
               <Text style={[styles.menuRowSub, { color: theme.muted }]}>More content in less space</Text>
             </View>
             <Switch
               value={Boolean(state.compactMode)}
               onValueChange={val => patch({ compactMode: val })}
-              trackColor={{ false: '#e2e8f0', true: theme.primary }}
+              trackColor={{ false: theme.dark ? 'rgba(255,255,255,0.22)' : '#C9D0DB', true: theme.primary }}
               thumbColor="#ffffff"
             />
           </View>
@@ -610,15 +633,15 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
       </SettingsSheet>
 
       {/* BACKUP SHEET */}
-      <SettingsSheet title="Backup & Restore" visible={activeSheet === 'backup'} onClose={() => setActiveSheet(null)}>
+      <SettingsSheet title="Backup & restore" visible={activeSheet === 'backup'} onClose={() => setActiveSheet(null)}>
         <Text style={[styles.sheetSubtitle, { color: theme.muted, marginBottom: 12 }]}>
           Export your records as a backup file or restore one. Backups are plain text, so keep them private. Your PIN and API key are not included.
         </Text>
         <View style={{ gap: 14 }}>
           {/* Groq API Key Input */}
           <View style={[styles.securityCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.border, gap: 8 }]}>
-            <Text style={[styles.secTitle, { color: theme.text }]}>Groq Voice AI Key</Text>
-            <Text style={[styles.secSub, { color: theme.muted }]}>Power your smart voice speech-to-text recording with your Groq API key.</Text>
+            <Text style={[styles.secTitle, { color: theme.text }]}>Groq voice key</Text>
+            <Text style={[styles.secSub, { color: theme.muted }]}>Use your own Groq API key for voice entry.</Text>
             <TextInput
               style={[styles.backupOutput, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.borderSoft, minHeight: 40 }]}
               value={state.groqKey}
@@ -630,11 +653,11 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
           </View>
 
           <View style={[styles.securityCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.border, gap: 8 }]}>
-            <Text style={[styles.secTitle, { color: theme.text }]}>Export Data</Text>
-            <Text style={[styles.secSub, { color: theme.muted }]}>Generate a JSON backup string containing all transactions, budgets, loans, and settings.</Text>
+            <Text style={[styles.secTitle, { color: theme.text }]}>Export data</Text>
+            <Text style={[styles.secSub, { color: theme.muted }]}>Make a JSON backup of all your entries, budgets, loans and settings.</Text>
             <TouchableOpacity onPress={buildBackup} style={[styles.backupBtn, { backgroundColor: theme.primary }]} activeOpacity={0.85}>
               <AppIcon name="download" size={15} color="#ffffff" />
-              <Text style={styles.backupBtnText}>Generate & Copy Backup</Text>
+              <Text style={styles.backupBtnText}>Make & copy backup</Text>
             </TouchableOpacity>
             {backupText.length > 0 && (
               <TextInput
@@ -648,8 +671,8 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
           </View>
 
           <View style={[styles.securityCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.border, gap: 8 }]}>
-            <Text style={[styles.secTitle, { color: theme.text }]}>Import / Restore Data</Text>
-            <Text style={[styles.secSub, { color: theme.muted }]}>Paste a valid Daily Hisab backup JSON string below to restore your ledger records.</Text>
+            <Text style={[styles.secTitle, { color: theme.text }]}>Import or restore</Text>
+            <Text style={[styles.secSub, { color: theme.muted }]}>Paste a Daily Hisab backup below to bring your records back.</Text>
             <TextInput
               style={[styles.backupOutput, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.borderSoft, minHeight: 80 }]}
               value={importText}
@@ -660,7 +683,7 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
             />
             <TouchableOpacity onPress={importBackup} style={[styles.backupBtn, { backgroundColor: theme.success }]} activeOpacity={0.85}>
               <AppIcon name="upload" size={15} color="#ffffff" />
-              <Text style={styles.backupBtnText}>Restore From JSON</Text>
+              <Text style={styles.backupBtnText}>Restore from backup</Text>
             </TouchableOpacity>
           </View>
         </View>

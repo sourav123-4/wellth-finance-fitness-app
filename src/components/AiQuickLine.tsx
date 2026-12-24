@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TouchableOpacity } from './Touchable';
 import { useAppTheme } from '../theme/appTheme';
+import { AppIcon } from './AppIcon';
 
 /**
  * "Add with AI" on the Udhar, Loans, Investments and Salary pages: one typed line becomes a record,
@@ -39,8 +40,16 @@ export function AiQuickLine({
 
   return (
     <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.borderSoft || theme.border }]}>
-      <Text style={[styles.title, { color: theme.primary }]}>✨ Add with AI</Text>
-      <Text style={[styles.sub, { color: theme.subtle }]}>Type it in one line, in English, Hindi or Bengali</Text>
+      {/* Same header as the quick-entry cards on Home and Hisab: icon tile, title, one-line hint */}
+      <View style={styles.header}>
+        <View style={[styles.iconTile, { backgroundColor: theme.primarySoft }]}>
+          <AppIcon name="spark" size={16} color={theme.primary} />
+        </View>
+        <View style={styles.headerText}>
+          <Text style={[styles.title, { color: theme.primary }]}>Add with AI</Text>
+          <Text style={[styles.sub, { color: theme.subtle }]}>Type it in one line, in English, Hindi or Bengali</Text>
+        </View>
+      </View>
       <View style={[styles.inputRow, { backgroundColor: theme.surfaceAlt, borderColor: error ? theme.danger : theme.border }]}>
         <TextInput
           value={text}
@@ -91,16 +100,33 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 18,
     borderWidth: 1,
-    padding: 14,
-    gap: 8,
+    padding: 16,
+    gap: 12,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  iconTile: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerText: {
+    flex: 1,
+    gap: 2,
   },
   title: {
-    fontSize: 15,
+    fontSize: 15.5,
     fontWeight: '800',
+    letterSpacing: -0.2,
   },
   sub: {
     fontSize: 12,
-    marginTop: -4,
+    fontWeight: '500',
   },
   inputRow: {
     flexDirection: 'row',

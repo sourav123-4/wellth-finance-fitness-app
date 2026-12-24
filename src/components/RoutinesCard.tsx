@@ -7,6 +7,7 @@ import { useFitnessApp } from '../navigation/FitnessAppContext';
 import { useTodayISO } from '../hooks/useTodayISO';
 import type { Routine } from '../types/fitness';
 import { daysLabel, estimateMinutes, prescriptionOf, ROUTINE_TEMPLATES, routineForDay } from '../utils/routines';
+import { plural } from '../utils/fastFormat';
 
 /**
  * "My routines" on Today: today's routine as a checklist (tick exercises as you go, then mark the
@@ -56,7 +57,7 @@ export function RoutinesCard({ onOpenWorkout }: { onOpenWorkout: () => void }) {
   const markDone = async (r: Routine) => {
     const session = await markRoutineDone(r.id);
     if (session) {
-      Alert.alert('Done for today 💪', `${r.name}: ${session.exercises.length} exercises saved. Your week and streak are updated.`);
+      Alert.alert('Done for today 💪', `${r.name}: ${plural(session.exercises.length, 'exercise')} saved. Your week and streak are updated.`);
     }
   };
 
@@ -81,7 +82,7 @@ export function RoutinesCard({ onOpenWorkout }: { onOpenWorkout: () => void }) {
           </Text>
           <Text style={[styles.meta, { color: theme.muted }]}>
             {current === todays ? 'Today · ' : ''}
-            {current.exerciseIds.length} exercises · ~{estimateMinutes(current.exerciseIds, current.targets, exercises)} min · {daysLabel(current.days)}
+            {plural(current.exerciseIds.length, 'exercise')} · ~{estimateMinutes(current.exerciseIds, current.targets, exercises)} min · {daysLabel(current.days)}
           </Text>
 
           {current.exerciseIds.map(id => {
@@ -146,7 +147,7 @@ export function RoutinesCard({ onOpenWorkout }: { onOpenWorkout: () => void }) {
               <TouchableOpacity style={{ flex: 1, minWidth: 0 }} onPress={() => setPickedId(r.id)} accessibilityLabel={`Show ${r.name}`}>
                 <Text style={[styles.otherName, { color: theme.text }]} numberOfLines={1}>{r.name}</Text>
                 <Text style={[styles.otherMeta, { color: theme.muted }]} numberOfLines={1}>
-                  {r.exerciseIds.length} exercises · {daysLabel(r.days)}
+                  {plural(r.exerciseIds.length, 'exercise')} · {daysLabel(r.days)}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => start(r)} style={[styles.smallBtn, { backgroundColor: theme.primarySoft }]} accessibilityLabel={`Start ${r.name}`}>
@@ -165,7 +166,7 @@ export function RoutinesCard({ onOpenWorkout }: { onOpenWorkout: () => void }) {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.otherName, { color: theme.text }]}>{t.name}</Text>
             <Text style={[styles.otherMeta, { color: theme.muted }]} numberOfLines={2}>
-              {t.exerciseIds.length} exercises · ~{estimateMinutes(t.exerciseIds, t.targets, exercises)} min · {daysLabel(t.days)} · balanced push, pull, shoulders, arms
+              {plural(t.exerciseIds.length, 'exercise')} · ~{estimateMinutes(t.exerciseIds, t.targets, exercises)} min · {daysLabel(t.days)} · balanced push, pull, shoulders, arms
             </Text>
           </View>
           <TouchableOpacity onPress={() => addTemplate(t)} style={[styles.smallBtn, { backgroundColor: theme.primary }]} accessibilityLabel={`Add ${t.name}`}>

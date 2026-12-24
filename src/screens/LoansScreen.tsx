@@ -15,12 +15,15 @@ import { CreditCard, HisabPatch, HisabState, Loan } from '../types';
 import { minimumDue } from '../utils/cardDues';
 import { useAppTheme } from '../theme/appTheme';
 import { AiQuickLine } from '../components/AiQuickLine';
+import { HeroGlow } from '../components/HeroGlow';
+import { StatStrip } from '../components/StatStrip';
 import { AppIcon } from '../components/AppIcon';
 import { useHisabAction } from '../navigation/HisabAppContext';
 import { isLoanActive } from '../utils/loans';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 import { styles } from './LoansScreen.styles';
 import { LoanFormModal } from './loans/LoanFormModal';
+import { plural } from '../utils/fastFormat';
 
 const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
@@ -287,10 +290,10 @@ export const LoansScreen = React.memo(function LoansScreen({
 
       {/* 1. TOTAL DEBT & EMI HERO CARD */}
       <View style={[styles.heroCard, { backgroundColor: theme.hero, borderColor: theme.heroBorder, shadowColor: theme.hero }]}>
+        <HeroGlow radius={21} />
         {/* Top Label & Eye Toggle */}
         <View style={styles.heroTopRow}>
           <View style={styles.heroBadge}>
-            <Text style={styles.heroBadgeIcon}>💳</Text>
             <Text style={styles.heroBadgeText}>TOTAL LOANS & EMIs</Text>
           </View>
           <TouchableOpacity
@@ -309,7 +312,7 @@ export const LoansScreen = React.memo(function LoansScreen({
 
         {/* Subtext info */}
         <Text style={styles.heroSubText}>
-          {loanStats.activeLoanCount} active accounts • {money(loanStats.totalMonthlyEmi, state.currency)}/mo EMI
+          {plural(loanStats.activeLoanCount, 'active account')} • {money(loanStats.totalMonthlyEmi, state.currency)}/mo EMI
           {cardDuesTotal > 0 ? ` • card dues ${hideRemaining ? '••••' : money(cardDuesTotal, state.currency)}` : ''}
         </Text>
 
@@ -318,7 +321,8 @@ export const LoansScreen = React.memo(function LoansScreen({
           <View
             style={[
               styles.heroProgressFill,
-              { width: `${Math.min(100, Math.max(5, loanStats.paidPercent))}%` },
+              // Nothing paid shows an empty bar; a small payment still shows a visible sliver.
+              { width: `${loanStats.paidPercent > 0 ? Math.min(100, Math.max(3, loanStats.paidPercent)) : 0}%` },
             ]}
           />
         </View>
@@ -328,108 +332,18 @@ export const LoansScreen = React.memo(function LoansScreen({
           <Text style={styles.heroFootText}>
             Paid {money(loanStats.totalPaid, state.currency)} of {money(loanStats.totalPrincipal, state.currency)}
           </Text>
-          <Text style={styles.heroFootPercent}>{loanStats.paidPercent}% Cleared</Text>
+          <Text style={styles.heroFootPercent}>{loanStats.paidPercent}% cleared</Text>
         </View>
       </View>
 
-      {/* 2. TOP 3 KPI SUMMARY CARDS */}
-      <View style={styles.kpiCardsRow}>
-        {/* Active Loans */}
-        <View
-          style={[
-            styles.kpiCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.borderSoft || theme.border,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.kpiIconBox,
-              {
-                backgroundColor: theme.primarySoft,
-                borderColor: theme.primarySoft,
-              },
-            ]}
-          >
-            <Text style={styles.kpiIconEmoji}>💳</Text>
-          </View>
-          <Text style={[styles.kpiTitle, { color: theme.subtle }]} numberOfLines={1}>
-            Accounts
-          </Text>
-          <Text style={[styles.kpiAmountPurple, { color: theme.primary }]} numberOfLines={1}>
-            {loanStats.activeLoanCount} Loans
-          </Text>
-          <Text style={[styles.kpiSubText, { color: theme.subtle }]} numberOfLines={1}>
-            {lenders.length - 1 || 2} Lenders
-          </Text>
-        </View>
-
-        {/* Monthly EMI */}
-        <View
-          style={[
-            styles.kpiCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.borderSoft || theme.border,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.kpiIconBox,
-              {
-                backgroundColor: theme.dangerSoft,
-                borderColor: theme.dangerSoft,
-              },
-            ]}
-          >
-            <Text style={styles.kpiIconEmoji}>📅</Text>
-          </View>
-          <Text style={[styles.kpiTitle, { color: theme.subtle }]} numberOfLines={1}>
-            Monthly EMI
-          </Text>
-          <Text style={[styles.kpiAmountRed, { color: theme.danger }]} numberOfLines={1}>
-            {money(loanStats.totalMonthlyEmi, state.currency)}
-          </Text>
-          <Text style={[styles.kpiSubText, { color: theme.subtle }]} numberOfLines={1}>
-            Due this month
-          </Text>
-        </View>
-
-        {/* Cleared Percentage */}
-        <View
-          style={[
-            styles.kpiCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.borderSoft || theme.border,
-            },
-          ]}
-        >
-          <View
-            style={[
-              styles.kpiIconBox,
-              {
-                backgroundColor: theme.successSoft,
-                borderColor: theme.successSoft,
-              },
-            ]}
-          >
-            <Text style={styles.kpiIconEmoji}>🏁</Text>
-          </View>
-          <Text style={[styles.kpiTitle, { color: theme.subtle }]} numberOfLines={1}>
-            Repaid
-          </Text>
-          <Text style={[styles.kpiAmountGreen, { color: theme.success }]} numberOfLines={1}>
-            {loanStats.paidPercent}%
-          </Text>
-          <Text style={[styles.kpiSubText, { color: theme.subtle }]} numberOfLines={1}>
-            {money(loanStats.totalPaid, state.currency)} paid
-          </Text>
-        </View>
-      </View>
+      {/* 2. KEY NUMBERS */}
+      <StatStrip
+        items={[
+          { label: 'Accounts', value: plural(loanStats.activeLoanCount, 'loan'), sub: plural(lenders.length - 1, 'lender'), icon: 'loans' },
+          { label: 'Monthly EMI', value: money(loanStats.totalMonthlyEmi, state.currency), sub: 'Due this month', icon: 'calendar', tint: theme.danger },
+          { label: 'Repaid', value: `${loanStats.paidPercent}%`, sub: `${money(loanStats.totalPaid, state.currency)} paid`, icon: 'check', tint: theme.success },
+        ]}
+      />
 
       {/* CREDIT CARD DUES: owed, cut from the balance only when the bill is paid */}
       {cardsWithDues.length > 0 ? (
@@ -476,9 +390,9 @@ export const LoansScreen = React.memo(function LoansScreen({
       >
         <View style={styles.sectionHeaderRow}>
           <View>
-            <Text style={[styles.sectionHeading, { color: theme.text }]}>Active Loan Accounts</Text>
+            <Text style={[styles.sectionHeading, { color: theme.text }]}>Your loans</Text>
             <Text style={[styles.sectionSubHeading, { color: theme.subtle }]}>
-              {loanStats.activeLoanCount} loans • {money(loanStats.totalMonthlyEmi, state.currency)}/mo EMI
+              Search, filter and pay each EMI
             </Text>
           </View>
           <TouchableOpacity
@@ -499,9 +413,9 @@ export const LoansScreen = React.memo(function LoansScreen({
           keyboardShouldPersistTaps="always"
         >
           {[
-            { key: 'loans', label: `Loans (${loanStats.activeLoanCount})`, icon: '💳' },
-            { key: 'calendar', label: 'EMI Schedule', icon: '📅' },
-            { key: 'strategy', label: 'Debt Snowball', icon: '⚡' },
+            { key: 'loans', label: `Loans (${loanStats.activeLoanCount})` },
+            { key: 'calendar', label: 'EMI schedule' },
+            { key: 'strategy', label: 'Debt snowball' },
           ].map(tab => {
             const active = activeSubTab === tab.key;
             return (
@@ -516,7 +430,6 @@ export const LoansScreen = React.memo(function LoansScreen({
                 ]}
                 activeOpacity={0.75}
               >
-                <Text style={styles.subTabPillIcon}>{tab.icon}</Text>
                 <Text
                   style={[
                     styles.subTabPillText,
@@ -584,7 +497,7 @@ export const LoansScreen = React.memo(function LoansScreen({
                         { color: isSelected ? '#ffffff' : theme.subtle, fontWeight: isSelected ? '800' : '600' },
                       ]}
                     >
-                      {lender === 'all' ? 'All Lenders' : lender}
+                      {lender === 'all' ? 'All lenders' : lender}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -610,12 +523,12 @@ export const LoansScreen = React.memo(function LoansScreen({
               ]}
             >
               <Text style={{ fontSize: 32 }}>💳</Text>
-              <Text style={[styles.emptyTitle, { color: theme.text }]}>No Loan Accounts Found</Text>
+              <Text style={[styles.emptyTitle, { color: theme.text }]}>{searchQuery ? 'No matches' : 'No loans yet'}</Text>
               <Text style={[styles.emptySub, { color: theme.subtle }]}>
-                {searchQuery ? 'Try adjusting your search query' : 'Tap "Add Loan" to track your first EMI.'}
+                {searchQuery ? 'Try a different name or bank.' : 'Tap "Add Loan" to track your first EMI.'}
               </Text>
               <TouchableOpacity onPress={openAddModal} style={[styles.addNewLoanBtn, { backgroundColor: theme.primary }]}>
-                <Text style={styles.addNewLoanBtnText}>Add First Loan</Text>
+                <Text style={styles.addNewLoanBtnText}>Add Loan</Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -712,7 +625,7 @@ export const LoansScreen = React.memo(function LoansScreen({
                         style={[
                           styles.repaymentProgressBar,
                           {
-                            width: `${Math.min(100, Math.max(5, pct))}%`,
+                            width: `${pct > 0 ? Math.min(100, Math.max(3, pct)) : 0}%`,
                             backgroundColor: pct >= 80 ? theme.success : theme.primary,
                           },
                         ]}

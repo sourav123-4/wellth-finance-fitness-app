@@ -1,4 +1,4 @@
-import { formatRecordDate, localDateISO, nextStreakDays } from '../date';
+import { currentStreak, formatRecordDate, localDateISO, nextStreakDays } from '../date';
 import { ALL_GEAR, buildWeeklyPlan, canDoExercise, estimateWorkoutMinutes, planToSplit } from '../workoutPlanner';
 
 describe('dates', () => {
@@ -10,6 +10,13 @@ describe('dates', () => {
     expect(nextStreakDays('2026-11-28', 4, '2026-11-28')).toBe(4);
     expect(nextStreakDays('2026-11-25', 4, '2026-11-28')).toBe(1);
     expect(nextStreakDays('2026-02-28', 2, '2026-03-01')).toBe(3);
+  });
+  it('shows a streak only while it is still alive', () => {
+    expect(currentStreak('2026-11-28', 4, '2026-11-28')).toBe(4);
+    expect(currentStreak('2026-11-27', 4, '2026-11-28')).toBe(4);
+    expect(currentStreak('2026-11-26', 4, '2026-11-28')).toBe(0);
+    expect(currentStreak('2026-02-28', 2, '2026-03-01')).toBe(2);
+    expect(currentStreak(undefined, 3, '2026-11-28')).toBe(0);
   });
   it('labels record dates', () => {
     const now = new Date(2026, 10, 28);

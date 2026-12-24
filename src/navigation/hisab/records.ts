@@ -5,6 +5,7 @@ import { emiSplit } from '../../utils/loanMath';
 import { debtPayments, debtTxTitle, entriesOfRecord, findLegacyDebtTx, withDebtTotals, type RecordKind } from '../../utils/links';
 import { netOf, summariseLedger } from '../../utils/ledger';
 import { uid, today, numeric, DebtEdit, clampDay, money } from './helpers';
+import { formatMonthLabel } from '../../utils/date';
 import type { Stage4 } from './hisab';
 
 export function useHisabRecords(h: Stage4) {
@@ -58,7 +59,7 @@ export function useHisabRecords(h: Stage4) {
         ],
       }));
     }, {
-      title: 'Udhar Recorded',
+      title: 'Udhar recorded',
       message: `${debt.type === 'lent' ? 'Lent' : 'Borrowed'} ${money(amount, state.currency)} with ${debt.personName}`,
       type: 'success',
     });
@@ -256,7 +257,7 @@ export function useHisabRecords(h: Stage4) {
     }));
     setForm(current => ({ ...current, invName: '', invCurrent: '', invInvested: '', invSip: '', invType: '', invCategory: '', invPlatform: '' }));
     showToast({
-      title: 'Investment Added',
+      title: 'Investment added',
       message: entry ? `${inv.name} added · ${money(totalInvested, state.currency)} taken from your balance` : `${inv.name} added to portfolio`,
       type: 'success',
     });
@@ -319,17 +320,25 @@ export function useHisabRecords(h: Stage4) {
     return rest;
   }
 
-  function paySip(inv: Investment) {
+  function paySip(inv: Investment, payAgain = false) {
     const amount = inv.monthlySip || 0;
     if (!amount) return Alert.alert('SIP amount missing', 'Add a monthly SIP amount first.');
     const thisMonth = currentMonth || today().slice(0, 7);
+    const kind = inv.category === RD_CATEGORY ? 'RD' : 'SIP';
+    // Paid already: a second tap would record the money twice, so ask first.
+    if (inv.lastPaidMonth === thisMonth && !payAgain) {
+      return Alert.alert(`${kind} already paid`, `${inv.name} is already marked paid for ${formatMonthLabel(thisMonth)}. Record another payment?`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Record again', onPress: () => paySip(inv, true) },
+      ]);
+    }
     patch(current => ({
       investments: current.investments.map(item => item.id === inv.id ? { ...item, totalInvested: (item.totalInvested || 0) + amount, currentValue: (item.currentValue || 0) + amount, lastPaidMonth: thisMonth } : item),
       transactions: [{ id: uid(), date: today(), title: `${inv.category === RD_CATEGORY ? 'RD' : 'SIP'} - ${inv.name}`, amount, category: 'Investment', type: 'investment', paymentMethod: 'Auto-Debit', link: { kind: 'investment', id: inv.id } }, ...current.transactions],
     }));
     showToast({
-      title: inv.category === RD_CATEGORY ? 'RD deposit recorded' : 'SIP Recorded',
-      message: `${inv.category === RD_CATEGORY ? 'RD deposit' : 'SIP installment'} of ${money(amount, state.currency)} logged for ${thisMonth}`,
+      title: kind === 'RD' ? 'RD deposit recorded' : 'SIP recorded',
+      message: `${kind === 'RD' ? 'RD deposit' : 'SIP payment'} of ${money(amount, state.currency)} recorded for ${formatMonthLabel(thisMonth)}`,
       type: 'success',
     });
   }
@@ -375,7 +384,7 @@ export function useHisabRecords(h: Stage4) {
     }));
     setForm(current => ({ ...current, loanName: '', loanLender: '', loanRemaining: '', loanPrincipal: '', loanEmi: '', loanRate: '', loanDay: '' }));
     showToast({
-      title: 'Loan Added',
+      title: 'Loan added',
       message: `${name} saved with ${money(newLoan.monthlyEmi, state.currency)} EMI`,
       type: 'success',
     });
