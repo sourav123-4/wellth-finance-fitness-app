@@ -20,11 +20,14 @@ export const MonthSwitcher = React.memo(function MonthSwitcher({
   onShift,
   onSelect,
   style,
+  compact = false,
 }: {
   month: string;
   onShift: (delta: number) => void;
   onSelect: (monthYear: string) => void;
   style?: object;
+  /** One slim line: the month with a small down arrow instead of the "tap to change" line. */
+  compact?: boolean;
 }) {
   const theme = useAppTheme();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -49,11 +52,15 @@ export const MonthSwitcher = React.memo(function MonthSwitcher({
         <AppIcon name="chevron-left" size={14} color={theme.text} />
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={open} style={styles.center} activeOpacity={0.7} accessibilityLabel="Choose month">
-        <Text style={[styles.label, { color: theme.text }]}>{monthLabel(month)}</Text>
-        <Text style={[styles.hint, { color: isCurrent ? theme.subtle : theme.primary }]}>
-          {isCurrent ? 'This month · tap to change' : 'Tap to change month'}
-        </Text>
+      <TouchableOpacity onPress={open} style={[styles.center, compact && styles.centerRow]} activeOpacity={0.7} accessibilityLabel={`${monthLabel(month)}. Choose month`}>
+        <Text style={[styles.label, compact && styles.labelCompact, { color: theme.text }]}>{monthLabel(month)}</Text>
+        {compact ? (
+          <AppIcon name="chevron-down" size={14} color={theme.muted} />
+        ) : (
+          <Text style={[styles.hint, { color: isCurrent ? theme.subtle : theme.primary }]}>
+            {isCurrent ? 'This month · tap to change' : 'Tap to change month'}
+          </Text>
+        )}
       </TouchableOpacity>
 
       {!isCurrent ? (
@@ -143,6 +150,8 @@ const styles = StyleSheet.create({
   },
   arrow: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center' },
+  centerRow: { flexDirection: 'row', justifyContent: 'center', gap: 4 },
+  labelCompact: { fontSize: 15, fontWeight: '800' },
   label: { fontSize: 15.5, fontWeight: '900' },
   hint: { fontSize: 11, fontWeight: '600', marginTop: 1 },
   todayBtn: { borderWidth: 1, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 5 },

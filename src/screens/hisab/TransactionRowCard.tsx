@@ -252,9 +252,18 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
   const visual = getCategoryVisual(tx.category, tx.type, !!theme.dark);
   const isIncome = visual.icon === 'income';
   const isTransfer = tx.type === 'transfer';
-  // Spends read in the normal text colour; only money coming in is green, a transfer is grey.
+  // Each kind of money has its own colour: spends red, EMIs amber, investments indigo,
+  // money coming in green and a transfer (card bill paid from the bank) grey.
   const sign = isIncome ? '+' : isTransfer ? '' : '−';
-  const amountColor = isIncome ? theme.success : isTransfer ? theme.muted : theme.text;
+  const amountColor = isIncome
+    ? theme.success
+    : isTransfer
+    ? theme.muted
+    : tx.type === 'investment'
+    ? (theme.dark ? '#a5b4fc' : '#4f46e5')
+    : isEmiTx(tx)
+    ? theme.warning
+    : theme.danger;
   const amount = money(tx.amount, currency);
   const title = displayTitle(tx.title);
   const note = rowNote(tx);

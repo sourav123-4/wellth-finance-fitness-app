@@ -1,5 +1,5 @@
 import { formatDayHeading } from '../date';
-import { groupByDay, spentByDay } from '../dayGroups';
+import { flowsByDay, groupByDay, spentByDay } from '../dayGroups';
 
 const tx = (id: string, date: string, type: string, amount: number) => ({ id, date, type, amount, title: id, category: 'Food', paymentMethod: 'UPI' }) as any;
 
@@ -22,5 +22,21 @@ describe('day groups', () => {
     expect(formatDayHeading('2026-12-23', now)).toBe('Yesterday');
     expect(formatDayHeading('2026-12-06', now)).toBe('Sun, 6 Dec');
     expect(formatDayHeading('2025-10-31', now)).toBe('Fri, 31 Oct 2025');
+  });
+});
+
+describe('flowsByDay', () => {
+  it('adds up what was spent, received and invested on each day, leaving transfers out', () => {
+    const t = (id: string, date: string, type: string, amount: number) => ({ id, date, title: id, amount, category: 'Others', type, paymentMethod: 'UPI' }) as any;
+    const flows = flowsByDay([
+      t('a', '2026-12-06', 'expense', 0.1),
+      t('b', '2026-12-06', 'emi', 0.2),
+      t('c', '2026-12-06', 'income', 50),
+      t('d', '2026-12-06', 'investment', 70),
+      t('e', '2026-12-06', 'transfer', 500),
+      t('f', '2026-12-05', 'investment', 1000),
+    ]);
+    expect(flows.get('2026-12-06')).toEqual({ spent: 0.3, received: 50, invested: 70 });
+    expect(flows.get('2026-12-05')).toEqual({ spent: 0, received: 0, invested: 1000 });
   });
 });

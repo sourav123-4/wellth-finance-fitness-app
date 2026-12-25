@@ -8,8 +8,8 @@ import { useAppTheme } from '../theme/appTheme';
 import { HisabState, Transaction } from '../types';
 import { useHisabAction } from '../navigation/HisabAppContext';
 import { MonthSwitcher } from '../components/MonthSwitcher';
-import { formatDayHeading, formatRecordDate, localDateISO, localMonthISO } from '../utils/date';
-import { groupByDay, spentByDay } from '../utils/dayGroups';
+import { formatDayHeading, formatWeekdayDate, localDateISO, localMonthISO } from '../utils/date';
+import { flowsByDay, flowsSummary, groupByDay, totalFlows } from '../utils/dayGroups';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 import { cmpStr, plural } from '../utils/fastFormat';
 import { StatStrip } from '../components/StatStrip';
@@ -294,7 +294,7 @@ export const HisabScreen = React.memo(function HisabScreen({
   }, [filteredTxs, displayLimit]);
   // One card per day; the heading's total counts the whole day, not just the rows drawn so far.
   const dayGroups = useMemo(() => groupByDay(displayedTxs), [displayedTxs]);
-  const daySpent = useMemo(() => spentByDay(filteredTxs), [filteredTxs]);
+  const dayFlows = useMemo(() => flowsByDay(filteredTxs), [filteredTxs]);
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
@@ -309,6 +309,12 @@ export const HisabScreen = React.memo(function HisabScreen({
   }, [selectedCategory, selectedType, selectedPayment, startDate, endDate, minAmount, maxAmount]);
 
   const hasActiveFilters = activeFiltersCount > 0 || searchQuery.trim() !== '';
+  // With a search or filter on: how many entries it found and what they add up to.
+  const resultsLine = useMemo(() => {
+    if (!hasActiveFilters || !filteredTxs.length) return '';
+    const totals = flowsSummary(totalFlows(filteredTxs), n => money(n, state.currency), 3);
+    return `${plural(filteredTxs.length, 'match', 'matches')}${totals ? ` · ${totals}` : ''}`;
+  }, [hasActiveFilters, filteredTxs, state.currency]);
 
   const clearAllFilters = () => {
     setSearchQuery('');
@@ -403,7 +409,7 @@ export const HisabScreen = React.memo(function HisabScreen({
       <View style={[styles.monthCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft || theme.border }]}>
         {shiftMonth && setMonth ? (
           <>
-            <MonthSwitcher month={currentMonthYear} onShift={shiftMonth} onSelect={setMonth} style={styles.monthCardSwitcher} />
+            <MonthSwitcher compact month={currentMonthYear} onShift={shiftMonth} onSelect={setMonth} style={styles.monthCardSwitcher} />
             <View style={[styles.monthCardDivider, { backgroundColor: theme.borderSoft || theme.border }]} />
           </>
         ) : null}
@@ -413,7 +419,6 @@ export const HisabScreen = React.memo(function HisabScreen({
             {
               label: 'Expenses',
               value: money(stats.monthlyExpenses, state.currency),
-              sub: plural(stats.expenseCount, 'entry', 'entries'),
               tint: theme.danger,
               valueColor: theme.danger,
               selected: selectedType === 'expense',
@@ -422,7 +427,6 @@ export const HisabScreen = React.memo(function HisabScreen({
             {
               label: 'Extra income',
               value: money(stats.extraIncome, state.currency),
-              sub: plural(stats.incomeCount, 'entry', 'entries'),
               tint: theme.success,
               valueColor: theme.success,
               selected: selectedType === 'income',
@@ -431,7 +435,6 @@ export const HisabScreen = React.memo(function HisabScreen({
             {
               label: 'EMI & loans',
               value: money(stats.emiLoanOutflows, state.currency),
-              sub: plural(stats.emiCount, 'entry', 'entries'),
               tint: theme.warning,
               valueColor: theme.warning,
               selected: selectedType === 'emi',
@@ -440,48 +443,8 @@ export const HisabScreen = React.memo(function HisabScreen({
           ]}
         />
       </View>
-      {/* 3. SECTION HEADER & SEARCH + MODAL FILTER TRIGGER (CLEAN & CONCISE) */}
-      <View
-        style={[
-          styles.ledgerControlCard,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.borderSoft || theme.border,
-          },
-        ]}
-      >
-        {/* Concise Header Row */}
-        <View style={styles.sectionHeaderRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.sectionHeading, { color: theme.text }]}>
-              All entries
-            </Text>
-            <Text style={[styles.sectionSubHeading, { color: theme.subtle }]}>
-              {/* The month is in the card above; only a picked date range needs saying here. */}
-              {displayedTxs.length < filteredTxs.length
-                ? `Showing ${displayedTxs.length} of ${filteredTxs.length}`
-                : plural(filteredTxs.length, 'entry', 'entries')}
-              {startDate || endDate
-                ? ` · ${
-                    startDate && endDate && startDate !== endDate
-                      ? `${formatRecordDate(startDate).label} – ${formatRecordDate(endDate).label}`
-                      : formatRecordDate(startDate || endDate).label
-                  }`
-                : ''}
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            onPress={handleOpenNewEntry}
-            style={[styles.addNewEntryBtn, { backgroundColor: theme.primary }]}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-          >
-            <AppIcon name="plus" size={14} color="#ffffff" />
-            <Text style={styles.addNewEntryBtnText}>Add Entry</Text>
-          </TouchableOpacity>
-        </View>
-
+      {/* 3. SEARCH, FILTER AND ADD in one slim row, so the newest entries show without scrolling */}
+      <View style={styles.ledgerControlCard}>
         {/* SEARCH BAR ROW + FILTER MODAL TRIGGER BUTTON */}
         <View style={styles.searchAndFilterRow}>
           {/* Search Input Box */}
@@ -497,7 +460,8 @@ export const HisabScreen = React.memo(function HisabScreen({
             <AppIcon name="search" size={14} color={theme.subtle} />
             <TextInput
               style={[styles.searchInputText, { color: theme.text }]}
-              placeholder="Search by title, notes, amount..."
+              placeholder={filteredTxs.length > 0 && !hasActiveFilters ? `Search ${plural(filteredTxs.length, 'entry', 'entries')}` : 'Search by title, notes, amount'}
+              accessibilityLabel="Search entries"
               placeholderTextColor={theme.subtle}
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -541,10 +505,20 @@ export const HisabScreen = React.memo(function HisabScreen({
               </View>
             )}
           </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={handleOpenNewEntry}
+            style={[styles.addIconBtn, { backgroundColor: theme.primary }]}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Add entry"
+          >
+            <AppIcon name="plus" size={18} color="#ffffff" />
+          </TouchableOpacity>
         </View>
 
-        {/* Active Filter Chips / Pills (Dismissible) */}
-        {hasActiveFilters && (
+        {/* Active Filter Chips / Pills (Dismissible); a search alone is cleared with the × in the box */}
+        {activeFiltersCount > 0 && (
           <View style={styles.activeFiltersPillsContainer}>
             <ScrollView
               horizontal
@@ -625,13 +599,21 @@ export const HisabScreen = React.memo(function HisabScreen({
             </ScrollView>
           </View>
         )}
+        {resultsLine ? (
+          <Text style={[styles.resultsLine, { color: theme.muted }]} numberOfLines={2}>
+            {resultsLine}
+          </Text>
+        ) : null}
       </View>
       {/* 4. ENTRIES, one card per day. The day heading stays pinned while its day scrolls by. */}
       <View ref={sticky.listRef} onLayout={sticky.onListLayout} style={styles.transactionsListContainer}>
         {displayedTxs.length > 0 ? (
           <>
             {dayGroups.map(group => {
-              const spent = daySpent.get(group.date) || 0;
+              // What moved that day: spends first, then money in, then investments (two at most).
+              const summary = flowsSummary(dayFlows.get(group.date), n => money(n, state.currency));
+              const heading = formatDayHeading(group.date);
+              const recent = heading === 'Today' || heading === 'Yesterday';
               const groupKey = `${group.date}|${group.txs[0].id}`;
               return (
                 <View key={groupKey} style={styles.dayGroup} onLayout={e => sticky.onGroupLayout(groupKey, e)}>
@@ -641,9 +623,12 @@ export const HisabScreen = React.memo(function HisabScreen({
                     onLayout={sticky.onHeaderLayout}
                     style={[styles.dayHeaderRow, styles.dayHeaderSticky, { backgroundColor: theme.bg }]}
                   >
-                    <Text style={[styles.dayHeaderText, { color: theme.text }]}>{formatDayHeading(group.date)}</Text>
-                    {spent > 0 ? (
-                      <Text style={[styles.dayHeaderTotal, { color: theme.subtle }]}>{money(spent, state.currency)} spent</Text>
+                    <Text style={[styles.dayHeaderText, { color: theme.text }]} numberOfLines={1}>
+                      {heading}
+                      {recent ? <Text style={[styles.dayHeaderDate, { color: theme.subtle }]}>{`  ${formatWeekdayDate(group.date)}`}</Text> : null}
+                    </Text>
+                    {summary ? (
+                      <Text style={[styles.dayHeaderTotal, { color: theme.subtle }]} numberOfLines={1}>{summary}</Text>
                     ) : null}
                   </StickyDayHeader>
                   <View style={[styles.dayCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft || theme.border }]}>
