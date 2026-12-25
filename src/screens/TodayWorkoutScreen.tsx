@@ -249,7 +249,7 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
             accessibilityRole="button"
             accessibilityLabel="Build a full weekly workout plan"
           >
-            <Text style={styles.setupRowEmoji}>🗓️</Text>
+            <AppIcon name="calendar" size={19} color={theme.primary} />
             <Text style={[styles.setupRowText, { color: theme.text }]} numberOfLines={1}>Want a full weekly plan?</Text>
             <Text style={[styles.cardLink, { color: theme.primary }]}>Build one ›</Text>
           </TouchableOpacity>
@@ -302,7 +302,7 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
 
         {profile.trainingLocation ? (
           <TouchableOpacity activeOpacity={0.8} onPress={() => setSetupVisible(true)} style={[styles.setupRow, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
-            <Text style={styles.setupRowEmoji}>{profile.trainingLocation === 'gym' ? '🏋️' : profile.trainingLocation === 'home' ? '🏠' : '🧰'}</Text>
+            <AppIcon name={profile.trainingLocation === 'gym' ? 'dumbbell' : profile.trainingLocation === 'home' ? 'home' : 'sliders'} size={19} color={theme.primary} />
             <Text style={[styles.setupRowText, { color: theme.text }]} numberOfLines={1}>{describeSetup(profile)}</Text>
             <Text style={[styles.cardLink, { color: theme.primary }]}>Change plan ›</Text>
           </TouchableOpacity>
@@ -548,7 +548,6 @@ const styles = StyleSheet.create({
   planPromo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   setupPrompt: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, marginBottom: 12 },
   setupRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11, marginTop: 12, marginBottom: 14 },
-  setupRowEmoji: { fontSize: 18 },
   setupRowText: { flex: 1, fontSize: 13.5, fontWeight: '700' },
   planPromoEmoji: { fontSize: 28 },
   waterHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },

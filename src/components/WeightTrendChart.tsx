@@ -119,11 +119,17 @@ export const WeightTrendChart: React.FC<WeightTrendChartProps> = ({
 
       {/* Chart Bars Visualizer */}
       <View style={[styles.chartBox, { backgroundColor: theme.bg }]}>
-        {displayEntries.length === 0 ? (
+        {/* One reading is a single lonely bar, not a trend: explain instead until there are two. */}
+        {displayEntries.length < 2 ? (
           <View style={styles.emptyBox}>
-            <Text style={[styles.emptyTitle, { color: theme.text }]}>No weigh-ins yet</Text>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>
+              {displayEntries.length === 0 ? 'No weigh-ins yet' : `First weigh-in: ${displayEntries[0].weightKg} ${unit} on ${monthDay(displayEntries[0].date)}`}
+            </Text>
             <Text style={[styles.emptyText, { color: theme.muted }]}>
-              Tap "+ Log weight" to start your trend. Weigh in at the same time each morning for the most accurate line.
+              {displayEntries.length === 0
+                ? 'Tap "Log Weight" to start your trend.'
+                : 'Log your weight again on another day and your trend shows here.'}{' '}
+              Weigh in at the same time each morning for the most accurate line.
             </Text>
           </View>
         ) : (
@@ -133,7 +139,7 @@ export const WeightTrendChart: React.FC<WeightTrendChartProps> = ({
         )}
 
         <View style={styles.barsRow}>
-          {displayEntries.map((entry, idx) => {
+          {displayEntries.length < 2 ? null : displayEntries.map((entry, idx) => {
             const hPercent = ((entry.weightKg - minW) / range) * 100;
             const isLatest = idx === displayEntries.length - 1;
             const dateStr = monthDay(entry.date);
@@ -239,6 +245,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   emptyTitle: {
+    textAlign: 'center',
     fontSize: 14,
     fontWeight: '800',
     marginBottom: 4,

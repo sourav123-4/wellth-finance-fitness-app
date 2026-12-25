@@ -9,6 +9,27 @@ export const styles = StyleSheet.create({
   /* 1. AI SMART QUICK ENTRY CARD */
 
   /* 3. SECTION HEADER & SEARCH + FILTER TRIGGER */
+  monthCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  monthCardSwitcher: {
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
+    paddingVertical: 10,
+  },
+  monthCardDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginHorizontal: 14,
+  },
+  monthCardStats: {
+    borderWidth: 0,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
+    paddingVertical: 12,
+  },
   ledgerControlCard: {
     borderRadius: 18,
     borderWidth: 1,

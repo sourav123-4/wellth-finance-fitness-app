@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
 import { TouchableOpacity } from './Touchable';
+import { AppIcon } from './AppIcon';
 import { RoutineBuilderModal } from './RoutineBuilderModal';
 import { useAppTheme } from '../theme/appTheme';
 import { useFitnessApp } from '../navigation/FitnessAppContext';
@@ -72,7 +73,8 @@ export function RoutinesCard({ onOpenWorkout }: { onOpenWorkout: () => void }) {
       <View style={styles.headRow}>
         <Text style={[styles.eyebrow, { color: theme.primary }]}>MY ROUTINES</Text>
         <TouchableOpacity onPress={() => openBuilder(null)} style={[styles.newBtn, { backgroundColor: theme.primarySoft }]} accessibilityLabel="New routine">
-          <Text style={[styles.newText, { color: theme.primary }]}>+ New</Text>
+          <AppIcon name="plus" size={14} color={theme.primary} />
+          <Text style={[styles.newText, { color: theme.primary }]}>New</Text>
         </TouchableOpacity>
       </View>
 
@@ -100,7 +102,7 @@ export function RoutinesCard({ onOpenWorkout }: { onOpenWorkout: () => void }) {
                 accessibilityLabel={`${nameOf.get(id) || id}, ${prescriptionOf(current.targets[id] || { sets: 3, reps: 10 })}`}
               >
                 <View style={[styles.box, { borderColor: done ? theme.success : theme.subtle, backgroundColor: done ? theme.success : 'transparent' }]}>
-                  {done ? <Text style={styles.tick}>✓</Text> : null}
+                  {done ? <AppIcon name="check" size={14} color="#ffffff" /> : null}
                 </View>
                 <Text style={[styles.exName, { color: theme.text, textDecorationLine: done ? 'line-through' : 'none' }]} numberOfLines={1}>
                   {nameOf.get(id) || id}
@@ -112,7 +114,8 @@ export function RoutinesCard({ onOpenWorkout }: { onOpenWorkout: () => void }) {
 
           {check?.completed ? (
             <View style={[styles.doneBanner, { backgroundColor: theme.successSoft, borderColor: theme.success }]}>
-              <Text style={[styles.doneText, { color: theme.success }]}>✓ Done for today</Text>
+              <AppIcon name="check" size={17} color={theme.success} />
+              <Text style={[styles.doneText, { color: theme.success }]}>Done for today</Text>
               <TouchableOpacity onPress={() => undoRoutineDone(current.id)} accessibilityLabel="Undo done for today">
                 <Text style={[styles.undo, { color: theme.muted }]}>Undo</Text>
               </TouchableOpacity>
@@ -120,11 +123,13 @@ export function RoutinesCard({ onOpenWorkout }: { onOpenWorkout: () => void }) {
           ) : (
             <View style={styles.actions}>
               <TouchableOpacity onPress={() => start(current)} style={[styles.primaryBtn, { backgroundColor: theme.primary }]} accessibilityLabel={`Start ${current.name}`}>
-                <Text style={styles.primaryText}>▶ Start workout</Text>
+                <AppIcon name="play" size={16} color="#ffffff" />
+                <Text style={styles.primaryText}>Start Workout</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => markDone(current)} style={[styles.secondaryBtn, { borderColor: theme.success }]} accessibilityLabel="Mark today done">
+                <AppIcon name="check" size={16} color={theme.success} />
                 <Text style={[styles.secondaryText, { color: theme.success }]}>
-                  ✓ {check?.done.length ? `Done (${check.done.length}/${current.exerciseIds.length})` : 'Mark today done'}
+                  {check?.done.length ? `Done (${check.done.length}/${current.exerciseIds.length})` : 'Mark Today Done'}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -152,7 +157,8 @@ export function RoutinesCard({ onOpenWorkout }: { onOpenWorkout: () => void }) {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => start(r)} style={[styles.smallBtn, { backgroundColor: theme.primarySoft }]} accessibilityLabel={`Start ${r.name}`}>
-                <Text style={[styles.smallText, { color: theme.primary }]}>▶ Start</Text>
+                <AppIcon name="play" size={13} color={theme.primary} />
+                <Text style={[styles.smallText, { color: theme.primary }]}>Start</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => openBuilder(r)} style={[styles.smallBtn, { backgroundColor: theme.surfaceAlt }]} accessibilityLabel={`Edit ${r.name}`}>
                 <Text style={[styles.smallText, { color: theme.text }]}>Edit</Text>
@@ -171,7 +177,8 @@ export function RoutinesCard({ onOpenWorkout }: { onOpenWorkout: () => void }) {
             </Text>
           </View>
           <TouchableOpacity onPress={() => addTemplate(t)} style={[styles.smallBtn, { backgroundColor: theme.primary }]} accessibilityLabel={`Add ${t.name}`}>
-            <Text style={[styles.smallText, { color: '#ffffff' }]}>+ Add</Text>
+            <AppIcon name="plus" size={13} color="#ffffff" />
+            <Text style={[styles.smallText, { color: '#ffffff' }]}>Add</Text>
           </TouchableOpacity>
         </View>
       ))}
@@ -187,21 +194,20 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 22, padding: 16, marginBottom: 14, gap: 8 },
   headRow: { flexDirection: 'row', alignItems: 'center' },
   eyebrow: { flex: 1, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
-  newBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  newBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
   newText: { fontSize: 12.5, fontWeight: '800' },
   title: { fontSize: 19, fontWeight: '800' },
   meta: { fontSize: 12.5, lineHeight: 18 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  tick: { color: '#ffffff', fontSize: 13, fontWeight: '900' },
   exName: { flex: 1, fontSize: 14, fontWeight: '600' },
   exTarget: { fontSize: 12.5, fontWeight: '700' },
   actions: { flexDirection: 'row', gap: 8, marginTop: 6 },
-  primaryBtn: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
+  primaryBtn: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
   primaryText: { color: '#ffffff', fontSize: 14, fontWeight: '800' },
-  secondaryBtn: { flex: 1, borderRadius: 12, borderWidth: 1.5, paddingVertical: 11, alignItems: 'center' },
+  secondaryBtn: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 6, borderRadius: 12, borderWidth: 1.5, paddingVertical: 11, alignItems: 'center' },
   secondaryText: { fontSize: 14, fontWeight: '800' },
-  doneBanner: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, marginTop: 6 },
+  doneBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, marginTop: 6 },
   doneText: { flex: 1, fontSize: 14, fontWeight: '800' },
   undo: { fontSize: 13, fontWeight: '700' },
   editLink: { fontSize: 13, fontWeight: '700', marginTop: 4 },
@@ -209,7 +215,7 @@ const styles = StyleSheet.create({
   otherRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   otherName: { fontSize: 14, fontWeight: '700' },
   otherMeta: { fontSize: 12, marginTop: 2 },
-  smallBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
+  smallBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
   smallText: { fontSize: 12.5, fontWeight: '800' },
   template: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 14, padding: 12, borderStyle: 'dashed' },
 });

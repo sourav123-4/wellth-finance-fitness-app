@@ -1,4 +1,4 @@
-import { fromPaise, parseAmount, splitEvenly, sumBy, sumRupees, toPaise } from '../money';
+import { formatMoney, fromPaise, parseAmount, splitEvenly, sumBy, sumRupees, toPaise } from '../money';
 
 describe('money', () => {
   it('sums without floating point drift', () => {
@@ -33,5 +33,21 @@ describe('money', () => {
     expect(parseAmount(45000)).toBe(45000);
     expect(parseAmount(-5)).toBe(0);
     expect(parseAmount('10.006')).toBe(10.01);
+  });
+});
+
+describe('formatMoney', () => {
+  it('puts a one-character symbol right next to the number', () => {
+    expect(formatMoney(123456)).toBe('₹1,23,456');
+    expect(formatMoney(0)).toBe('₹0');
+    expect(formatMoney(25, '$')).toBe('$25');
+  });
+
+  it('puts the minus before the symbol', () => {
+    expect(formatMoney(-500)).toBe('-₹500');
+  });
+
+  it('keeps a space after a currency code', () => {
+    expect(formatMoney(1200, 'AED')).toBe('AED 1,200');
   });
 });

@@ -33,10 +33,13 @@ export function BodyStatsCard({ style }: { style?: object }) {
       <View style={styles.head}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.title, { color: theme.text }]}>Body stats</Text>
-          <Text style={[styles.sub, { color: theme.muted }]} numberOfLines={1}>
-            {GOAL_LABEL[profile.fitnessGoal] || 'Goal'}
-            {toGo !== 0 ? ` · ${Math.abs(toGo)} kg to ${toGo > 0 ? 'gain' : 'lose'}` : ' · at target 🎯'}
-          </Text>
+          <View style={styles.subRow}>
+            <Text style={[styles.sub, { color: theme.muted }]} numberOfLines={1}>
+              {GOAL_LABEL[profile.fitnessGoal] || 'Goal'}
+              {toGo !== 0 ? ` · ${Math.abs(toGo)} kg to ${toGo > 0 ? 'gain' : 'lose'}` : ' · at target'}
+            </Text>
+            {toGo === 0 ? <AppIcon name="target" size={13} color={theme.success} /> : null}
+          </View>
         </View>
         <TouchableOpacity
           onPress={() => setEditing(true)}
@@ -68,7 +71,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: 18, borderWidth: 1, padding: 14, marginBottom: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { fontSize: 15, fontWeight: '800' },
-  sub: { fontSize: 12, marginTop: 2 },
+  subRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
+  sub: { fontSize: 12, flexShrink: 1 },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 6 },
   editText: { fontSize: 12.5, fontWeight: '800' },
   row: { flexDirection: 'row', marginTop: 12 },

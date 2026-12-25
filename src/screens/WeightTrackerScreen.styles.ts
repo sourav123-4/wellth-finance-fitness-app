@@ -55,6 +55,9 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
   },
   logWeightBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
@@ -451,12 +454,15 @@ export const styles = StyleSheet.create({
     marginTop: 1,
   },
   addMealBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
   },
   addMealBtnText: {
-    color: '#0A0E17',
+    color: '#ffffff',
     fontSize: 12,
     fontWeight: '800',
   },

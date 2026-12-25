@@ -17,14 +17,14 @@ import { Text, TextInput } from './AppText';
 import { Transaction } from '../types';
 import { useAppTheme } from '../theme/appTheme';
 import { AppIcon, IconName } from './AppIcon';
-import { groupIN, plural } from '../utils/fastFormat';
+import { plural } from '../utils/fastFormat';
+import { formatMoney } from '../utils/money';
 
 export { SelectField } from './SelectField';
 export { SegmentedRadio } from './SegmentedRadio';
 export { DatePickerField } from './DatePickerField';
 
-export const money = (value: number, currency = '₹') =>
-  `${currency} ${groupIN(value)}`;
+export const money = (value: number, currency = '₹') => formatMoney(value, currency);
 
 export const categoryIconNames: Record<string, IconName> = {
   Food: 'food',

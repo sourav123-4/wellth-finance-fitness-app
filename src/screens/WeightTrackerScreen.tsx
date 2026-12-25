@@ -243,7 +243,8 @@ export const WeightTrackerScreen = () => {
               style={[styles.logWeightBtn, { backgroundColor: theme.primary }]}
               onPress={() => setWeightInputModal(true)}
             >
-              <Text style={styles.logWeightBtnText}>+ Log weight</Text>
+              <AppIcon name="plus" size={14} color="#ffffff" />
+              <Text style={styles.logWeightBtnText}>Log Weight</Text>
             </TouchableOpacity>
 
             <View style={[styles.targetPill, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
@@ -374,7 +375,8 @@ export const WeightTrackerScreen = () => {
               style={[styles.addMealBtn, { backgroundColor: theme.primary }]}
               onPress={() => setFoodModalVisible(true)}
             >
-              <Text style={styles.addMealBtnText}>{isFoodToday ? '+ Log meal' : `+ Add to ${foodDayLabel}`}</Text>
+              <AppIcon name="plus" size={16} color="#ffffff" />
+              <Text style={styles.addMealBtnText}>{isFoodToday ? 'Log Meal' : `Add to ${foodDayLabel}`}</Text>
             </TouchableOpacity>
           </View>
 

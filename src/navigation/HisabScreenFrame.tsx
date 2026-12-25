@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  BackHandler,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -315,6 +316,19 @@ export function HisabScreenFrame({ navigation, tab }: { navigation: HisabScreenF
     app.openTab('dashboard');
   }, [app.openTab, tab]);
 
+  // Android Back on any page other than Home goes to Home first; only Back on Home leaves the app.
+  // Open sheets and the drawer handle Back themselves before this runs.
+  const blockedByOverlay = app.shouldShowAuthGate || app.isLocked || app.activeModalOpen || app.voiceModalOpen || app.phonePeModalOpen || drawerOpen || profileOpen;
+  const { openTab } = app;
+  useEffect(() => {
+    if (tab === 'dashboard' || blockedByOverlay) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      openTab('dashboard');
+      return true;
+    });
+    return () => sub.remove();
+  }, [openTab, blockedByOverlay, tab]);
+
   const openBottomTab = useCallback((nextTab: Tab) => {
     if (nextTab === tab) return;
     app.openTab(nextTab);
@@ -345,7 +359,6 @@ export function HisabScreenFrame({ navigation, tab }: { navigation: HisabScreenF
     setVoiceModalOpen(false);
     resetVoiceState();
   }, [resetVoiceState, setVoiceModalOpen]);
-  const { openTab } = app;
   const openHisabTab = useCallback(() => openTab('hisab'), [openTab]);
   const openPhonePe = useCallback(() => setPhonePeModalOpen(true), [setPhonePeModalOpen]);
   const closePhonePe = useCallback(() => setPhonePeModalOpen(false), [setPhonePeModalOpen]);

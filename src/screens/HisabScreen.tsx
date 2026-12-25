@@ -399,44 +399,47 @@ export const HisabScreen = React.memo(function HisabScreen({
         onStopRecording={stopRecording}
       />
 
-      {shiftMonth && setMonth ? (
-        <MonthSwitcher month={currentMonthYear} onShift={shiftMonth} onSelect={setMonth} />
-      ) : null}
-      {/* 2. MONTH TOTALS: tap one to show only that kind of entry, tap again for all */}
-      <StatStrip
-        items={[
-          {
-            label: 'Expenses',
-            value: money(stats.monthlyExpenses, state.currency),
-            sub: plural(stats.expenseCount, 'entry', 'entries'),
-            icon: 'arrow-down',
-            tint: theme.danger,
-            valueColor: theme.danger,
-            selected: selectedType === 'expense',
-            onPress: () => setSelectedType(selectedType === 'expense' ? 'all' : 'expense'),
-          },
-          {
-            label: 'Extra income',
-            value: money(stats.extraIncome, state.currency),
-            sub: plural(stats.incomeCount, 'entry', 'entries'),
-            icon: 'arrow-up',
-            tint: theme.success,
-            valueColor: theme.success,
-            selected: selectedType === 'income',
-            onPress: () => setSelectedType(selectedType === 'income' ? 'all' : 'income'),
-          },
-          {
-            label: 'EMI & loans',
-            value: money(stats.emiLoanOutflows, state.currency),
-            sub: plural(stats.emiCount, 'entry', 'entries'),
-            icon: 'loans',
-            tint: theme.warning,
-            valueColor: theme.warning,
-            selected: selectedType === 'emi',
-            onPress: () => setSelectedType(selectedType === 'emi' ? 'all' : 'emi'),
-          },
-        ]}
-      />
+      {/* 2. MONTH + ITS TOTALS in one card: tap a total to show only that kind of entry, tap again for all */}
+      <View style={[styles.monthCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft || theme.border }]}>
+        {shiftMonth && setMonth ? (
+          <>
+            <MonthSwitcher month={currentMonthYear} onShift={shiftMonth} onSelect={setMonth} style={styles.monthCardSwitcher} />
+            <View style={[styles.monthCardDivider, { backgroundColor: theme.borderSoft || theme.border }]} />
+          </>
+        ) : null}
+        <StatStrip
+          style={styles.monthCardStats}
+          items={[
+            {
+              label: 'Expenses',
+              value: money(stats.monthlyExpenses, state.currency),
+              sub: plural(stats.expenseCount, 'entry', 'entries'),
+              tint: theme.danger,
+              valueColor: theme.danger,
+              selected: selectedType === 'expense',
+              onPress: () => setSelectedType(selectedType === 'expense' ? 'all' : 'expense'),
+            },
+            {
+              label: 'Extra income',
+              value: money(stats.extraIncome, state.currency),
+              sub: plural(stats.incomeCount, 'entry', 'entries'),
+              tint: theme.success,
+              valueColor: theme.success,
+              selected: selectedType === 'income',
+              onPress: () => setSelectedType(selectedType === 'income' ? 'all' : 'income'),
+            },
+            {
+              label: 'EMI & loans',
+              value: money(stats.emiLoanOutflows, state.currency),
+              sub: plural(stats.emiCount, 'entry', 'entries'),
+              tint: theme.warning,
+              valueColor: theme.warning,
+              selected: selectedType === 'emi',
+              onPress: () => setSelectedType(selectedType === 'emi' ? 'all' : 'emi'),
+            },
+          ]}
+        />
+      </View>
       {/* 3. SECTION HEADER & SEARCH + MODAL FILTER TRIGGER (CLEAN & CONCISE) */}
       <View
         style={[

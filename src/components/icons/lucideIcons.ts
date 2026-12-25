@@ -138,6 +138,12 @@ const x: IconNode = [
   ['path', { d: 'M18 6 6 18' }],
   ['path', { d: 'm6 6 12 12' }],
 ];
+// lucide: target
+const target: IconNode = [
+  ['circle', { cx: '12', cy: '12', r: '10' }],
+  ['circle', { cx: '12', cy: '12', r: '6' }],
+  ['circle', { cx: '12', cy: '12', r: '2' }],
+];
 // lucide: check
 const check: IconNode = [['path', { d: 'M20 6 9 17l-5-5' }]];
 // lucide: chevron-left
@@ -535,6 +541,7 @@ export const LUCIDE_ICONS = {
   close: x,
   x: x,
   check: check,
+  target: target,
   'chevron-left': chevronLeft,
   'chevron-right': chevronRight,
   'chevron-up': chevronUp,

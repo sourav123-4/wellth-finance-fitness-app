@@ -61,6 +61,15 @@ export function parseAmount(value: string | number | undefined | null): number {
   return n > 0 && Number.isFinite(n) ? roundRupees(n) : 0;
 }
 
-/** "₹ 1,23,456" style formatting (Indian grouping), whole rupees. */
-export const formatMoney = (rupees: number, currency = '₹') =>
-  `${currency} ${groupIN(rupees)}`;
+/**
+ * "₹1,23,456" style formatting (Indian grouping), whole rupees. A one-character symbol
+ * (₹, $, €) sits right next to the number; a code such as "AED" keeps a space. The minus
+ * goes before the symbol: "-₹500".
+ */
+export const formatMoney = (rupees: number, currency = '₹') => {
+  const grouped = groupIN(rupees);
+  const negative = grouped.startsWith('-');
+  const digits = negative ? grouped.slice(1) : grouped;
+  const gap = currency.length > 1 ? ' ' : '';
+  return `${negative ? '-' : ''}${currency}${gap}${digits}`;
+};
