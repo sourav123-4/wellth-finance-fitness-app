@@ -25,6 +25,8 @@ import { waterOn } from '../utils/water';
 import { FitnessTodayHero, litres } from '../components/FitnessTodayHero';
 import { KCAL_COLOR, MACRO_COLORS, WATER_COLOR } from '../theme/fitnessColors';
 import { cmpStr, plural } from '../utils/fastFormat';
+import { haptic } from '../utils/haptics';
+import { useHisabAction } from '../navigation/HisabAppContext';
 
 const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WATER_STEP_ML = 250;
@@ -44,6 +46,7 @@ const formatVolume = (kg: number) => (kg >= 1000 ? `${(kg / 1000).toFixed(1)}t` 
 
 export const TodayWorkoutScreen = ({ navigation }: any) => {
   const theme = useAppTheme();
+  const showToast = useHisabAction('showToast');
   const {
     weeklySplit,
     activeWorkout,
@@ -72,6 +75,7 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
   }, [todayIndex]);
   const [voiceModalVisible, setVoiceModalVisible] = useState(false);
   const [foodScannerVisible, setFoodScannerVisible] = useState(false);
+  const [foodScannerTab, setFoodScannerTab] = useState<'photo' | 'text'>('photo');
   const [planVisible, setPlanVisible] = useState(false);
   const [setupVisible, setSetupVisible] = useState(false);
   // Which pop-ups have been opened at least once (they are built then, not when Today opens).
@@ -144,11 +148,23 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
     navigation.navigate('ActiveWorkout');
   };
 
+  const openFood = (tab: 'photo' | 'text') => {
+    setFoodScannerTab(tab);
+    setFoodScannerVisible(true);
+  };
+  const addGlass = () => {
+    logWater(WATER_STEP_ML);
+    haptic.success();
+    const total = waterToday + WATER_STEP_ML;
+    showToast({ type: 'success', message: waterTarget ? `Water: ${litres(total)} of ${litres(waterTarget)} L` : `Water: ${litres(total)} L today` });
+  };
+
+  // Progress and Coach have their own tabs, so these are things done many times a day.
   const quickActions: { label: string; icon: IconName; tint: string; onPress: () => void }[] = [
-    { label: 'Scan food', icon: 'scan', tint: KCAL_COLOR, onPress: () => setFoodScannerVisible(true) },
-    { label: 'Log weight', icon: 'scale', tint: theme.primary, onPress: () => navigation.navigate('Weight') },
-    { label: 'Ask coach', icon: 'spark', tint: '#8B5CF6', onPress: () => navigation.navigate('AICoach') },
+    { label: 'Scan food', icon: 'scan', tint: KCAL_COLOR, onPress: () => openFood('photo') },
+    { label: 'Type food', icon: 'edit', tint: theme.primary, onPress: () => openFood('text') },
     { label: 'Voice log', icon: 'voice', tint: MACRO_COLORS.protein, onPress: () => setVoiceModalVisible(true) },
+    { label: 'Add water', icon: 'water', tint: WATER_COLOR, onPress: addGlass },
   ];
 
   const card = [styles.card, { backgroundColor: theme.surface, borderColor: theme.borderSoft }];
@@ -341,7 +357,7 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
         ) : null}
 
         {/* Nutrition: today vs target, what to eat next, last 7 days */}
-        <NutritionInsightCard onLogFood={() => setFoodScannerVisible(true)} />
+        <NutritionInsightCard onLogFood={() => openFood('photo')} />
 
         {/* Water: one bar segment per glass */}
         <View style={card}>
@@ -361,7 +377,7 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
             <TouchableOpacity
               style={[styles.waterButton, { backgroundColor: WATER_COLOR }]}
               activeOpacity={0.8}
-              onPress={() => logWater(WATER_STEP_ML)}
+              onPress={addGlass}
               accessibilityLabel="Add a glass of water"
             >
               <Text style={styles.waterButtonText}>+250 ml</Text>
@@ -432,7 +448,7 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
       />
 
       {/* Built the first time each is opened (then kept, so closing still animates). */}
-      {opened.scanner || foodScannerVisible ? <FoodScannerModal visible={foodScannerVisible} onClose={() => setFoodScannerVisible(false)} /> : null}
+      {opened.scanner || foodScannerVisible ? <FoodScannerModal visible={foodScannerVisible} initialTab={foodScannerTab} onClose={() => setFoodScannerVisible(false)} /> : null}
       {opened.plan || planVisible ? <MuscleGainPlanModal visible={planVisible} onClose={() => setPlanVisible(false)} /> : null}
       {opened.setup || setupVisible ? <WorkoutSetupModal visible={setupVisible} onClose={() => setSetupVisible(false)} /> : null}
 

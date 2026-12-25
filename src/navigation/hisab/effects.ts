@@ -12,6 +12,8 @@ import { parseQuickAction, QuickAction } from '../../utils/quickActions';
 import { useAppMode } from '../AppModeContext';
 import { formatMoney } from '../../utils/money';
 import { uid, whenIdle, money } from './helpers';
+import { useHomeWidgetSync } from '../../widget/useHomeWidgetSync';
+import { requestNewEntry } from '../../screens/hisab/newEntryRequest';
 import type { Stage8 } from './hisab';
 
 export function useHisabEffects(h: Stage8) {
@@ -46,6 +48,16 @@ export function useHisabEffects(h: Stage8) {
   useEffect(() => onReminderTapped(openTab), [openTab]);
 
   const todayISO = useTodayISO();
+
+  // The home screen widget: money left this month and spent today (hidden when app lock is on).
+  useHomeWidgetSync({
+    loaded: loaded && !waitingForCloud,
+    ledger: h.ledger,
+    transactions: state.transactions,
+    currency: state.currency,
+    locked: Boolean(state.pinEnabled),
+    todayISO,
+  });
 
   // Cards saved before dues were a running balance start one today, carrying over what was due.
   useEffect(() => {
@@ -175,7 +187,9 @@ export function useHisabEffects(h: Stage8) {
     pendingLinkRef.current = null;
     setAppMode('hisab');
     if (action === 'add-expense') {
+      // Same as Home's "Add entry": Hisab opens with a blank entry form.
       setManual(current => ({ ...current, type: 'expense' }));
+      requestNewEntry();
       openTab('hisab');
     } else if (action === 'voice') {
       resetVoiceState();

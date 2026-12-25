@@ -2,7 +2,7 @@
   "expo": {
     "name": "Wellth",
     "slug": "dailyhisab",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "dailyhisab",
@@ -145,6 +145,26 @@
               "./node_modules/@expo-google-fonts/inter/400Regular_Italic/Inter_400Regular_Italic.ttf"
             ]
           }
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Money",
+              "label": "Daily Hisab",
+              "description": "Money left this month, with Add entry and Voice buttons",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "maxResizeHeight": "180dp",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/widget-preview/money.png"
+            }
+          ]
         }
       ]
     ]

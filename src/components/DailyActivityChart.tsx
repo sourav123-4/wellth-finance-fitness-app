@@ -47,7 +47,10 @@ export function DailyActivityChart({
   month,
   currency,
   onOpenDay,
+  embedded = false,
 }: {
+  /** Inside another card: drops its own border and padding. */
+  embedded?: boolean;
   /** Transactions of `month` (YYYY-MM). */
   transactions: Transaction[];
   month: string;
@@ -102,7 +105,7 @@ export function DailyActivityChart({
     day === todayDay || ((day === 1 || day % 5 === 0) && (todayDay === null || Math.abs(day - todayDay) > 1));
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
+    <View style={embedded ? null : [styles.card, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
       {/* Header */}
       <View style={styles.header}>
         <View style={{ flex: 1 }}>

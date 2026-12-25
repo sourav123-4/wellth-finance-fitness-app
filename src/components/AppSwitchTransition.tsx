@@ -27,11 +27,14 @@ export function AppSwitchTransition({
   const [cover] = useState(() => new Animated.Value(0));
   const [content] = useState(() => new Animated.Value(1));
   const running = useRef<Animated.CompositeAnimation | null>(null);
+  // The app being switched to. Read when the cover is up, so a quick second tap is never lost.
+  const target = useRef(mode);
   const mountedAt = useRef(Date.now());
   const { width, height } = useWindowDimensions();
 
   useEffect(() => {
-    if (mode === shownMode) return;
+    target.current = mode;
+    if (mode === shownMode && !running.current) return;
     // The saved mode is restored just after launch: show it straight away, no animation.
     if (Date.now() - mountedAt.current < 1500) {
       setShownMode(mode);
@@ -39,27 +42,52 @@ export function AppSwitchTransition({
     }
     running.current?.stop();
     setCoverMode(mode);
-    cover.setValue(0);
-    running.current = Animated.parallel([
+    const coverIn = Animated.parallel([
       Animated.timing(cover, { toValue: 1, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
       Animated.timing(content, { toValue: 0.96, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
     ]);
-    running.current.start(({ finished }) => {
-      if (!finished) return;
-      setShownMode(mode);
+    running.current = coverIn;
+    coverIn.start(() => {
+      // Stopped because another switch started: that one finishes the job.
+      if (running.current !== coverIn) return;
+      setShownMode(target.current);
+      setCoverMode(target.current);
       // Give the new app a moment to lay out under the cover before revealing it.
       requestAnimationFrame(() => {
+        if (running.current !== coverIn) return;
         content.setValue(1.03);
-        running.current = Animated.parallel([
+        const reveal = Animated.parallel([
           Animated.timing(cover, { toValue: 0, duration: 320, delay: 140, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
           Animated.timing(content, { toValue: 1, duration: 360, delay: 140, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
         ]);
-        running.current.start(({ finished: done }) => done && setCoverMode(null));
+        running.current = reveal;
+        reveal.start(() => {
+          if (running.current !== reveal) return;
+          // Finished or interrupted, the cover must go: while it is up it takes every tap.
+          running.current = null;
+          content.setValue(1);
+          cover.setValue(0);
+          setCoverMode(null);
+        });
       });
     });
     // shownMode is read only to skip no-op changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
+
+  // Safety net: if an animation never reports back, drop the cover after a few seconds anyway.
+  useEffect(() => {
+    if (!coverMode) return;
+    const timer = setTimeout(() => {
+      running.current?.stop();
+      running.current = null;
+      content.setValue(1);
+      cover.setValue(0);
+      setShownMode(target.current);
+      setCoverMode(null);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [coverMode, content, cover]);
 
   const brand = coverMode ? BRAND[coverMode] : null;
 

@@ -599,6 +599,8 @@ export const AICoachScreen = () => {
             style={[styles.sendBtn, { backgroundColor: !isTyping ? theme.primary : theme.borderSoft }]}
             onPress={() => handleSend()}
             disabled={isTyping}
+            accessibilityRole="button"
+            accessibilityLabel="Send"
           >
             <AppIcon name="send" size={17} color="#ffffff" />
           </TouchableOpacity>

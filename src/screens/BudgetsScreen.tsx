@@ -25,6 +25,7 @@ import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 import { styles } from './BudgetsScreen.styles';
 import { BackupRows } from './settings/BackupRows';
 import { BankAlertsRow } from './settings/BankAlertsRow';
+import { useSettingsSheetRequest } from './settings/settingsSheetRequest';
 
 const getLocalAuth = () => {
   try {
@@ -101,6 +102,7 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
   const [pinSetupMode, setPinSetupMode] = useState<PinSetupMode | null>(null);
   const [, setBiometricAvailable] = useState(true);
   const [activeSheet, setActiveSheet] = useState<null | 'appearance' | 'security' | 'budgets' | 'backup'>(null);
+  useSettingsSheetRequest(setActiveSheet);
 
   useEffect(() => {
     setActiveModalOpen(Boolean(activeSheet));

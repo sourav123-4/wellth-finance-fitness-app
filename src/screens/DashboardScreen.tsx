@@ -29,6 +29,7 @@ import { MerchantReportModal } from './dashboard/MerchantReportModal';
 import { RecentTransactions } from './dashboard/RecentTransactions';
 import { getCategoryVisual } from './hisab/TransactionRowCard';
 import { requestNewEntry } from './hisab/newEntryRequest';
+import { requestSettingsSheet } from './settings/settingsSheetRequest';
 
 const DONUT_SIZE = 150;
 
@@ -239,6 +240,8 @@ export const DashboardScreen = React.memo(function DashboardScreen({
   const [pdfBusy, setPdfBusy] = useState(false);
   // Home shows the three everyday shortcuts; the rest open under "More".
   const [moreShortcuts, setMoreShortcuts] = useState(false);
+  // Day-by-day bars under the 6-month card; folded away until asked for.
+  const [showDays, setShowDays] = useState(false);
   // A real PDF statement for the month shown: totals, categories against budget, every entry.
   const handlePrintPdfStatement = async () => {
     if (pdfBusy) return;
@@ -357,7 +360,12 @@ export const DashboardScreen = React.memo(function DashboardScreen({
           const used = monthDailyExpenses / budget;
           const over = used > 1;
           return (
-            <TouchableOpacity style={styles.wBudget} onPress={() => onOpenTab?.('budgets')} activeOpacity={0.8}>
+            <TouchableOpacity
+              style={styles.wBudget}
+              onPress={() => {
+                requestSettingsSheet('budgets');
+                onOpenTab?.('budgets');
+              }} activeOpacity={0.8}>
               <View style={styles.wBudgetRow}>
                 <Text style={styles.wBudgetLabel}>Monthly budget</Text>
                 <Text style={[styles.wBudgetValue, over && { color: '#FFB4B6' }]}>
@@ -381,7 +389,10 @@ export const DashboardScreen = React.memo(function DashboardScreen({
       <WelcomeSteps
         entryCount={state.transactions.length}
         hasBudget={Object.values(state.budgets || {}).some(v => Number(v) > 0)}
-        onSetBudget={() => onOpenTab?.('budgets')}
+        onSetBudget={() => {
+          requestSettingsSheet('budgets');
+          onOpenTab?.('budgets');
+        }}
         onAddEntry={() => {
           requestNewEntry();
           onAddTransaction?.();
@@ -598,15 +609,19 @@ export const DashboardScreen = React.memo(function DashboardScreen({
         )}
       </View>
 
-      {/* 7. Spending over the last six months; tap a month to open it */}
+      {/* 7. Spending over the last six months; tap a month to open it. Its day-by-day bars fold
+          out underneath, so Home stays short. Below the fold, so drawn a frame after Home opens. */}
       <Deferred minHeight={200}>
-        <SixMonthTrend ledger={ledger} month={currentMonth} currency={state.currency} onSelectMonth={setMonth} />
-      </Deferred>
-
-      {/* 8. Day-by-day activity for the month */}
-      {/* Below the fold: drawn a frame after the page opens, so it never delays opening Home. */}
-      <Deferred minHeight={280}>
-        <DailyActivityChart transactions={monthTxs} month={currentMonth} currency={state.currency} onOpenDay={onSelectDay} />
+        <SixMonthTrend
+          ledger={ledger}
+          month={currentMonth}
+          currency={state.currency}
+          onSelectMonth={setMonth}
+          daysOpen={showDays}
+          onToggleDays={() => setShowDays(v => !v)}
+        >
+          <DailyActivityChart embedded transactions={monthTxs} month={currentMonth} currency={state.currency} onOpenDay={onSelectDay} />
+        </SixMonthTrend>
       </Deferred>
 
       {/* MODAL: MERCHANT REPORT */}

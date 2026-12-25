@@ -270,7 +270,7 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
       </View>
 
       <View style={styles.ledgerTitleBlock}>
-        <Text style={[styles.ledgerTitleText, { color: theme.text }]} numberOfLines={1}>
+        <Text style={[styles.ledgerTitleText, { color: theme.text }]} numberOfLines={2}>
           {tx.title}
         </Text>
         <Text style={[styles.txMetaText, { color: theme.subtle }]} numberOfLines={1}>

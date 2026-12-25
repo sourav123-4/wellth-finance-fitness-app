@@ -3,6 +3,7 @@ import { AIChatMessage, UserProfile } from '../types/fitness';
 import { GEMINI_FAST_MODELS, GEMINI_SMART_MODELS } from '../config/aiModels';
 import { currentStreak, localDateISO } from '../utils/date';
 import { waterOn } from '../utils/water';
+import { groupIN } from '../utils/fastFormat';
 import { geminiGenerateContent, groqChatViaProxy, isAiProxyAvailable } from './aiProxy';
 
 const GEMINI_KEY_STORAGE = '@titan_gemini_api_key';
@@ -254,49 +255,57 @@ export async function generateFitnessAdviceWithGemini(
 /**
  * Intelligent scientific fallback responses when offline or waiting for API key
  */
+const GOAL_WORDS: Record<UserProfile['fitnessGoal'], string> = {
+  weight_loss: 'weight loss',
+  weight_gain: 'weight gain',
+  muscle_gain: 'muscle gain',
+  maintenance: 'staying at your weight',
+};
+
 function generateSmartOfflineCoaching(prompt: string, profile: UserProfile): string {
   const q = prompt.toLowerCase();
+  const kcal = groupIN(profile.targetCalories || 0);
 
   if (q.includes('meal') || q.includes('food') || q.includes('eat') || q.includes('breakfast') || q.includes('dinner') || q.includes('lunch')) {
     const perMeal = Math.round(profile.targetProteinGrams / 4);
-    return `🍽️ **High-protein meal ideas** (aim for ~${perMeal}g protein per meal, 4 meals = ${profile.targetProteinGrams}g/day):
-• **Breakfast**: 4-egg bhurji + 2 rotis, or oats with milk, whey and banana (~30-35g)
-• **Lunch**: Chicken curry (150g) + rice + dal + salad, or paneer bhurji (150g) + rotis (~40g)
-• **Snack**: Greek yogurt / hung curd + roasted chana, or a sprouts chaat (~20-25g)
-• **Dinner**: Fish or chicken tikka (150g) + veggies, or soya chunks (60g dry) + dal (~35-40g)
+    return `**High-protein meal ideas** (about ${perMeal} g protein per meal; 4 meals = ${groupIN(profile.targetProteinGrams)} g a day):
+• **Breakfast**: 4-egg bhurji + 2 rotis, or oats with milk, whey and banana (30-35 g)
+• **Lunch**: chicken curry (150 g) + rice + dal + salad, or paneer bhurji (150 g) + rotis (about 40 g)
+• **Snack**: Greek yogurt or hung curd + roasted chana, or sprouts chaat (20-25 g)
+• **Dinner**: fish or chicken tikka (150 g) + vegetables, or soya chunks (60 g dry) + dal (35-40 g)
 • **Veg swaps**: paneer, tofu, soya chunks, rajma, chole, moong dal, curd and milk
-• **Tip**: Spread protein evenly across the day; log each meal with "Log Meal / Scan" to track your ${profile.targetCalories} kcal target.`;
+• **Tip**: spread protein across the day, and log each meal with Log Meal or Scan food to track your ${kcal} kcal target.`;
   }
 
   if (q.includes('protein') || q.includes('macro') || q.includes('calorie') || q.includes('diet')) {
-    return `🥗 **Nutrition Protocol for ${profile.name} (${profile.fitnessGoal.replace('_', ' ').toUpperCase()})**:
-• **Target Calories**: ${profile.targetCalories} kcal/day
-• **Daily Protein**: ${profile.targetProteinGrams}g (~2.2g per kg bodyweight)
-• **Carbohydrates**: ${profile.targetCarbsGrams}g for glycogen replenishment
-• **Healthy Fats**: ${profile.targetFatsGrams}g for hormonal optimization
-• **Hydration**: ${profile.dailyWaterTargetMl} ml water daily (you logged ${waterOn(profile, localDateISO())} ml today).`;
+    return `**Your daily targets** (goal: ${GOAL_WORDS[profile.fitnessGoal] ?? 'fitness'}):
+• **Calories**: ${kcal} kcal a day
+• **Protein**: ${groupIN(profile.targetProteinGrams)} g (about 2.2 g per kg of body weight)
+• **Carbs**: ${groupIN(profile.targetCarbsGrams)} g, to refuel your muscles after training
+• **Fats**: ${groupIN(profile.targetFatsGrams)} g, for hormones and steady energy
+• **Water**: ${groupIN(profile.dailyWaterTargetMl)} ml a day (${groupIN(waterOn(profile, localDateISO()))} ml logged today)`;
   }
 
   if (q.includes('split') || q.includes('routine') || q.includes('workout') || q.includes('exercise')) {
-    return `🏋️‍♂️ **Hypertrophy Blueprint (${profile.experience.toUpperCase()} Level)**:
-• **Push Day**: Barbell Bench Press (4x8), Incline Dumbbell Press (3x10), Overhead Dumbbell Extension (3x12), Lateral Raises (4x15)
-• **Pull Day**: Deadlifts or Barbell Rows (4x6-8), Lat Pulldown (3x10), Dumbbell Hammer Curls (4x12)
-• **Leg Day**: Barbell Squats (4x8), Romanian Deadlifts (3x10), Standing Calf Raises (4x15)
-• **Key Principle**: Apply Progressive Overload — add 1 rep or 1 kg every week!`;
+    return `**Muscle-building plan** (${profile.experience} level):
+• **Push day**: bench press (4x8), incline dumbbell press (3x10), overhead dumbbell extension (3x12), lateral raises (4x15)
+• **Pull day**: deadlifts or barbell rows (4x6-8), lat pulldown (3x10), hammer curls (4x12)
+• **Leg day**: squats (4x8), Romanian deadlifts (3x10), standing calf raises (4x15)
+• **Key rule**: add 1 rep or 1 kg each week (progressive overload).`;
   }
 
   if (q.includes('bicep') || q.includes('arm') || q.includes('tricep')) {
-    return `💪 **3D Arm Hypertrophy Formula**:
-• **Long Head Biceps**: Incline Dumbbell Curls (elbows slightly behind torso for full pre-stretch).
-• **Brachialis (Arm Width)**: Dumbbell Hammer Curls with neutral grip.
-• **Triceps Horseshoe**: Overhead Extensions (long head) + Cable Pushdowns (lateral head lockout).
-• Keep a controlled 3-second eccentric (lowering) phase for maximum micro-tears and growth!`;
+    return `**Bigger arms**:
+• **Biceps (long head)**: incline dumbbell curls, elbows slightly behind your body for a full stretch
+• **Arm width (brachialis)**: hammer curls with a neutral grip
+• **Triceps**: overhead extensions (long head) + cable pushdowns (outer head)
+• Lower each rep slowly, over about 3 seconds.`;
   }
 
-  return `🤖 **TitanAI Coach**:
-• Focus on consistency: 3-5 structured training sessions per week.
-• Train each muscle group 2x weekly with 10-20 hard working sets per week near failure (RPE 8-9).
-• Track every workout in your Active Workout logger and watch the 3D exercise video demos for flawless form!`;
+  return `**TitanAI coach**:
+• Be consistent: 3-5 planned workouts a week.
+• Train each muscle twice a week, 10-20 hard sets a week, stopping 1-2 reps before failure.
+• Log every workout in Active Workout, and watch the exercise demos for good form.`;
 }
 
 /**

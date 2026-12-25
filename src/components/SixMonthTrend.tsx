@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { ReactNode, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
 import { TouchableOpacity } from './Touchable';
@@ -45,11 +45,18 @@ export const SixMonthTrend = React.memo(function SixMonthTrend({
   month,
   currency,
   onSelectMonth,
+  daysOpen = false,
+  onToggleDays,
+  children,
 }: {
   ledger: LedgerSummary;
   month: string;
   currency: string;
   onSelectMonth?: (monthYear: string) => void;
+  /** Whether the day-by-day view for `month` (passed as children) is shown under the bars. */
+  daysOpen?: boolean;
+  onToggleDays?: () => void;
+  children?: ReactNode;
 }) {
   const theme = useAppTheme();
   const thisMonth = localMonthISO();
@@ -120,12 +127,31 @@ export const SixMonthTrend = React.memo(function SixMonthTrend({
           );
         })}
       </View>
+
+      {onToggleDays ? (
+        <>
+          <TouchableOpacity
+            style={[styles.daysToggle, { borderTopColor: theme.borderSoft }]}
+            onPress={onToggleDays}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: daysOpen }}
+          >
+            <AppIcon name="calendar" size={15} color={theme.primary} />
+            <Text style={[styles.daysToggleText, { color: theme.primary }]}>
+              {daysOpen ? 'Hide day by day' : `See ${current.label} day by day`}
+            </Text>
+            <AppIcon name={daysOpen ? 'chevron-up' : 'chevron-down'} size={16} color={theme.primary} />
+          </TouchableOpacity>
+          {daysOpen ? <View style={styles.days}>{children}</View> : null}
+        </>
+      ) : null}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: 20, padding: 16 },
+  card: { borderWidth: 1, borderRadius: 20, padding: 16, marginBottom: 16 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
   headIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   headText: { flex: 1, minWidth: 0 },
@@ -137,4 +163,15 @@ const styles = StyleSheet.create({
   barArea: { height: BAR_AREA, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
   bar: { width: '70%', maxWidth: 30, borderRadius: 8 },
   month: { fontSize: 11.5, marginTop: 6 },
+  daysToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  daysToggleText: { fontSize: 13.5, fontWeight: '700' },
+  days: { marginTop: 12 },
 });

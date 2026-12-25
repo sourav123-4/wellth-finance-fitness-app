@@ -180,6 +180,10 @@ const pause: IconNode = [
   ['rect', { x: '14', y: '3', width: '5', height: '18', rx: '1' }],
   ['rect', { x: '5', y: '3', width: '5', height: '18', rx: '1' }],
 ];
+// lucide: droplet
+const water: IconNode = [
+  ['path', { d: 'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7' }],
+];
 // lucide: target
 const target: IconNode = [
   ['circle', { cx: '12', cy: '12', r: '10' }],
@@ -584,6 +588,7 @@ export const LUCIDE_ICONS = {
   x: x,
   check: check,
   target: target,
+  water: water,
   pause: pause,
   send: send,
   volume: volume2,

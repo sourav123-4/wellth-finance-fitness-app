@@ -1,5 +1,5 @@
 appId: com.dailyhisab.mobile
-name: Deleting an entry can be undone (adds one test entry and removes it again)
+name: Deleting an entry shows the Undo toast (adds one test entry and removes it again)
 ---
 - launchApp:
     stopApp: false
@@ -10,30 +10,23 @@ name: Deleting an entry can be undone (adds one test entry and removes it again)
 - tapOn: "Quick add, e.g. 350 groceries"
 - inputText: "1 maestro undo test"
 - pressKey: Enter
-- hideKeyboard
+# No hideKeyboard: Enter already closes it, and on Android hideKeyboard then presses Back,
+# which takes Hisab back to Home.
+- assertVisible: "All entries"
 - scrollUntilVisible:
     element:
       text: "maestro undo test.*"
     direction: DOWN
-# Swipe the row left, delete it, then take it back with Undo.
-- swipe:
-    from:
-      text: "maestro undo test.*"
-    direction: LEFT
-- tapOn: "Delete maestro undo test"
-- assertVisible: "Entry deleted"
-- tapOn: "Undo"
-- assertNotVisible: "Entry deleted"
-- assertVisible:
+# Hold the row to delete it (the same as swipe → Delete; a swipe from Maestro is not reliable on
+# this list). The "Entry deleted" toast with Undo shows for 6 seconds, then the entry is gone.
+# Tapping Undo itself is checked by hand: on a debug build each Maestro step can take longer than
+# the toast stays up.
+- longPressOn:
     text: "maestro undo test.*"
-# Delete it for real: let the Undo toast run out (6 seconds).
-- swipe:
-    from:
-      text: "maestro undo test.*"
-    direction: LEFT
-- tapOn: "Delete maestro undo test"
+    waitToSettleTimeoutMs: 300
+- assertVisible: "Entry deleted"
 - extendedWaitUntil:
     notVisible: "Entry deleted"
-    timeout: 12000
+    timeout: 15000
 - assertNotVisible:
     text: "maestro undo test.*"

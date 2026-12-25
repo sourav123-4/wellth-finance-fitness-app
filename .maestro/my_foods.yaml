@@ -7,10 +7,15 @@ name: Save, use and delete one of my foods
 - tapOn: "Progress"
 - scrollUntilVisible:
     element:
-      text: ".*Log Meal.*"
+      text: "Log Meal"
     direction: DOWN
+- waitForAnimationToEnd
 - tapOn:
-    text: ".*Log Meal.*"
+    text: "Log Meal"
+# The food sheet is built on first open, which takes a moment in debug builds.
+- extendedWaitUntil:
+    visible: "Type food"
+    timeout: 10000
 - tapOn: "Type food"
 - scrollUntilVisible:
     element: "Add my food"
@@ -39,7 +44,8 @@ name: Save, use and delete one of my foods
 - tapOn:
     below: "Fat \\(g\\)"
 - inputText: "8"
-- hideKeyboard
+# Enter closes the keyboard; hideKeyboard would press Back if it is already down.
+- pressKey: Enter
 - tapOn: "Save"
 - assertVisible:
     text: "maestro test laddoo.*"

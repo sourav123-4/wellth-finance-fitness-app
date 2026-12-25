@@ -47,6 +47,8 @@ interface FoodScannerModalProps {
   editMeal?: FoodMealLog | null;
   /** The day (YYYY-MM-DD) a new meal is logged on. Defaults to today; an earlier day adds a missed meal. */
   logDate?: string;
+  /** Which way of adding food the sheet opens on: a photo (default) or typing it. */
+  initialTab?: 'photo' | 'text';
 }
 
 type MacroKey = 'calories' | 'protein' | 'carbs' | 'fats';
@@ -93,6 +95,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
   defaultMealType = 'lunch',
   editMeal = null,
   logDate,
+  initialTab = 'photo',
 }) => {
   const { logMeal, updateMeal, meals } = useFitnessApp();
   // Set when a new meal goes to an earlier day ("Yesterday", "25 Nov"); null for today.
@@ -164,7 +167,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
 
   const resetState = () => {
     scanIdRef.current += 1;
-    setActiveTab('photo');
+    setActiveTab(initialTab);
     setInputText('');
     setIsScanning(false);
     setCapturedPhotoUri(null);

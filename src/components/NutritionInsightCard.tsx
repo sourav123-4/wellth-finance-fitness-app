@@ -138,6 +138,7 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
   const logged = week.slice(0, -1).filter(d => d.kcal > 0);
   const avg = logged.length ? Math.round(logged.reduce((s, d) => s + d.kcal, 0) / logged.length) : 0;
   const proteinDays = proteinTarget ? week.filter(d => d.protein >= proteinTarget * 0.9).length : 0;
+  const weekEmpty = week.every(d => d.kcal === 0);
   const weekWeight = useMemo(
     () => weightChange(weightHistory, week[0].iso, week[6].iso, profile.targetWeightKg),
     [weightHistory, week, profile.targetWeightKg],
@@ -244,49 +245,64 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
       {/* Last 7 days: one ring per day, filled to the share of the calorie target eaten */}
       <View style={styles.chartHead}>
         <Text style={[styles.chartTitle, { color: theme.text }]}>Last 7 days</Text>
-        {target ? <Text style={[styles.chartSub, { color: theme.subtle }]}>% of {groupIN(target)} kcal</Text> : null}
+        {target && !weekEmpty ? <Text style={[styles.chartSub, { color: theme.subtle }]}>% of {groupIN(target)} kcal</Text> : null}
       </View>
-      <View style={styles.week}>
-        {week.map((d, i) => {
-          const isToday = i === week.length - 1;
-          const ratio = target ? d.kcal / target : 0;
-          const color = barColor(d.kcal, isToday);
-          return (
-            <View key={d.iso} style={styles.weekCol}>
-              <Text style={[styles.weekDay, { color: isToday ? theme.primary : theme.muted, fontWeight: isToday ? '800' : '700' }]}>
-                {isToday ? 'Today' : d.letter}
-              </Text>
-              <ProgressRing size={38} stroke={4.5} progress={ratio} color={color} track={theme.surfaceAlt}>
-                <Text style={[styles.weekPct, { color: d.kcal ? theme.text : theme.subtle }]}>
-                  {d.kcal && target ? `${Math.round(ratio * 100)}` : '–'}
-                </Text>
-              </ProgressRing>
-              <Text style={[styles.weekKcal, { color: theme.subtle }]} numberOfLines={1}>{d.kcal ? groupIN(d.kcal) : ' '}</Text>
-            </View>
-          );
-        })}
-      </View>
-      <View style={styles.legend}>
-        {[
-          { c: theme.success, t: 'On target' },
-          { c: theme.warning, t: 'A bit off' },
-          { c: theme.danger, t: 'Far off' },
-          { c: theme.surfaceAlt, t: 'Not logged' },
-        ].map(l => (
-          <View key={l.t} style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: l.c }]} />
-            <Text style={[styles.legendText, { color: theme.muted }]}>{l.t}</Text>
+      {weekEmpty ? (
+        <View style={[styles.weekEmpty, { backgroundColor: theme.surfaceAlt }]}>
+          <Text style={styles.weekEmptyEmoji}>🍽️</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.weekEmptyTitle, { color: theme.text }]}>Log a meal to start your week</Text>
+            <Text style={[styles.weekEmptySub, { color: theme.muted }]}>
+              Each day fills a ring here, so you can see how close you got to your target.
+              {weekWeight ? ` ${weekWeight}` : ''}
+            </Text>
           </View>
-        ))}
-      </View>
-      <Text style={[styles.summary, { color: theme.muted }]}>
-        {logged.length
-          ? `Average ${groupIN(avg)} kcal on ${logged.length} logged day${logged.length === 1 ? '' : 's'}${target ? ` (${Math.round((avg / target) * 100)}% of target)` : ''}${proteinTarget ? ` · protein target hit on ${proteinDays} of 7 days` : ''}.`
-          : eaten
-            ? 'Today is the first logged day. Keep logging to see your weekly average.'
-            : 'Log your meals to see how your week is going.'}
-        {weekWeight ? ` ${weekWeight}` : ''}
-      </Text>
+        </View>
+      ) : (
+        <>
+          <View style={styles.week}>
+            {week.map((d, i) => {
+              const isToday = i === week.length - 1;
+              const ratio = target ? d.kcal / target : 0;
+              const color = barColor(d.kcal, isToday);
+              return (
+                <View key={d.iso} style={styles.weekCol}>
+                  <Text style={[styles.weekDay, { color: isToday ? theme.primary : theme.muted, fontWeight: isToday ? '800' : '700' }]}>
+                    {isToday ? 'Today' : d.letter}
+                  </Text>
+                  <ProgressRing size={38} stroke={4.5} progress={ratio} color={color} track={theme.surfaceAlt}>
+                    <Text style={[styles.weekPct, { color: d.kcal ? theme.text : theme.subtle }]}>
+                      {d.kcal && target ? `${Math.round(ratio * 100)}` : '–'}
+                    </Text>
+                  </ProgressRing>
+                  <Text style={[styles.weekKcal, { color: theme.subtle }]} numberOfLines={1}>{d.kcal ? groupIN(d.kcal) : ' '}</Text>
+                </View>
+              );
+            })}
+          </View>
+          <View style={styles.legend}>
+            {[
+              { c: theme.success, t: 'On target' },
+              { c: theme.warning, t: 'A bit off' },
+              { c: theme.danger, t: 'Far off' },
+              { c: theme.surfaceAlt, t: 'Not logged' },
+            ].map(l => (
+              <View key={l.t} style={styles.legendItem}>
+                <View style={[styles.legendDot, { backgroundColor: l.c }]} />
+                <Text style={[styles.legendText, { color: theme.muted }]}>{l.t}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={[styles.summary, { color: theme.muted }]}>
+            {logged.length
+              ? `Average ${groupIN(avg)} kcal on ${logged.length} logged day${logged.length === 1 ? '' : 's'}${target ? ` (${Math.round((avg / target) * 100)}% of target)` : ''}${proteinTarget ? ` · protein target hit on ${proteinDays} of 7 days` : ''}.`
+              : eaten
+                ? 'Today is the first logged day. Keep logging to see your weekly average.'
+                : 'Log your meals to see how your week is going.'}
+            {weekWeight ? ` ${weekWeight}` : ''}
+          </Text>
+        </>
+      )}
     </View>
   );
 }
@@ -338,5 +354,9 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendDot: { width: 9, height: 9, borderRadius: 3 },
   legendText: { fontSize: 11, fontWeight: '600' },
+  weekEmpty: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, padding: 14 },
+  weekEmptyEmoji: { fontSize: 24 },
+  weekEmptyTitle: { fontSize: 14, fontWeight: '800' },
+  weekEmptySub: { fontSize: 12.5, fontWeight: '500', lineHeight: 17, marginTop: 2 },
   summary: { fontSize: 12, lineHeight: 17, marginTop: 8 },
 });
