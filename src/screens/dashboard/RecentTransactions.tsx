@@ -30,10 +30,10 @@ export function RecentTransactions({ theme, transactionsToDisplay, onOpenTab, st
       <View style={styles.ledgerHeaderRow}>
         <View>
           <Text style={[styles.cardTitle, { color: theme.text }]}>
-            Recent Transactions
+            Recent entries
           </Text>
           <Text style={[styles.cardHeaderSub, { color: theme.subtle }]}>
-            {transactionsToDisplay.length > 0 ? 'Latest entries · tap one to edit' : 'No records'}
+            {transactionsToDisplay.length > 0 ? 'Your latest 5 · tap one to edit' : 'Nothing added yet'}
           </Text>
         </View>
         <TouchableOpacity
@@ -46,6 +46,8 @@ export function RecentTransactions({ theme, transactionsToDisplay, onOpenTab, st
             },
           ]}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="View all entries"
         >
           <Text
             style={[
@@ -53,7 +55,7 @@ export function RecentTransactions({ theme, transactionsToDisplay, onOpenTab, st
               { color: theme.primary },
             ]}
           >
-            View All
+            View all
           </Text>
           <AppIcon
             name="arrow-right"
@@ -67,7 +69,7 @@ export function RecentTransactions({ theme, transactionsToDisplay, onOpenTab, st
       {transactionsToDisplay.length === 0 ? (
         <View style={{ paddingVertical: 24, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: theme.subtle, fontSize: 13, fontWeight: '600' }}>
-            No transactions recorded yet
+            Entries you add show up here
           </Text>
         </View>
       ) : (

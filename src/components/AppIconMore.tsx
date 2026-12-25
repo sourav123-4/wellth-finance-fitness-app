@@ -189,10 +189,18 @@ export function drawMoreIcons(name: string, iconSize: number, strokeWidth: numbe
       );
 
     case 'shield-check':
+      // Outline shield with a tick, in the icon's colour like the other line icons
       return (
-        <View style={{ width: iconSize, height: iconSize, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color, fontSize: iconSize * 0.88, lineHeight: iconSize, textAlign: 'center' }}>🛡️</Text>
-        </View>
+        <Svg width={iconSize} height={iconSize} viewBox="0 0 24 24">
+          <Path
+            d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.6 7.5 10 4.4-1.4 7.5-5.4 7.5-10V5.6L12 2.8z"
+            fill="none"
+            stroke={color}
+            strokeWidth={2}
+            strokeLinejoin="round"
+          />
+          <Path d="m8.6 12.1 2.4 2.4 4.6-4.7" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
       );
 
     case 'home':
@@ -381,13 +389,24 @@ export function drawMoreIcons(name: string, iconSize: number, strokeWidth: numbe
       );
 
     case 'download':
-    case 'upload':
+    case 'upload': {
+      // Arrow into (download) or out of (upload) a tray
+      const down = name === 'download';
       return (
-        <View style={{ width: iconSize, height: iconSize, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: strokeWidth, height: iconSize * 0.5, backgroundColor: color, borderRadius: 1 }} />
-          <View style={{ position: 'absolute', bottom: 2, width: iconSize * 0.7, height: strokeWidth, backgroundColor: color, borderRadius: 1 }} />
-        </View>
+        <Svg width={iconSize} height={iconSize} viewBox="0 0 24 24">
+          <Path d={down ? 'M12 3.5v11' : 'M12 14.5v-11'} fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" />
+          <Path
+            d={down ? 'm7.5 10 4.5 4.5 4.5-4.5' : 'm7.5 8 4.5-4.5 4.5 4.5'}
+            fill="none"
+            stroke={color}
+            strokeWidth={2.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <Path d="M4.5 15.5v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
       );
+    }
 
     case 'user':
       return (

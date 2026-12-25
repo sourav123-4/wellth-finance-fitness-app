@@ -1,9 +1,10 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { TouchableOpacity } from '../../components/Touchable';
 import { KeyboardAvoidingView } from '../../components/KeyboardAvoidingView';
-import { AppIcon } from '../../components/AppIcon';
+import { AppIcon, IconName } from '../../components/AppIcon';
 import { Button, DatePickerField, Field, SelectField } from '../../components/UI';
+import { groupIN } from '../../utils/fastFormat';
 import { styles } from '../HisabScreen.styles';
 
 export type HisabEntryModalProps = {
@@ -23,29 +24,46 @@ export type HisabEntryModalProps = {
   onDeleteEditing?: () => void;
 };
 
+type EntryType = 'expense' | 'income' | 'emi';
+
+const TYPES: { key: EntryType; label: string; icon: IconName }[] = [
+  { key: 'expense', label: 'Expense', icon: 'arrow-down' },
+  { key: 'income', label: 'Income', icon: 'arrow-up' },
+  { key: 'emi', label: 'EMI / Bill', icon: 'loans' },
+];
+
+// Five, so they fit on one line under the amount.
+const QUICK_AMOUNTS = [100, 500, 1000, 2000, 5000];
+
 export function HisabEntryModal({ manualModalVisible, cancelManualEdit, setManualModalVisible, sheetBottomPadding, theme, form, manual, setManual, categories, paymentMethods, saveManual, setPhonePeModalOpen, onDeleteEditing }: HisabEntryModalProps) {
+  const editing = Boolean(form.editingTxId);
+  const type: EntryType = manual.type || 'expense';
+  const tone = (t: EntryType) =>
+    t === 'income'
+      ? { color: theme.success, soft: theme.successSoft }
+      : t === 'emi'
+        ? { color: theme.warning, soft: theme.warningSoft }
+        : { color: theme.danger, soft: theme.dangerSoft };
+  const current = tone(type);
+
+  const close = () => {
+    cancelManualEdit();
+    setManualModalVisible(false);
+  };
+
   return (
     <Modal
       visible={manualModalVisible}
       animationType="slide"
       transparent
       statusBarTranslucent navigationBarTranslucent
-      onRequestClose={() => {
-        cancelManualEdit();
-        setManualModalVisible(false);
-      }}
+      onRequestClose={close}
     >
       <KeyboardAvoidingView
         behavior="padding"
         style={styles.modalBackdrop}
       >
-        <Pressable
-          style={styles.modalBackdropPressable}
-          onPress={() => {
-            cancelManualEdit();
-            setManualModalVisible(false);
-          }}
-        />
+        <Pressable style={styles.modalBackdropPressable} onPress={close} />
         <View
           style={[
             styles.modalSheet,
@@ -56,72 +74,57 @@ export function HisabEntryModal({ manualModalVisible, cancelManualEdit, setManua
           ]}
         >
           <View style={styles.modalHandleBar} />
-    
+
           <View style={styles.modalHeader}>
-            <View>
-              <Text style={[styles.modalTitle, { color: theme.text }]}>
-                {form.editingTxId ? 'Edit Entry' : 'New Daily Hisab Entry'}
+            <View style={{ flex: 1 }}>
+              <Text style={[entryStyles.title, { color: theme.text }]}>
+                {editing ? 'Edit entry' : 'Add entry'}
               </Text>
               <Text style={[styles.modalSub, { color: theme.subtle }]}>
-                {form.editingTxId ? 'Modify record values & category' : 'Log custom transaction to ledger'}
+                {editing ? 'Change the amount, category or date' : 'Money in or out, saved to your Hisab'}
               </Text>
             </View>
             <TouchableOpacity
-              onPress={() => {
-                cancelManualEdit();
-                setManualModalVisible(false);
-              }}
+              onPress={close}
               style={[styles.modalCloseBtn, { backgroundColor: theme.surfaceAlt }]}
+              accessibilityLabel="Close"
             >
               <AppIcon name="close" size={14} color={theme.text} />
             </TouchableOpacity>
           </View>
-    
+
           <ScrollView
             showsVerticalScrollIndicator={false}
             style={{ flexShrink: 1 }}
-            contentContainerStyle={{ paddingBottom: 36 }}
+            contentContainerStyle={{ paddingBottom: 36, paddingTop: 4 }}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
           >
-            {/* Type Selector (Expense / Income / EMI) */}
-            <View style={styles.typeSelectorRow}>
-              {(['expense', 'income', 'emi'] as const).map(t => {
-                const active = (manual.type || 'expense') === t;
-                const label = t === 'expense' ? 'Expense' : t === 'income' ? 'Income' : 'EMI / Bill';
+            {/* Expense / Income / EMI */}
+            <View style={[entryStyles.typeRow, { backgroundColor: theme.surfaceAlt }]} accessibilityRole="tablist">
+              {TYPES.map(t => {
+                const active = type === t.key;
+                const c = tone(t.key);
                 return (
                   <TouchableOpacity
-                    key={t}
-                    onPress={() => setManual({ ...manual, type: t })}
+                    key={t.key}
+                    onPress={() => setManual({ ...manual, type: t.key })}
                     style={[
-                      styles.typePillBtn,
-                      active
-                        ? t === 'income'
-                          ? { backgroundColor: theme.success, borderColor: theme.success }
-                          : t === 'emi'
-                          ? { backgroundColor: theme.warning, borderColor: theme.warning }
-                          : { backgroundColor: theme.danger, borderColor: theme.danger }
-                        : {
-                            backgroundColor: theme.surfaceAlt,
-                            borderColor: theme.border,
-                          },
+                      entryStyles.typeBtn,
+                      active && { backgroundColor: theme.surface, borderColor: c.color },
                     ]}
                     activeOpacity={0.8}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
                   >
-                    <Text
-                      style={[
-                        styles.typePillText,
-                        { color: active ? '#ffffff' : theme.text, fontWeight: active ? '800' : '600' },
-                      ]}
-                    >
-                      {label}
-                    </Text>
+                    <AppIcon name={t.icon} size={13} color={active ? c.color : theme.subtle} />
+                    <Text style={[entryStyles.typeText, { color: active ? c.color : theme.muted }]}>{t.label}</Text>
                   </TouchableOpacity>
                 );
               })}
             </View>
-    
-            {manual.type === 'emi' && !form.editingTxId ? (
+
+            {type === 'emi' && !editing ? (
               <View style={{ marginBottom: 12 }}>
                 <View style={styles.typeSelectorRow}>
                   {([
@@ -136,14 +139,14 @@ export function HisabEntryModal({ manualModalVisible, cancelManualEdit, setManua
                         style={[
                           styles.typePillBtn,
                           active
-                            ? { backgroundColor: theme.primary, borderColor: theme.primary }
+                            ? { backgroundColor: theme.primarySoft, borderColor: theme.primary }
                             : { backgroundColor: theme.surfaceAlt, borderColor: theme.border },
                         ]}
                         activeOpacity={0.8}
                         accessibilityRole="button"
                         accessibilityState={{ selected: active }}
                       >
-                        <Text style={[styles.typePillText, { color: active ? '#ffffff' : theme.text, fontWeight: active ? '800' : '600' }]}>
+                        <Text style={[styles.typePillText, { color: active ? theme.primary : theme.text, fontWeight: active ? '800' : '600' }]}>
                           {opt.label}
                         </Text>
                       </TouchableOpacity>
@@ -157,55 +160,50 @@ export function HisabEntryModal({ manualModalVisible, cancelManualEdit, setManua
                 </Text>
               </View>
             ) : null}
-    
+
+            {/* The amount, large, with quick top-ups */}
+            <View style={[entryStyles.amountCard, { backgroundColor: current.soft }]}>
+              <Text style={[entryStyles.amountLabel, { color: theme.muted }]}>Amount</Text>
+              <View style={entryStyles.amountRow}>
+                <Text style={[entryStyles.amountCurrency, { color: current.color }]}>₹</Text>
+                <TextInput
+                  value={manual.amount?.toString() || ''}
+                  onChangeText={(v: string) => setManual({ ...manual, amount: v })}
+                  placeholder="0"
+                  placeholderTextColor={theme.subtle}
+                  keyboardType="decimal-pad"
+                  returnKeyType="done"
+                  autoFocus={!editing}
+                  style={[entryStyles.amountInput, { color: theme.text }]}
+                  accessibilityLabel="Amount in rupees"
+                />
+              </View>
+              <View style={entryStyles.quickRow}>
+                {QUICK_AMOUNTS.map(amt => (
+                  <TouchableOpacity
+                    key={amt}
+                    onPress={() => {
+                      const now = Number(manual.amount) || 0;
+                      setManual({ ...manual, amount: (now + amt).toString() });
+                    }}
+                    style={[entryStyles.quickChip, { backgroundColor: theme.surface }]}
+                    activeOpacity={0.7}
+                    accessibilityLabel={`Add ${amt} rupees`}
+                  >
+                    <Text style={[entryStyles.quickChipText, { color: theme.text }]}>+₹{groupIN(amt)}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
             <Field
-              label="Title / Description"
+              label="What was it for?"
               value={manual.title}
               onChangeText={(v: string) => setManual({ ...manual, title: v })}
-              placeholder="e.g. Room Rent, Tea, Groceries"
-              autoFocus
+              placeholder="e.g. Room rent, tea, groceries"
             />
-    
-            <Field
-              label="Amount (₹)"
-              value={manual.amount?.toString() || ''}
-              onChangeText={(v: string) => setManual({ ...manual, amount: v })}
-              placeholder="0.00"
-              keyboardType="decimal-pad"
-            />
-    
-    
-            {/* Quick Add Amount Badges */}
-            <View style={styles.quickAmountRow}>
-              {[100, 200, 500, 1000, 2000, 5000].map(amt => (
-                <TouchableOpacity
-                  key={amt}
-                  onPress={() => {
-                    const current = Number(manual.amount) || 0;
-                    setManual({ ...manual, amount: (current + amt).toString() });
-                  }}
-                  style={[
-                    styles.quickAmountChip,
-                    {
-                      backgroundColor: theme.primarySoft,
-                      borderColor: theme.primarySoft,
-                    },
-                  ]}
-                  activeOpacity={0.7}
-                >
-                  <Text
-                    style={[
-                      styles.quickAmountChipText,
-                      { color: theme.primary },
-                    ]}
-                  >
-                    +₹{amt}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-    
-            {manual.type === 'emi' && manual.emiBought && !form.editingTxId ? (
+
+            {type === 'emi' && manual.emiBought && !editing ? (
               <Field
                 label="Number of months (optional)"
                 value={manual.emiMonths || ''}
@@ -214,43 +212,50 @@ export function HisabEntryModal({ manualModalVisible, cancelManualEdit, setManua
                 keyboardType="number-pad"
               />
             ) : null}
-    
-            <SelectField
-              label="Category"
-              value={manual.category || categories[0] || 'Food'}
-              options={categories}
-              onChange={(v: string) => setManual({ ...manual, category: v })}
-            />
-    
-            <SelectField
-              label="Payment Method"
-              value={manual.paymentMethod || paymentMethods[0] || 'UPI'}
-              options={paymentMethods}
-              onChange={(v: string) => setManual({ ...manual, paymentMethod: v })}
-            />
-            {manual.paymentMethod === 'Credit Card' && manual.type !== 'income' && !(manual.type === 'emi' && manual.emiBought) ? (
-              <Text style={{ color: theme.subtle, fontSize: 12, lineHeight: 17, marginTop: -4, marginBottom: 12 }}>
+
+            <View style={entryStyles.twoCol}>
+              <View style={entryStyles.col}>
+                <SelectField
+                  label="Category"
+                  value={manual.category || categories[0] || 'Food'}
+                  options={categories}
+                  onChange={(v: string) => setManual({ ...manual, category: v })}
+                />
+              </View>
+              <View style={entryStyles.col}>
+                <SelectField
+                  label="Paid with"
+                  value={manual.paymentMethod || paymentMethods[0] || 'UPI'}
+                  options={paymentMethods}
+                  onChange={(v: string) => setManual({ ...manual, paymentMethod: v })}
+                />
+              </View>
+            </View>
+            {manual.paymentMethod === 'Credit Card' && type !== 'income' && !(type === 'emi' && manual.emiBought) ? (
+              <Text style={{ color: theme.subtle, fontSize: 12, lineHeight: 17, marginTop: 2, marginBottom: 8 }}>
                 Added to the card's dues in Loans & EMIs, not cut from your balance. Name the bank (e.g. "IDFC") in the title or notes to pick the card.
               </Text>
             ) : null}
-    
+
             <DatePickerField
-              label="Transaction Date"
+              label="Date"
               value={manual.date}
               onChange={(v: string) => setManual({ ...manual, date: v })}
             />
-    
+
+            <View style={{ height: 8 }} />
             <Field
-              label="Notes (Optional)"
+              label="Notes (optional)"
               value={manual.notes || ''}
               onChangeText={(v: string) => setManual({ ...manual, notes: v })}
-              placeholder="Add contextual details..."
+              placeholder="Anything to remember about it"
             />
-    
-            <View style={{ height: 16 }} />
-    
+
+            <View style={{ height: 10 }} />
+
             <Button
-              label={form.editingTxId ? 'Update Entry' : 'Save Hisab Entry'}
+              label={editing ? 'Update Entry' : 'Save Entry'}
+              icon="check"
               onPress={() => {
                 const saved = saveManual();
                 if (saved !== false) {
@@ -258,8 +263,8 @@ export function HisabEntryModal({ manualModalVisible, cancelManualEdit, setManua
                 }
               }}
             />
-    
-            {form.editingTxId ? (
+
+            {editing ? (
               onDeleteEditing ? (
                 <TouchableOpacity
                   style={[styles.deleteEntryBtn, { borderColor: theme.dangerSoft, backgroundColor: theme.dangerSoft }]}
@@ -274,26 +279,16 @@ export function HisabEntryModal({ manualModalVisible, cancelManualEdit, setManua
               ) : null
             ) : (
               <TouchableOpacity
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: '#5f259f',
-                  borderRadius: 14,
-                  paddingVertical: 13,
-                  marginTop: 10,
-                  gap: 8,
-                }}
+                style={[entryStyles.upiBtn, { borderColor: theme.primary }]}
                 onPress={() => {
                   setManualModalVisible(false);
                   setPhonePeModalOpen(true);
                 }}
                 activeOpacity={0.8}
+                accessibilityRole="button"
               >
-                <Text style={{ fontSize: 16 }}>🟣</Text>
-                <Text style={{ color: '#ffffff', fontWeight: '800', fontSize: 14 }}>
-                  Pay via PhonePe & Auto-Save
-                </Text>
+                <AppIcon name="scan" size={15} color={theme.primary} />
+                <Text style={[entryStyles.upiBtnText, { color: theme.primary }]}>Pay by UPI & Save</Text>
               </TouchableOpacity>
             )}
           </ScrollView>
@@ -302,3 +297,99 @@ export function HisabEntryModal({ manualModalVisible, cancelManualEdit, setManua
     </Modal>
   );
 }
+
+const entryStyles = StyleSheet.create({
+  title: {
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  typeRow: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    padding: 4,
+    gap: 4,
+    marginBottom: 12,
+  },
+  typeBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  typeText: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  amountCard: {
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 14,
+    marginBottom: 14,
+  },
+  amountLabel: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  amountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
+  amountCurrency: {
+    fontSize: 30,
+    fontWeight: '800',
+  },
+  amountInput: {
+    flex: 1,
+    fontSize: 34,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    paddingVertical: 4,
+    fontVariant: ['tabular-nums'],
+  },
+  quickRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
+  },
+  quickChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  quickChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  twoCol: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  col: {
+    flex: 1,
+    minWidth: 0,
+  },
+  upiBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    paddingVertical: 13,
+    marginTop: 10,
+  },
+  upiBtnText: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+});

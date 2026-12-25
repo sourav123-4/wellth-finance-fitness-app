@@ -590,11 +590,6 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingBottom: 8,
   },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
   modalSub: {
     fontSize: 11.5,
     fontWeight: '500',
@@ -615,23 +610,6 @@ export const styles = StyleSheet.create({
   },
   typePillText: {
     fontSize: 12,
-  },
-  quickAmountRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginVertical: 4,
-    marginBottom: 10,
-  },
-  quickAmountChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  quickAmountChipText: {
-    fontSize: 11,
-    fontWeight: '700',
   },
   loadMoreBtn: {
     paddingVertical: 12,

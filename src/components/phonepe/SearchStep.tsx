@@ -29,7 +29,9 @@ export function SearchStep({ theme, searchQuery, setSearchQuery, setStep, isSear
           },
         ]}
       >
-        <Text style={{ fontSize: 16, marginRight: 8 }}>🔍</Text>
+        <View style={{ marginRight: 8 }}>
+          <AppIcon name="search" size={17} color={theme.subtle} />
+        </View>
         <TextInput
           style={[styles.searchTextInput, { color: theme.text }]}
           placeholder="Enter mobile number, UPI ID, or name"
@@ -40,11 +42,11 @@ export function SearchStep({ theme, searchQuery, setSearchQuery, setStep, isSear
         />
         {searchQuery.length > 0 ? (
           <TouchableOpacity onPress={() => setSearchQuery('')} style={{ padding: 4 }}>
-            <AppIcon name="x" size={16} color={theme.subtle} />
+            <AppIcon name="close" size={14} color={theme.subtle} />
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity onPress={() => setStep('qr_scan')} style={{ padding: 4 }}>
-            <Text style={{ fontSize: 16 }}>📷</Text>
+          <TouchableOpacity onPress={() => setStep('qr_scan')} style={{ padding: 4 }} accessibilityLabel="Scan a QR code">
+            <AppIcon name="scan" size={18} color="#7c3aed" />
           </TouchableOpacity>
         )}
       </View>
@@ -58,11 +60,6 @@ export function SearchStep({ theme, searchQuery, setSearchQuery, setStep, isSear
             ? 'RECENT UPI TRANSFERS'
             : 'PAY ANYONE'}
         </Text>
-        {!isSearching && (
-          <TouchableOpacity onPress={() => setStep('qr_scan')}>
-            <Text style={styles.scanQrLinkText}>📷 Scan Any QR</Text>
-          </TouchableOpacity>
-        )}
       </View>
     
       {/* Contacts List */}

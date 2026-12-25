@@ -50,7 +50,7 @@ export function LoanFormModal({ addModalVisible, setAddModalVisible, sheetBottom
     
             <View style={styles.modalHeader}>
               <View>
-                <Text style={[styles.modalTitle, { color: theme.text }]}>{editingLoanId ? 'Edit Loan / EMI' : 'Add New Loan / EMI'}</Text>
+                <Text style={[styles.modalTitle, { color: theme.text }]}>{editingLoanId ? 'Edit loan or EMI' : 'Add a loan or EMI'}</Text>
                 <Text style={[styles.modalSub, { color: theme.subtle }]}>
                   Track loan repayment, principal balance and monthly EMI
                 </Text>
@@ -72,7 +72,7 @@ export function LoanFormModal({ addModalVisible, setAddModalVisible, sheetBottom
             >
               {/* Lender Selector Chips */}
               <View style={styles.modalSection}>
-                <Text style={[styles.modalFieldLabel, { color: theme.text }]}>Bank / Lender</Text>
+                <Text style={[styles.modalFieldLabel, { color: theme.muted }]}>Bank or lender</Text>
                 <View style={styles.lenderChipsRow}>
                   {['IDFC Bank', 'HDFC Bank', 'SBI Bank', 'Bajaj Finserv', 'ICICI Bank', 'Axis Bank'].map(b => {
                     const sel = loanForm.lender === b;
@@ -104,7 +104,7 @@ export function LoanFormModal({ addModalVisible, setAddModalVisible, sheetBottom
     
               {/* Loan Name */}
               <Field
-                label="Loan Name *"
+                label="Loan name *"
                 value={loanForm.name}
                 onChangeText={v => setLoanForm({ ...loanForm, name: v })}
                 placeholder="e.g. IDFC Credit Card Loan, Car EMI..."
@@ -115,7 +115,7 @@ export function LoanFormModal({ addModalVisible, setAddModalVisible, sheetBottom
               <View style={styles.twoColsRow}>
                 <View style={{ flex: 1 }}>
                   <Field
-                    label="Remaining Amount (₹) *"
+                    label="Amount left to pay (₹) *"
                     value={loanForm.remaining}
                     onChangeText={v => setLoanForm({ ...loanForm, remaining: v })}
                     placeholder="0.00"
@@ -124,7 +124,7 @@ export function LoanFormModal({ addModalVisible, setAddModalVisible, sheetBottom
                 </View>
                 <View style={{ flex: 1 }}>
                   <Field
-                    label="Total Principal (₹)"
+                    label="Total principal (₹)"
                     value={loanForm.principal}
                     onChangeText={v => setLoanForm({ ...loanForm, principal: v })}
                     placeholder="0.00"
@@ -146,7 +146,7 @@ export function LoanFormModal({ addModalVisible, setAddModalVisible, sheetBottom
                 </View>
                 <View style={{ flex: 1 }}>
                   <Field
-                    label="EMI Due Day (1-31)"
+                    label="EMI due day (1–31)"
                     value={loanForm.emiDay}
                     onChangeText={v => setLoanForm({ ...loanForm, emiDay: v })}
                     placeholder="5"
@@ -243,7 +243,7 @@ export function LoanFormModal({ addModalVisible, setAddModalVisible, sheetBottom
     
               <View style={{ marginTop: 16, marginBottom: 24 }}>
                 <Button
-                  label="Save Loan Account"
+                  label={editingLoanId ? 'Save Changes' : 'Save Loan'}
                   onPress={handleSaveLoan}
                   tone="primary"
                 />

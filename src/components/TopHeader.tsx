@@ -106,13 +106,13 @@ export const TopHeader = React.memo(function TopHeader({
     <View style={styles.rightActionsRow}>
       <TouchableOpacity
         activeOpacity={0.75}
-        style={styles.titanPill}
+        style={[styles.titanPill, { backgroundColor: theme.primarySoft, borderColor: `${theme.primary}55` }]}
         onPress={() => setAppMode('fitness')}
         accessibilityLabel="Switch to TitanFit"
         hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
       >
-        <Text style={styles.titanPillIcon}>💪</Text>
-        <Text style={styles.titanPillText}>TitanFit</Text>
+        <AppIcon name="dumbbell" size={13} color={theme.primary} />
+        <Text style={[styles.titanPillText, { color: theme.primary }]}>TitanFit</Text>
       </TouchableOpacity>
       <TouchableOpacity
         onPress={onOpenProfile || onOpenDrawer}
@@ -266,16 +266,13 @@ const styles = StyleSheet.create({
   titanPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(91, 79, 233, 0.10)',
-    borderColor: 'rgba(91, 79, 233, 0.45)',
+    gap: 5,
     borderWidth: 1,
     borderRadius: 11,
     paddingHorizontal: 9,
     paddingVertical: 6,
   },
-  titanPillIcon: { fontSize: 12 },
-  titanPillText: { color: '#6D62F0', fontWeight: '800', fontSize: 12 },
+  titanPillText: { fontWeight: '800', fontSize: 12 },
   avatarMiniCircle: {
     width: 36,
     height: 36,

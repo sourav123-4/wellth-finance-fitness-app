@@ -24,7 +24,6 @@ export const styles = StyleSheet.create({
     paddingBottom: 16,
     overflow: 'hidden',
   },
-  wOrb: { position: 'absolute', borderRadius: 999 },
   wHeroTop: {
     flexDirection: 'row',
     alignItems: 'center',

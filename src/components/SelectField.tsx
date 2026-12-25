@@ -57,7 +57,7 @@ export const SelectField = React.memo(function SelectField({
   return (
     <View style={styles.container}>
       {label ? (
-        <Text style={[styles.label, { color: theme.muted }]}>{label.toUpperCase()}</Text>
+        <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
       ) : null}
 
       <TouchableOpacity
@@ -144,10 +144,9 @@ const styles = StyleSheet.create({
     marginVertical: 4,
   },
   label: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-    marginBottom: 5,
+    fontSize: 12.5,
+    fontWeight: '700',
+    marginBottom: 6,
   },
   button: {
     flexDirection: 'row',

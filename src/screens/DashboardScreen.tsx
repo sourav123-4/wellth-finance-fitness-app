@@ -15,6 +15,7 @@ import { formatMonthLabel, localDateISO } from '../utils/date';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 import { shareMonthReport } from '../services/shareMonthReport';
 import { WellthTodayCard } from '../components/WellthTodayCard';
+import { HeroGlow } from '../components/HeroGlow';
 import { cmpStr } from '../utils/fastFormat';
 import { styles } from './DashboardScreen.styles';
 import { ImportCsvModal } from './dashboard/ImportCsvModal';
@@ -23,6 +24,7 @@ import { MerchantReportModal } from './dashboard/MerchantReportModal';
 import { RecentTransactions } from './dashboard/RecentTransactions';
 import { CashFlowCard } from './dashboard/CashFlowCard';
 import { getCategoryVisual } from './hisab/TransactionRowCard';
+import { requestNewEntry } from './hisab/newEntryRequest';
 
 const DONUT_SIZE = 150;
 
@@ -323,9 +325,7 @@ export const DashboardScreen = React.memo(function DashboardScreen({
 
       {/* 1. WELLTH BALANCE CARD: the month at a glance */}
       <View style={[styles.wHero, { backgroundColor: theme.hero, borderColor: theme.heroBorder }]}>
-        {/* soft decorative circles, like a bank card */}
-        <View pointerEvents="none" style={[styles.wOrb, { width: 220, height: 220, top: -90, right: -70, backgroundColor: theme.primary, opacity: 0.35 }]} />
-        <View pointerEvents="none" style={[styles.wOrb, { width: 140, height: 140, top: 40, right: -60, backgroundColor: '#ffffff', opacity: 0.05 }]} />
+        <HeroGlow radius={23} accent="#34d399" />
         <View style={styles.wHeroTop}>
           <View style={styles.wBrandRow}>
             <View style={styles.wBrandDot} />
@@ -410,17 +410,30 @@ export const DashboardScreen = React.memo(function DashboardScreen({
       <View style={[styles.wActions, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
         {([
           { label: 'Scan & pay', icon: 'scan', onPress: () => setPhonePeModalOpen(true), strong: true },
-          { label: 'Add entry', icon: 'plus', onPress: () => onAddTransaction?.() },
-          { label: pdfBusy ? 'Making…' : 'Statement', icon: 'document', onPress: handlePrintPdfStatement },
-          { label: 'Export', icon: 'share', onPress: handleExportCsv },
-          { label: 'Udhar', icon: 'debts', onPress: () => onOpenTab?.('debts') },
-          { label: 'Merchants', icon: 'building', onPress: () => setActiveReportModal('merchant') },
-          { label: 'Yearly', icon: 'calendar', onPress: () => setActiveReportModal('yearly') },
-          { label: 'Import', icon: 'circle-arrow-down', onPress: () => setActiveReportModal('bank_csv') },
-        ] as { label: string; icon: IconName; onPress: () => void; strong?: boolean }[]).map(action => (
+          {
+            label: 'Add entry',
+            icon: 'plus',
+            tint: '#10b981',
+            onPress: () => {
+              requestNewEntry();
+              onAddTransaction?.();
+            },
+          },
+          { label: pdfBusy ? 'Making…' : 'Statement', icon: 'document', tint: '#0ea5e9', onPress: handlePrintPdfStatement },
+          { label: 'Export', icon: 'upload', tint: '#f59e0b', onPress: handleExportCsv },
+          { label: 'Udhar', icon: 'debts', tint: '#ec4899', onPress: () => onOpenTab?.('debts') },
+          { label: 'Payees', icon: 'users', tint: '#8b5cf6', onPress: () => setActiveReportModal('merchant') },
+          { label: 'Yearly', icon: 'calendar', tint: '#6366f1', onPress: () => setActiveReportModal('yearly') },
+          { label: 'Import', icon: 'download', tint: '#14b8a6', onPress: () => setActiveReportModal('bank_csv') },
+        ] as { label: string; icon: IconName; tint?: string; onPress: () => void; strong?: boolean }[]).map(action => (
           <TouchableOpacity key={action.label} style={styles.wAction} onPress={action.onPress} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={action.label}>
-            <View style={[styles.wActionIcon, { backgroundColor: action.strong ? theme.primary : theme.primarySoft }]}>
-              <AppIcon name={action.icon} size={20} color={action.strong ? theme.primaryText : theme.primary} />
+            <View
+              style={[
+                styles.wActionIcon,
+                { backgroundColor: action.strong ? theme.primary : `${action.tint || theme.primary}${theme.dark ? '29' : '1A'}` },
+              ]}
+            >
+              <AppIcon name={action.icon} size={20} color={action.strong ? theme.primaryText : action.tint || theme.primary} />
             </View>
             <Text style={[styles.wActionText, { color: theme.text }]} numberOfLines={1}>
               {action.label}
@@ -577,7 +590,7 @@ export const DashboardScreen = React.memo(function DashboardScreen({
       >
         <View style={styles.cardHeaderRow}>
           <Text style={[styles.cardTitle, { color: theme.text }]}>
-            Expenses by Category
+            Spending by category
           </Text>
           <Text style={[styles.cardHeaderSub, { color: theme.subtle }]}>
             {categoryData.length} categories

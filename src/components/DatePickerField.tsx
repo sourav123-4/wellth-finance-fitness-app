@@ -10,6 +10,7 @@ import {
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useAppTheme } from '../theme/appTheme';
 import { AppIcon } from './AppIcon';
+import { formatDayHeading, formatWeekdayDate } from '../utils/date';
 
 const dateToValue = (value?: string) => {
   const parsed = value ? new Date(`${value}T00:00:00`) : new Date();
@@ -21,6 +22,13 @@ const formatDate = (date: Date) => {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+};
+
+/** "Today · Fri, 25 Dec", "Sat, 6 Dec" or "Fri, 31 Oct 2025" for a YYYY-MM-DD value; anything else as it is. */
+const friendlyDate = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const heading = formatDayHeading(value);
+  return heading === 'Today' || heading === 'Yesterday' ? `${heading} · ${formatWeekdayDate(value)}` : heading;
 };
 
 export const DatePickerField = React.memo(function DatePickerField({
@@ -50,7 +58,7 @@ export const DatePickerField = React.memo(function DatePickerField({
   return (
     <View style={styles.container}>
       {label ? (
-        <Text style={[styles.label, { color: theme.muted }]}>{label.toUpperCase()}</Text>
+        <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
       ) : null}
 
       <Pressable
@@ -71,10 +79,10 @@ export const DatePickerField = React.memo(function DatePickerField({
           ]}
           numberOfLines={1}
         >
-          {value || placeholder}
+          {value ? friendlyDate(value) : placeholder}
         </Text>
         <View style={[styles.iconWrap, { backgroundColor: theme.surfaceAlt }]}>
-          <AppIcon name="planner" size={13} color={theme.primary} />
+          <AppIcon name="calendar" size={13} color={theme.primary} />
         </View>
       </Pressable>
 
@@ -95,10 +103,9 @@ const styles = StyleSheet.create({
     marginVertical: 4,
   },
   label: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-    marginBottom: 5,
+    fontSize: 12.5,
+    fontWeight: '700',
+    marginBottom: 6,
   },
   button: {
     flexDirection: 'row',

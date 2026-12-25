@@ -80,7 +80,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
           >
               {/* Category Selection Chips */}
               <View style={styles.modalSection}>
-                <Text style={[styles.modalFieldLabel, { color: theme.text }]}>Category</Text>
+                <Text style={[styles.modalFieldLabel, { color: theme.muted }]}>Category</Text>
                 <View style={styles.categoryChipsRow}>
                   {[FD_CATEGORY, RD_CATEGORY, SAVINGS_BOX_CATEGORY, 'Mutual Fund', 'Equity / Stocks', PPF_CATEGORY, 'Gold / Crypto', 'IPO', 'Derivatives'].map(cat => {
                     const sel = invForm.category === cat;
@@ -112,7 +112,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
     
               {/* Asset Name Field */}
               <Field
-                label="Asset / Fund Name *"
+                label="Asset or fund name *"
                 value={invForm.name}
                 onChangeText={v => setInvForm({ ...invForm, name: v })}
                 placeholder="e.g. Parag Parikh Flexi Cap, Tata Motors..."
@@ -122,7 +122,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
               {/* Platform Selector Chips (a savings box is kept at home) */}
               {!isBox ? (
               <View style={styles.modalSection}>
-                <Text style={[styles.modalFieldLabel, { color: theme.text }]}>Platform</Text>
+                <Text style={[styles.modalFieldLabel, { color: theme.muted }]}>Platform</Text>
                 <View style={styles.categoryChipsRow}>
                   {['Groww', 'Zerodha', 'SBI MF', 'Upstox', 'Angel One', 'IndMoney'].map(plat => {
                     const sel = invForm.platform === plat;
@@ -189,7 +189,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
               <View style={styles.twoColsRow}>
                 <View style={{ flex: 1 }}>
                   <Field
-                    label={isFD ? 'Value today / maturity (₹)' : isRD ? 'Value today (₹)' : 'Current Value (₹) *'}
+                    label={isFD ? 'Value today / maturity (₹)' : isRD ? 'Value today (₹)' : 'Current value (₹) *'}
                     value={invForm.currentValue}
                     onChangeText={v => setInvForm({ ...invForm, currentValue: v })}
                     placeholder="0.00"
@@ -198,7 +198,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
                 </View>
                 <View style={{ flex: 1 }}>
                   <Field
-                    label={isFD ? 'Deposit amount (₹) *' : isRD ? 'Deposited so far (₹)' : 'Total Invested (₹)'}
+                    label={isFD ? 'Deposit amount (₹) *' : isRD ? 'Deposited so far (₹)' : 'Total invested (₹)'}
                     value={invForm.totalInvested}
                     onChangeText={v => setInvForm({ ...invForm, totalInvested: v })}
                     placeholder="0.00"
@@ -211,7 +211,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
               {/* Monthly SIP / RD deposit (an FD is one deposit, so it has none) */}
               {!isFD && !isBox ? (
               <Field
-                label={isRD ? 'Monthly RD deposit (₹) *' : 'Monthly SIP Amount (₹) (Optional)'}
+                label={isRD ? 'Monthly RD deposit (₹) *' : 'Monthly SIP (₹, optional)'}
                 value={invForm.monthlySip}
                 onChangeText={v => setInvForm({ ...invForm, monthlySip: v })}
                 placeholder={isRD ? 'e.g. 2000' : '0.00 (leave 0 if not a recurring SIP)'}
@@ -330,7 +330,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
     
               {/* Investment Status (Active vs Completed / All Done) */}
               <View style={styles.modalSection}>
-                <Text style={[styles.modalFieldLabel, { color: theme.text }]}>Status</Text>
+                <Text style={[styles.modalFieldLabel, { color: theme.muted }]}>Status</Text>
                 <View style={styles.categoryChipsRow}>
                   {[
                     { key: 'active', label: 'Active' },

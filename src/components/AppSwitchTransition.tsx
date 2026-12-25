@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { AppMode } from '../navigation/AppModeContext';
 
-const BRAND: Record<AppMode, { name: string; tagline: string; emoji: string; colors: [string, string] }> = {
-  // Both apps share the Wellth purple.
-  hisab: { name: 'Daily Hisab', tagline: 'Your money', emoji: '💰', colors: ['#2A2480', '#5B4FE9'] },
-  fitness: { name: 'TitanFit', tagline: 'Your fitness', emoji: '💪', colors: ['#2A2480', '#5B4FE9'] },
+const BRAND: Record<AppMode, { name: string; tagline: string; emoji: string; colors: [string, string]; accent: string }> = {
+  // Both apps share the Wellth purple; the second glow tells them apart.
+  hisab: { name: 'Daily Hisab', tagline: 'Your money', emoji: '💰', colors: ['#2A2480', '#5B4FE9'], accent: '#38bdf8' },
+  fitness: { name: 'TitanFit', tagline: 'Your fitness', emoji: '💪', colors: ['#2A2480', '#5B4FE9'], accent: '#34d399' },
 };
 
 /**
@@ -26,6 +27,7 @@ export function AppSwitchTransition({
   const [content] = useState(() => new Animated.Value(1));
   const running = useRef<Animated.CompositeAnimation | null>(null);
   const mountedAt = useRef(Date.now());
+  const { width, height } = useWindowDimensions();
 
   useEffect(() => {
     if (mode === shownMode) return;
@@ -65,7 +67,21 @@ export function AppSwitchTransition({
       <Animated.View style={[styles.root, { transform: [{ scale: content }] }]}>{children(shownMode)}</Animated.View>
       {brand ? (
         <Animated.View pointerEvents="auto" style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: brand.colors[0], opacity: cover }]}>
-          <View style={[styles.glow, { backgroundColor: brand.colors[1] }]} />
+          {/* Soft light from two corners, like the cards at the top of each screen */}
+          <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+            <Defs>
+              <RadialGradient id="switchGlowTop" cx="50%" cy="50%" r="50%">
+                <Stop offset="0" stopColor={brand.colors[1]} stopOpacity={0.95} />
+                <Stop offset="1" stopColor={brand.colors[1]} stopOpacity={0} />
+              </RadialGradient>
+              <RadialGradient id="switchGlowBottom" cx="50%" cy="50%" r="50%">
+                <Stop offset="0" stopColor={brand.accent} stopOpacity={0.32} />
+                <Stop offset="1" stopColor={brand.accent} stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Circle cx={width} cy={0} r={Math.max(width, 380)} fill="url(#switchGlowTop)" />
+            <Circle cx={0} cy={height} r={Math.max(width * 0.9, 340)} fill="url(#switchGlowBottom)" />
+          </Svg>
           <Animated.View
             style={[
               styles.badge,
@@ -77,7 +93,9 @@ export function AppSwitchTransition({
               },
             ]}
           >
-            <Text style={styles.emoji}>{brand.emoji}</Text>
+            <View style={styles.emojiTile}>
+              <Text style={styles.emoji}>{brand.emoji}</Text>
+            </View>
             <Text style={styles.name}>{brand.name}</Text>
             <Text style={styles.tagline}>{brand.tagline}</Text>
           </Animated.View>
@@ -90,9 +108,19 @@ export function AppSwitchTransition({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   cover: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  glow: { position: 'absolute', width: 520, height: 520, borderRadius: 260, top: -180, right: -200, opacity: 0.55 },
   badge: { alignItems: 'center' },
-  emoji: { fontSize: 54, marginBottom: 10 },
+  emojiTile: {
+    width: 92,
+    height: 92,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  emoji: { fontSize: 46 },
   name: { color: '#ffffff', fontSize: 30, fontWeight: '900', letterSpacing: 0.3 },
   tagline: { color: 'rgba(255,255,255,0.85)', fontSize: 15, fontWeight: '700', marginTop: 4 },
 });

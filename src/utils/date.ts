@@ -59,6 +59,13 @@ export function formatDayHeading(dateStr?: string, now: Date = new Date()) {
   return `${WEEKDAYS[new Date(y, m - 1, d).getDay()]}, ${info.label}`;
 }
 
+/** "Fri, 25 Dec" for a YYYY-MM-DD date: weekday, day and month, never "Today" or a year. */
+export function formatWeekdayDate(dateStr: string) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return dateStr;
+  return `${WEEKDAYS[new Date(y, m - 1, d).getDay()]}, ${d} ${MONTHS[m - 1]}`;
+}
+
 /** "2026-10" → "Oct 2026"; anything else is returned unchanged. */
 export function formatMonthLabel(monthIso?: string) {
   const [y, m] = (monthIso || '').split('-').map(Number);

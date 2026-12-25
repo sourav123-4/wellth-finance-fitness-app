@@ -597,21 +597,21 @@ function AddSalaryModal({
             showsVerticalScrollIndicator={false}
           >
             <Field
-              label="Employer / Income Source"
+              label="Employer or income source"
               value={form.salCompany || ''}
               onChangeText={v => setForm({ ...form, salCompany: v })}
               placeholder="e.g. Acme Corp / Tech Freelance"
               autoFocus
             />
             <Field
-              label="Cycle Month"
+              label="Salary month"
               value={form.salMonth || currentMonth}
               onChangeText={v => setForm({ ...form, salMonth: v })}
               placeholder="YYYY-MM (e.g. 2026-09)"
             />
             <View style={styles.formRow2}>
               <Field
-                label="Gross Pay"
+                label="Gross pay"
                 value={form.salGross || ''}
                 onChangeText={v => setForm({ ...form, salGross: v })}
                 placeholder="Gross CTC"
@@ -627,7 +627,7 @@ function AddSalaryModal({
             </View>
 
             <Field
-              label="Net Take-Home"
+              label="Net take-home"
               value={form.salNet || ''}
               onChangeText={v => setForm({ ...form, salNet: v })}
               placeholder="Auto-calculated if blank"

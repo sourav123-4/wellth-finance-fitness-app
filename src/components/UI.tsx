@@ -142,7 +142,7 @@ export function Field({
 
   return (
     <View style={[styles.fieldWrap, compact && styles.fieldWrapCompact, containerStyle]}>
-      {label ? <Text style={[styles.label, { color: theme.muted }]}>{label.toUpperCase()}</Text> : null}
+      {label ? <Text style={[styles.label, { color: theme.muted }]}>{label}</Text> : null}
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -537,7 +537,7 @@ export function ChipRow({
 const styles = StyleSheet.create({
   fieldWrap: { flex: 1, marginBottom: 12, minWidth: 132 },
   fieldWrapCompact: { minWidth: '100%' },
-  label: { fontSize: 11, fontWeight: '900', letterSpacing: 0.6, marginBottom: 6 },
+  label: { fontSize: 12.5, fontWeight: '700', marginBottom: 6 },
   input: {
     borderWidth: 1,
     borderRadius: 12,

@@ -7,7 +7,7 @@ import { ACTIVE_ENV } from '../../config/active-env';
 import { cleanAuthError, loginWithEmail, loginWithGoogleIdToken, logoutUser as firebaseLogout, registerWithEmail, resetPassword, updateUserProfile } from '../../services/firebase';
 import { setActiveCloudUid } from '../../services/sync';
 import { HisabState, Tab } from '../../types';
-import { AuthGate } from '../../components/AuthGate';
+import { AuthGate, RESET_EMAIL_SENT } from '../../components/AuthGate';
 import { getAppTheme } from '../../theme/appTheme';
 import { LOCAL_DATA_OWNER } from '../../services/dataOwner';
 import { LOCAL_ONLY_KEY, CACHED_USER_KEY, defaultState, emptySyncedItems } from './helpers';
@@ -45,10 +45,8 @@ export function useHisabAuth(h: Stage7) {
     action
       .then((loggedUser: any) => {
         showToast({
-          title: authMode === 'register' ? 'Account Created' : 'Welcome Back!',
-          message: authMode === 'register'
-            ? 'Account registered successfully.'
-            : `Signed in as ${loggedUser?.displayName || loggedUser?.email || authForm.email}`,
+          title: authMode === 'register' ? 'Account created' : 'Welcome back',
+          message: `Signed in as ${loggedUser?.displayName || loggedUser?.email || authForm.email}`,
           type: 'success',
         });
       })
@@ -66,11 +64,11 @@ export function useHisabAuth(h: Stage7) {
     resetPassword(authForm.email)
       .then(() => {
         showToast({
-          title: 'Password Reset',
-          message: `Reset email sent to ${authForm.email}`,
+          title: 'Reset email sent',
+          message: `Check ${authForm.email} for a link to set a new password`,
           type: 'success',
         });
-        setAuthError('Password reset email sent.');
+        setAuthError(RESET_EMAIL_SENT);
       })
       .catch(err => setAuthError(cleanAuthError(err)))
       .finally(() => setAuthBusy(false));
@@ -115,7 +113,7 @@ export function useHisabAuth(h: Stage7) {
       }
       const loggedUser = await loginWithGoogleIdToken(response.data.idToken);
       showToast({
-        title: 'Welcome Back!',
+        title: 'Welcome back',
         message: `Signed in with Google as ${loggedUser?.displayName || loggedUser?.email || 'User'}`,
         type: 'success',
       });
@@ -165,8 +163,8 @@ export function useHisabAuth(h: Stage7) {
     setIsLocked(false);
     await switchDataOwner(null);
     showToast({
-      title: 'Logged Out',
-      message: 'You have been logged out successfully.',
+      title: 'Signed out',
+      message: 'You are signed out on this phone.',
       type: 'info',
     });
   }, [handleSetLocalOnly, showToast, switchDataOwner, savePending, backUpNow]);
@@ -176,13 +174,13 @@ export function useHisabAuth(h: Stage7) {
       await updateUserProfile(displayName);
       setUser((current: any) => current ? { ...current, displayName } : current);
       showToast({
-        title: 'Profile Updated',
-        message: 'Your name has been updated successfully.',
+        title: 'Profile updated',
+        message: 'Your name is saved.',
         type: 'success',
       });
     } catch (err: any) {
       showToast({
-        title: 'Update Failed',
+        title: 'Could not update profile',
         message: err?.message || 'Could not update profile',
         type: 'danger',
       });
@@ -195,13 +193,13 @@ export function useHisabAuth(h: Stage7) {
       try {
         await resetPassword(user.email);
         showToast({
-          title: 'Password Reset Sent',
-          message: `A reset email has been sent to ${user.email}`,
+          title: 'Reset email sent',
+          message: `Check ${user.email} for a link to set a new password`,
           type: 'success',
         });
       } catch (err: any) {
         showToast({
-          title: 'Reset Failed',
+          title: 'Could not send reset email',
           message: err?.message || 'Could not send reset email',
           type: 'danger',
         });
@@ -231,8 +229,8 @@ export function useHisabAuth(h: Stage7) {
         switchDataOwner(LOCAL_DATA_OWNER);
         handleSetLocalOnly(true);
         showToast({
-          title: 'Offline Mode Active',
-          message: 'Using Daily Hisab locally on this device',
+          title: 'Offline mode on',
+          message: 'Your records stay on this phone only',
           type: 'info',
         });
       }}

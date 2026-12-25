@@ -515,20 +515,20 @@ export const PlannerScreen = React.memo(function PlannerScreen({
             subtitle="Divide shared bills & automatically record udhar dues"
           >
             <Field
-              label="Expense Title"
+              label="Expense name"
               value={form.splitTitle || ''}
               onChangeText={v => setForm({ ...form, splitTitle: v })}
               placeholder="e.g. Dinner party, Goa trip stay"
             />
             <Field
-              label="Total Bill Amount"
+              label="Total bill amount"
               value={form.splitAmount || ''}
               onChangeText={v => setForm({ ...form, splitAmount: v })}
               placeholder="Total amount in ₹"
               keyboardType="numeric"
             />
             <Field
-              label="Friends (Comma separated)"
+              label="Friends (separate with commas)"
               value={form.splitPeople || ''}
               onChangeText={v => setForm({ ...form, splitPeople: v })}
               placeholder="e.g. Rahul, Amit, Priya"
@@ -622,21 +622,21 @@ export const PlannerScreen = React.memo(function PlannerScreen({
               showsVerticalScrollIndicator={false}
             >
               <Field
-                label="Goal Name"
+                label="Goal name"
                 value={form.goalName || ''}
                 onChangeText={v => setForm({ ...form, goalName: v })}
                 placeholder="e.g. Emergency Fund, New Bike"
               />
               <View style={styles.formRow2}>
                 <Field
-                  label="Target Amount"
+                  label="Target amount"
                   value={form.goalTarget || ''}
                   onChangeText={v => setForm({ ...form, goalTarget: v })}
                   placeholder="Target ₹"
                   keyboardType="numeric"
                 />
                 <Field
-                  label="Saved So Far"
+                  label="Saved so far"
                   value={form.goalCurrent || ''}
                   onChangeText={v => setForm({ ...form, goalCurrent: v })}
                   placeholder="Current ₹"
@@ -645,14 +645,14 @@ export const PlannerScreen = React.memo(function PlannerScreen({
               </View>
               <View style={styles.formRow2}>
                 <Field
-                  label="Monthly Contribution"
+                  label="Monthly contribution"
                   value={form.goalMonthly || ''}
                   onChangeText={v => setForm({ ...form, goalMonthly: v })}
                   placeholder="Monthly ₹"
                   keyboardType="numeric"
                 />
                 <DatePickerField
-                  label="Target Date"
+                  label="Target date"
                   value={form.goalDate || ''}
                   placeholder="Select date"
                   onChange={v => setForm({ ...form, goalDate: v })}
@@ -697,7 +697,7 @@ export const PlannerScreen = React.memo(function PlannerScreen({
               showsVerticalScrollIndicator={false}
             >
               <Field
-                label="Subscription / Bill Name"
+                label="Subscription or bill name"
                 value={form.recTitle || ''}
                 onChangeText={v => setForm({ ...form, recTitle: v })}
                 placeholder="e.g. Netflix, Broadband, Gym"
@@ -711,7 +711,7 @@ export const PlannerScreen = React.memo(function PlannerScreen({
               />
               <View style={styles.formRow2}>
                 <Field
-                  label="Day of Month (1-31)"
+                  label="Day of the month (1–31)"
                   value={form.recDay || ''}
                   onChangeText={v => setForm({ ...form, recDay: v })}
                   placeholder="e.g. 5"
@@ -828,20 +828,20 @@ export const PlannerScreen = React.memo(function PlannerScreen({
               showsVerticalScrollIndicator={false}
             >
               <Field
-                label="Card Name"
+                label="Card name"
                 value={form.cardName || ''}
                 onChangeText={v => setForm({ ...form, cardName: v })}
                 placeholder="e.g. Regalia Gold, Amazon Pay ICICI"
               />
               <View style={styles.formRow2}>
                 <Field
-                  label="Bank Name"
+                  label="Bank name"
                   value={form.cardBank || ''}
                   onChangeText={v => setForm({ ...form, cardBank: v })}
                   placeholder="HDFC / SBI / ICICI"
                 />
                 <Field
-                  label="Total Credit Limit"
+                  label="Total credit limit"
                   value={form.cardLimit || ''}
                   onChangeText={v => setForm({ ...form, cardLimit: v })}
                   placeholder="Limit in ₹"
@@ -850,7 +850,7 @@ export const PlannerScreen = React.memo(function PlannerScreen({
               </View>
               <View style={styles.formRow2}>
                 <Field
-                  label={editingCardId ? 'Due right now' : 'Current Outstanding'}
+                  label={editingCardId ? 'Due right now' : 'Current outstanding'}
                   value={form.cardOutstanding || ''}
                   onChangeText={v => setForm({ ...form, cardOutstanding: v })}
                   placeholder="Outstanding ₹"

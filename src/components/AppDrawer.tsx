@@ -18,6 +18,7 @@ import { ModuleItem, Tab } from '../types';
 import { useAppTheme } from '../theme/appTheme';
 import { AppIcon, IconName } from './AppIcon';
 import { useAppMode } from '../navigation/AppModeContext';
+import { HeroGlow } from './HeroGlow';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const DRAWER_WIDTH = Math.min(310, Math.round(SCREEN_WIDTH * 0.8));
@@ -57,7 +58,7 @@ export type FitnessDrawerConfig = {
 const getInitials = (name: string) => {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return 'G';
-  return (parts.length >= 2 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2)).toUpperCase();
+  return (parts.length >= 2 ? parts[0][0] + parts[1][0] : parts[0][0]).toUpperCase();
 };
 
 export const AppDrawer = React.memo(function AppDrawer({
@@ -207,8 +208,8 @@ export const AppDrawer = React.memo(function AppDrawer({
         ]}
       >
         {/* Header: brand + account */}
-        <View style={[styles.header, { paddingTop: Math.max(insets.top + 12, 40) }]}>
-          <View style={[styles.headerGlow, { backgroundColor: theme.primary }]} />
+        <View style={[styles.header, { backgroundColor: theme.hero, paddingTop: Math.max(insets.top + 12, 40) }]}>
+          <HeroGlow accent={fitness ? '#34d399' : '#38bdf8'} />
           <View style={styles.brandRow}>
             <View style={styles.logoBox}>
               <Image source={require('../../assets/app_logo.png')} style={styles.logoImage} resizeMode="cover" />
@@ -231,7 +232,7 @@ export const AppDrawer = React.memo(function AppDrawer({
               else onOpenAuth();
             }}
           >
-            <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
+            <View style={[styles.avatar, { backgroundColor: theme.primary, borderColor: 'rgba(255,255,255,0.35)' }]}>
               <Text style={styles.avatarText}>{getInitials(displayName)}</Text>
             </View>
             <View style={{ flex: 1 }}>
@@ -331,7 +332,7 @@ export const AppDrawer = React.memo(function AppDrawer({
 
         {/* Footer */}
         <View style={[styles.footer, { borderTopColor: theme.borderSoft || theme.border, paddingBottom: Math.max(insets.bottom + 10, 16) }]}>
-          {signedIn || localOnly ? (
+          {signedIn ? (
             <TouchableOpacity
               onPress={() => {
                 onClose();
@@ -340,8 +341,8 @@ export const AppDrawer = React.memo(function AppDrawer({
               style={[styles.logoutBtn, { backgroundColor: theme.dangerSoft || 'rgba(239,68,68,0.12)' }]}
               activeOpacity={0.75}
             >
-              <AppIcon name="logout" size={15} color={theme.danger || theme.danger} />
-              <Text style={[styles.logoutText, { color: theme.danger || theme.danger }]}>{signedIn ? 'Sign out' : 'Leave offline mode'}</Text>
+              <AppIcon name="logout" size={15} color={theme.danger} />
+              <Text style={[styles.logoutText, { color: theme.danger }]}>Sign out</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
@@ -351,9 +352,10 @@ export const AppDrawer = React.memo(function AppDrawer({
               }}
               style={[styles.logoutBtn, { backgroundColor: theme.primary }]}
               activeOpacity={0.8}
+              accessibilityRole="button"
             >
-              <AppIcon name="user" size={15} color="#ffffff" />
-              <Text style={[styles.logoutText, { color: '#ffffff' }]}>Sign in to sync</Text>
+              <AppIcon name="cloud" size={15} color={theme.primaryText} />
+              <Text style={[styles.logoutText, { color: theme.primaryText }]}>Sign in to back up</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -384,19 +386,9 @@ const styles = StyleSheet.create({
     elevation: 24,
   },
   header: {
-    backgroundColor: '#0f172a',
     paddingHorizontal: 16,
     paddingBottom: 16,
     overflow: 'hidden',
-  },
-  headerGlow: {
-    position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    opacity: 0.35,
-    top: -120,
-    right: -90,
   },
   brandRow: {
     flexDirection: 'row',
@@ -449,6 +441,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },

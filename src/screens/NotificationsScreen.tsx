@@ -13,7 +13,9 @@ import { HisabState, Tab } from '../types';
 import { AppIcon, IconName } from '../components/AppIcon';
 import { isLoanActive } from '../utils/loans';
 import { getRemindersEnabled, setRemindersEnabled, syncDueReminders } from '../services/dueReminders';
-import { groupIN } from '../utils/fastFormat';
+import { groupIN, ordinal } from '../utils/fastFormat';
+import { formatMonthLabel } from '../utils/date';
+import { isRunningSip } from '../utils/investmentEntry';
 
 const NOTIFS_READ_KEY = 'dailyhisab.notifications.read.v1';
 const NOTIFS_DISMISSED_KEY = 'dailyhisab.notifications.dismissed.v1';
@@ -62,12 +64,12 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
         if (isLoanActive(loan) && loan.monthlyEmi > 0) {
           list.push({
             id: `loan-emi-${loan.id}`,
-            title: `${loan.name} EMI Due`,
-            description: `${formatCurrency(loan.monthlyEmi, currency)} monthly installment is scheduled for auto-debit on ${loan.emiDay || 10}th of this month (${loan.lender || 'Bank'}).`,
+            title: `${loan.name} EMI due`,
+            description: `${formatCurrency(loan.monthlyEmi, currency)} EMI is due on the ${ordinal(loan.emiDay || 10)} of this month (${loan.lender || 'Bank'}).`,
             category: 'emi',
             time: 'Upcoming',
             isRead: false,
-            actionText: 'View Loan Details →',
+            actionText: 'View loan →',
             tabTarget: 'loans',
           });
         }
@@ -90,23 +92,23 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
           if (ratio >= 1.0) {
             list.push({
               id: `budget-exceeded-${cat}`,
-              title: `${cat} Budget Exceeded! ⚠️`,
+              title: `${cat} budget crossed`,
               description: `You've spent ${formatCurrency(spent, currency)} of your ${formatCurrency(numLimit, currency)} monthly limit (${Math.round(ratio * 100)}% used).`,
               category: 'budget',
-              time: 'Recent',
+              time: 'This month',
               isRead: false,
-              actionText: 'Adjust Budget Limits →',
+              actionText: 'Adjust budget limits →',
               tabTarget: 'budgets',
             });
           } else if (ratio >= 0.75) {
             list.push({
               id: `budget-warning-${cat}`,
-              title: `${cat} Budget Alert (75%+ Reached)`,
+              title: `${cat} budget ${Math.round(ratio * 100)}% used`,
               description: `You've spent ${formatCurrency(spent, currency)} of your ${formatCurrency(numLimit, currency)} limit. ${formatCurrency(numLimit - spent, currency)} remaining.`,
               category: 'budget',
-              time: '1d ago',
+              time: 'This month',
               isRead: false,
-              actionText: 'Manage Budgets →',
+              actionText: 'Manage budgets →',
               tabTarget: 'budgets',
             });
           }
@@ -120,18 +122,18 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
           if (debt.type === 'lent') {
             list.push({
               id: `debt-lent-${debt.id}`,
-              title: `Udhar Collection: ${debt.personName}`,
+              title: `Collect from ${debt.personName}`,
               description: `${formatCurrency(remaining, currency)} is pending collection from ${debt.personName}${debt.dueDate ? ` (Due: ${debt.dueDate})` : ''}.`,
               category: 'debt',
               time: 'Pending',
               isRead: false,
-              actionText: 'View Udhar Ledger →',
+              actionText: 'View Udhar →',
               tabTarget: 'debts',
             });
           } else {
             list.push({
               id: `debt-borrowed-${debt.id}`,
-              title: `Udhar Payment Due: ${debt.personName}`,
+              title: `Pay back ${debt.personName}`,
               description: `${formatCurrency(remaining, currency)} payable to ${debt.personName}${debt.dueDate ? ` (Due: ${debt.dueDate})` : ''}.`,
               category: 'debt',
               time: 'Pending',
@@ -148,12 +150,12 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
         if (sal.status === 'credited') {
           list.push({
             id: `salary-credited-${sal.id}`,
-            title: `Salary Credited: ${sal.monthYear}`,
-            description: `${formatCurrency(sal.netAmount, currency)} net salary credited from ${sal.company || 'Employer'}. Take-home updated.`,
+            title: `Salary credited for ${formatMonthLabel(sal.monthYear)}`,
+            description: `${formatCurrency(sal.netAmount, currency)} take-home from ${sal.company || 'your employer'}.`,
             category: 'income',
             time: sal.receivedDate || 'This month',
             isRead: true,
-            actionText: 'View Salary Record →',
+            actionText: 'View salary →',
             tabTarget: 'salary',
           });
         }
@@ -161,15 +163,15 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
 
       // 5. Active Investment SIPs
       (state.investments || []).forEach((inv) => {
-        if (Number(inv.monthlySip || 0) > 0) {
+        if (Number(inv.monthlySip || 0) > 0 && isRunningSip(inv)) {
           list.push({
             id: `sip-${inv.id}`,
-            title: `${inv.name} SIP Queued`,
-            description: `${formatCurrency(inv.monthlySip, currency)} monthly SIP investment order scheduled via ${inv.platform || 'Portfolio'}.`,
+            title: `${inv.name} SIP`,
+            description: `${formatCurrency(inv.monthlySip, currency)} a month via ${inv.platform || 'your platform'}. Mark it paid in Investments when it goes.`,
             category: 'invest',
             time: 'Monthly',
             isRead: true,
-            actionText: 'View Investments →',
+            actionText: 'View investments →',
             tabTarget: 'invest',
           });
         }
@@ -181,12 +183,12 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
         if (dues > 0) {
           list.push({
             id: `cc-bill-${card.id}`,
-            title: `${card.bank} ${card.name} Due`,
-            description: `${formatCurrency(dues, currency)} to pay. Payment due on ${card.dueDay || 20}th.`,
+            title: `${card.bank} ${card.name} bill due`,
+            description: `${formatCurrency(dues, currency)} to pay, due on the ${ordinal(card.dueDay || 20)}.`,
             category: 'card',
-            time: 'Payment Due',
+            time: 'Payment due',
             isRead: false,
-            actionText: 'View Planner & Cards →',
+            actionText: 'View planner & cards →',
             tabTarget: 'planner',
           });
         }
@@ -198,12 +200,12 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
         if (pct >= 50) {
           list.push({
             id: `goal-milestone-${goal.id}`,
-            title: `Savings Goal Progress: ${goal.name} 🎯`,
+            title: `${goal.name}: ${pct}% saved`,
             description: `You've achieved ${pct}% of your ${formatCurrency(goal.targetAmount, currency)} goal (${formatCurrency(goal.currentAmount, currency)} saved).`,
             category: 'system',
             time: 'Milestone',
             isRead: true,
-            actionText: 'View Savings Goals →',
+            actionText: 'View savings goals →',
             tabTarget: 'planner',
           });
         }
@@ -222,7 +224,7 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
         category: 'security',
         time: 'Active',
         isRead: true,
-        actionText: 'View Sync & Backup →',
+        actionText: 'Open sync & backup →',
         tabTarget: 'budgets',
       });
     }
@@ -334,17 +336,17 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
   ): { icon: IconName; bg: string; color: string; label: string } => {
     switch (category) {
       case 'emi':
-        return { icon: 'loans', bg: 'rgba(239, 68, 68, 0.12)', color: theme.danger, label: 'EMI Due' };
+        return { icon: 'loans', bg: 'rgba(239, 68, 68, 0.12)', color: theme.danger, label: 'EMI due' };
       case 'card':
-        return { icon: 'loans', bg: 'rgba(244, 63, 94, 0.12)', color: theme.danger, label: 'Card Due' };
+        return { icon: 'loans', bg: 'rgba(244, 63, 94, 0.12)', color: theme.danger, label: 'Card due' };
       case 'debt':
-        return { icon: 'debts', bg: 'rgba(234, 88, 12, 0.12)', color: theme.warning, label: 'Udhar Due' };
+        return { icon: 'debts', bg: 'rgba(234, 88, 12, 0.12)', color: theme.warning, label: 'Udhar due' };
       case 'income':
         return { icon: 'salary', bg: 'rgba(16, 185, 129, 0.12)', color: theme.success, label: 'Income' };
       case 'budget':
         return { icon: 'bills', bg: 'rgba(245, 158, 11, 0.12)', color: theme.warning, label: 'Budget' };
       case 'security':
-        return { icon: 'shield-check', bg: 'rgba(59, 130, 246, 0.12)', color: theme.accent, label: 'Cloud Sync' };
+        return { icon: 'shield-check', bg: 'rgba(59, 130, 246, 0.12)', color: theme.accent, label: 'Cloud sync' };
       case 'invest':
         return { icon: 'stocks', bg: 'rgba(6, 182, 212, 0.12)', color: '#06b6d4', label: 'Investment' };
       case 'system':
@@ -371,17 +373,17 @@ export const NotificationsScreen = React.memo(function NotificationsScreen({
           </View>
           <View>
             <View style={styles.summaryTitleRow}>
-              <Text style={[styles.summaryTitle, { color: theme.text }]}>Activity & Alerts</Text>
+              <Text style={[styles.summaryTitle, { color: theme.text }]}>Activity & alerts</Text>
               {unreadCount > 0 && (
                 <View style={[styles.unreadCountPill, { backgroundColor: theme.accent }]}>
-                  <Text style={styles.unreadCountText}>{unreadCount} New</Text>
+                  <Text style={styles.unreadCountText}>{unreadCount} new</Text>
                 </View>
               )}
             </View>
             <Text style={[styles.summarySubtitle, { color: theme.subtle }]}>
               {unreadCount > 0
                 ? `${unreadCount} unread notification${unreadCount > 1 ? 's' : ''}`
-                : 'All notifications are up to date'}
+                : 'You are all caught up'}
             </Text>
           </View>
         </View>

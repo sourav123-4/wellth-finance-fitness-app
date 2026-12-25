@@ -85,12 +85,12 @@ export const FitnessHeader = React.memo(function FitnessHeader({
           ) : null}
           <TouchableOpacity
             onPress={onSwitchToHisab}
-            style={[styles.modePill, { backgroundColor: 'rgba(139,124,246,0.14)', borderColor: '#8B7CF6' }]}
+            style={[styles.modePill, { backgroundColor: theme.primarySoft, borderColor: `${theme.primary}55` }]}
             activeOpacity={0.75}
             accessibilityLabel="Switch to Daily Hisab"
           >
-            <Text style={styles.modeEmoji}>💰</Text>
-            <Text style={styles.modeText}>Hisab</Text>
+            <AppIcon name="hisab" size={13} color={theme.primary} />
+            <Text style={[styles.modeText, { color: theme.primary }]}>Hisab</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={onOpenProfile}
@@ -174,17 +174,13 @@ const styles = StyleSheet.create({
   modePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 5,
   },
-  modeEmoji: {
-    fontSize: 12,
-  },
   modeText: {
-    color: '#8B7CF6',
     fontWeight: '800',
     fontSize: 11,
   },

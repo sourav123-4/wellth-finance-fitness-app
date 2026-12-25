@@ -29,7 +29,7 @@ export function CashFlowCard({ theme, currentMonth, cashFlowChartScale, onOpenTa
     >
       <View style={styles.cardHeaderRow}>
         <Text style={[styles.cardTitle, { color: theme.text }]}>
-          Monthly Cash Flow Breakdown
+          Cash flow
         </Text>
         <Text style={[styles.cardHeaderSub, { color: theme.subtle }]}>
           {formatMonthLabel(currentMonth)}
@@ -201,7 +201,7 @@ export function CashFlowCard({ theme, currentMonth, cashFlowChartScale, onOpenTa
                   style={[styles.barColumnLabel, { color: theme.text }]}
                   numberOfLines={1}
                 >
-                  Daily Exp
+                  Spent
                 </Text>
               </View>
             </TouchableOpacity>
@@ -261,7 +261,7 @@ export function CashFlowCard({ theme, currentMonth, cashFlowChartScale, onOpenTa
                   style={[styles.barColumnLabel, { color: theme.text }]}
                   numberOfLines={1}
                 >
-                  Invest
+                  Invested
                 </Text>
               </View>
             </TouchableOpacity>
@@ -321,7 +321,7 @@ export function CashFlowCard({ theme, currentMonth, cashFlowChartScale, onOpenTa
                   style={[styles.barColumnLabel, { color: theme.text }]}
                   numberOfLines={1}
                 >
-                  EMIs Paid
+                  EMIs
                 </Text>
               </View>
             </TouchableOpacity>

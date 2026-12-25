@@ -102,11 +102,6 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.8,
   },
-  scanQrLinkText: {
-    color: '#7c3aed',
-    fontSize: 12,
-    fontWeight: '700',
-  },
   contactCard: {
     flexDirection: 'row',
     alignItems: 'center',

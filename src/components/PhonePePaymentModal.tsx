@@ -481,16 +481,16 @@ export const PhonePePaymentModal = React.memo(function PhonePePaymentModal({
                 <View style={{ marginLeft: 10, flex: 1 }}>
                   <Text style={styles.headerTitleText}>
                     {step === 'qr_scan'
-                      ? 'Scan any QR Code'
+                      ? 'Scan a QR code'
                       : step === 'show_qr'
-                      ? 'Scan QR to Pay'
+                      ? 'Scan to pay'
                       : step === 'transfer'
                       ? 'Pay with UPI'
                       : step === 'confirm_save'
                       ? 'Save to Hisab'
                       : step === 'waiting_return'
                       ? 'Finish in your UPI app'
-                      : 'Send Money via UPI'}
+                      : 'Send money by UPI'}
                   </Text>
                   <Text style={styles.headerSubtitleText} numberOfLines={1}>
                     {step === 'qr_scan'
@@ -513,7 +513,7 @@ export const PhonePePaymentModal = React.memo(function PhonePePaymentModal({
                   onPress={() => setStep('qr_scan')}
                   activeOpacity={0.8}
                 >
-                  <Text style={{ fontSize: 16 }}>📷</Text>
+                  <AppIcon name="scan" size={15} color="#ffffff" />
                   <Text style={styles.qrHeaderBtnText}>Scan QR</Text>
                 </TouchableOpacity>
               )}
@@ -530,7 +530,7 @@ export const PhonePePaymentModal = React.memo(function PhonePePaymentModal({
                 {!cameraPermission?.granted ? (
                   <View style={styles.permissionBox}>
                     <Text style={{ fontSize: 40, marginBottom: 12 }}>📷</Text>
-                    <Text style={styles.permissionTitle}>Camera Permission Required</Text>
+                    <Text style={styles.permissionTitle}>Allow camera access</Text>
                     <Text style={styles.permissionSub}>
                       Allow Wellth camera access to scan any PhonePe, Google Pay, Paytm, or BharatPe QR code.
                     </Text>

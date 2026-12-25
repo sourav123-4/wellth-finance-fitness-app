@@ -1,5 +1,6 @@
 import React, { createContext, ReactNode, useContext, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppToast } from '../components/AppToast';
+import { AppThemeProvider } from '../theme/appTheme';
 import { categories, paymentMethods, modules, numeric, defaultState, parseHisab } from './hisab/helpers';
 import type { HisabAppContextType } from './hisab/contextType';
 import type { Hisab } from './hisab/hisab';
@@ -323,7 +324,10 @@ export function HisabAppProvider({ children }: { children: ReactNode }) {
     <HisabStoreContext.Provider value={store}>
       <HisabAppContext.Provider value={contextValue}>
         {children}
-        <AppToast toast={toast} onDismiss={dismissToast} />
+        {/* Outside the screens' theme provider, so it gets the chosen theme here. */}
+        <AppThemeProvider themeName={state.theme}>
+          <AppToast toast={toast} onDismiss={dismissToast} />
+        </AppThemeProvider>
       </HisabAppContext.Provider>
     </HisabStoreContext.Provider>
   );

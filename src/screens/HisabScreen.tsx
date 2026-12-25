@@ -16,6 +16,7 @@ import { SAVINGS_BOX_CATEGORY } from '../utils/investmentEntry';
 import { styles } from './HisabScreen.styles';
 import { HisabEntryModal } from './hisab/HisabEntryModal';
 import { HisabFilterModal } from './hisab/HisabFilterModal';
+import { useNewEntryRequest } from './hisab/newEntryRequest';
 import { isEmiTx, TransactionRowCard } from './hisab/TransactionRowCard';
 import { BankAlertsReview } from '../components/hisab/BankAlertsReview';
 
@@ -327,6 +328,9 @@ export const HisabScreen = React.memo(function HisabScreen({
     setManualModalVisible(true);
   };
 
+  // Home's "Add entry" lands here with the form already open.
+  useNewEntryRequest(handleOpenNewEntry);
+
   const handleEditEntry = useCallback((tx: Transaction) => {
     editTransaction(tx);
     setManualModalVisible(true);
@@ -385,10 +389,10 @@ export const HisabScreen = React.memo(function HisabScreen({
           </View>
           <View style={styles.smartHeaderText}>
             <Text style={[styles.smartTitleText, { color: theme.primary }]}>
-              AI Smart Quick Entry
+              Quick add
             </Text>
             <Text style={[styles.smartSubText, { color: theme.subtle }]}>
-              Type or say it; amount and category are picked up
+              Type or say it — amount and category are picked up
             </Text>
           </View>
         </View>

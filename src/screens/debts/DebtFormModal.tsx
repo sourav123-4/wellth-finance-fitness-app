@@ -47,7 +47,7 @@ export function DebtFormModal({ addModalVisible, setAddModalVisible, sheetBottom
     
           <View style={styles.modalHeader}>
             <View>
-              <Text style={[styles.modalTitle, { color: theme.text }]}>{editingId ? 'Edit Udhar Record' : 'Add Udhar Record'}</Text>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>{editingId ? 'Edit Udhar' : 'Add Udhar'}</Text>
               <Text style={[styles.modalSub, { color: theme.subtle }]}>
                 Track money given to or taken from friends and family
                 </Text>
@@ -112,7 +112,7 @@ export function DebtFormModal({ addModalVisible, setAddModalVisible, sheetBottom
     
               {/* Person Name */}
               <Field
-                label="Person Name *"
+                label="Person's name *"
                 value={debtForm.personName}
                 onChangeText={v => setDebtForm({ ...debtForm, personName: v })}
                 placeholder="e.g. Tapas Mamu, Rahul Sharma..."
@@ -171,14 +171,14 @@ export function DebtFormModal({ addModalVisible, setAddModalVisible, sheetBottom
     
               {/* Due Date & Notes */}
               <Field
-                label="Due / Expected Return Date"
+                label="Due or return date"
                 value={debtForm.dueDate}
                 onChangeText={v => setDebtForm({ ...debtForm, dueDate: v })}
                 placeholder="e.g. 15 Sep 2026, Next week, Anytime"
               />
     
               <Field
-                label="Reason / Notes"
+                label="Reason or note"
                 value={debtForm.notes}
                 onChangeText={v => setDebtForm({ ...debtForm, notes: v })}
                 placeholder="e.g. For urgent medical work, dinner share..."
@@ -186,7 +186,7 @@ export function DebtFormModal({ addModalVisible, setAddModalVisible, sheetBottom
     
               <View style={{ marginTop: 16, marginBottom: 24 }}>
                 <Button
-                  label={editingId ? 'Save Changes' : 'Save Udhar Record'}
+                  label={editingId ? 'Save Changes' : 'Save Udhar'}
                   onPress={handleSaveDebt}
                   tone="primary"
                 />

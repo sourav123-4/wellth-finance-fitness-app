@@ -543,7 +543,7 @@ export function useHisabCloud(h: Stage1) {
     }
     showToast({ title: 'Backing up…', message: 'Sending your latest records to the cloud.', type: 'info', duration: 1500 });
     const left = await flushPending();
-    if (left === 0) showToast({ title: 'All backed up ✓', message: 'Every record is safe in the cloud.', type: 'success' });
+    if (left === 0) showToast({ title: 'All backed up', message: 'Every record is safe in the cloud.', type: 'success' });
     else if (left > 0) {
       showToast({ title: 'Could not reach the cloud', message: `${left} ${left === 1 ? 'record is' : 'records are'} saved on this phone and will retry automatically. Try mobile data if your Wi-Fi blocks it.`, type: 'warning', duration: 4500 });
       scheduleFlush(20000);

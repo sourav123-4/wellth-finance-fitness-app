@@ -117,7 +117,7 @@ export function useHisabEffects(h: Stage8) {
     budgetToastTimer.current = setTimeout(() => {
       showToast({
         type: worst.level === 100 ? 'danger' : 'warning',
-        title: worst.level === 100 ? `${worst.category} budget crossed ⚠️` : `${worst.category} budget 80% used`,
+        title: worst.level === 100 ? `${worst.category} budget crossed` : `${worst.category} budget 80% used`,
         message:
           `${formatMoney(worst.spent, state.currency)} of ${formatMoney(worst.limit, state.currency)} this month` +
           (worst.level === 100
