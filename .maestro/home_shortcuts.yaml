@@ -1,0 +1,23 @@
+appId: com.dailyhisab.mobile
+name: Home shortcuts open and close under More
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Available this month"
+    timeout: 20000
+- assertVisible: "Scan & pay"
+- assertVisible: "Add entry"
+- assertVisible: "Udhar"
+- assertNotVisible: "Payees"
+- tapOn: "More shortcuts"
+- assertVisible: "Statement"
+- assertVisible: "Export"
+- assertVisible: "Payees"
+- assertVisible: "Yearly"
+- assertVisible: "Import"
+- tapOn: "Fewer shortcuts"
+- assertNotVisible: "Payees"
+- scrollUntilVisible:
+    element: "Last 6 months"
+    direction: DOWN

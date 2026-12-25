@@ -13,6 +13,7 @@ import { photoDemoFrames } from '../data/exercisePhotoDemos';
 import { localDemoVideo } from '../data/exerciseLocalVideos';
 import { MuscleBodyThumb, muscleTargetsFor } from './MuscleBodyMap';
 
+import { AppIcon } from './AppIcon';
 const SPEEDS = [0.5, 1] as const;
 
 type Source = 'pending' | 'exercisedb' | 'local' | 'none';
@@ -157,7 +158,9 @@ export function ExerciseVideoPlayer({ exercise, compact = false }: { exercise: E
             ) : !photoPlaying ? (
               <View style={styles.pausedOverlay}>
                 <View style={styles.bigPlay}>
-                  <Text style={styles.bigPlayIcon}>▶</Text>
+                  <View style={styles.bigPlayIcon}>
+                    <AppIcon name="play" size={24} color="#ffffff" />
+                  </View>
                 </View>
               </View>
             ) : null}
@@ -181,7 +184,9 @@ export function ExerciseVideoPlayer({ exercise, compact = false }: { exercise: E
             ) : !playing ? (
               <View style={styles.pausedOverlay}>
                 <View style={styles.bigPlay}>
-                  <Text style={styles.bigPlayIcon}>▶</Text>
+                  <View style={styles.bigPlayIcon}>
+                    <AppIcon name="play" size={24} color="#ffffff" />
+                  </View>
                 </View>
               </View>
             ) : null}
@@ -224,7 +229,8 @@ export function ExerciseVideoPlayer({ exercise, compact = false }: { exercise: E
               style={[styles.controlBtn, { backgroundColor: theme.primary }]}
               activeOpacity={0.8}
             >
-              <Text style={[styles.controlBtnText, { color: theme.primaryText }]}>{playingNow ? '❚❚  Pause' : '▶  Play'}</Text>
+              <AppIcon name={playingNow ? 'pause' : 'play'} size={15} color={theme.primaryText} />
+              <Text style={[styles.controlBtnText, { color: theme.primaryText }]}>{playingNow ? 'Pause' : 'Play'}</Text>
             </TouchableOpacity>
             <View style={[styles.speedGroup, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
               {SPEEDS.map(s => (
@@ -252,7 +258,8 @@ export function ExerciseVideoPlayer({ exercise, compact = false }: { exercise: E
           style={[styles.youtubeBtn, { borderColor: theme.borderSoft }]}
           activeOpacity={0.8}
         >
-          <Text style={[styles.youtubeText, { color: theme.text }]}>▶ Full tutorial</Text>
+          <AppIcon name="play" size={13} color={theme.text} />
+          <Text style={[styles.youtubeText, { color: theme.text }]}>Full Tutorial</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -360,8 +367,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bigPlayIcon: {
-    color: '#ffffff',
-    fontSize: 22,
     marginLeft: 3,
   },
   offlineOverlay: {
@@ -410,6 +415,9 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   controlBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 12,
@@ -434,6 +442,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   youtubeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     marginLeft: 'auto',
     paddingHorizontal: 12,
     paddingVertical: 8,

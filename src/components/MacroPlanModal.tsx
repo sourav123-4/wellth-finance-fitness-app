@@ -15,6 +15,7 @@ import { useAppTheme } from '../theme/appTheme';
 import { analyzeFoodWithGemini, FoodNutritionAnalysis } from '../services/geminiAiService';
 import { useSheetBottomPadding } from './useSheetBottomPadding';
 
+import { groupIN } from '../utils/fastFormat';
 interface MacroPlanModalProps {
   visible: boolean;
   profile: UserProfile;
@@ -214,7 +215,7 @@ export const MacroPlanModal: React.FC<MacroPlanModalProps> = ({
                     <View style={[styles.macroDot, { backgroundColor: '#2DB3A6' }]} />
                     <View style={styles.macroInfo}>
                       <Text style={[styles.macroName, { color: theme.text }]}>Protein (Muscle Building)</Text>
-                      <Text style={[styles.macroDetail, { color: theme.muted }]}>2.2g / kg • {proteinCalories} kcal</Text>
+                      <Text style={[styles.macroDetail, { color: theme.muted }]}>2.2g / kg • {groupIN(proteinCalories)} kcal</Text>
                     </View>
                     <Text style={[styles.macroGrams, { color: '#2DB3A6' }]}>{targetProteinGrams}g</Text>
                   </View>
@@ -224,7 +225,7 @@ export const MacroPlanModal: React.FC<MacroPlanModalProps> = ({
                     <View style={[styles.macroDot, { backgroundColor: '#D9B45A' }]} />
                     <View style={styles.macroInfo}>
                       <Text style={[styles.macroName, { color: theme.text }]}>Carbohydrates (Gym Fuel)</Text>
-                      <Text style={[styles.macroDetail, { color: theme.muted }]}>{carbsCalories} kcal</Text>
+                      <Text style={[styles.macroDetail, { color: theme.muted }]}>{groupIN(carbsCalories)} kcal</Text>
                     </View>
                     <Text style={[styles.macroGrams, { color: '#D9B45A' }]}>{targetCarbsGrams}g</Text>
                   </View>
@@ -234,7 +235,7 @@ export const MacroPlanModal: React.FC<MacroPlanModalProps> = ({
                     <View style={[styles.macroDot, { backgroundColor: '#D98AB0' }]} />
                     <View style={styles.macroInfo}>
                       <Text style={[styles.macroName, { color: theme.text }]}>Healthy Fats (Hormones)</Text>
-                      <Text style={[styles.macroDetail, { color: theme.muted }]}>25% ratio • {fatCalories} kcal</Text>
+                      <Text style={[styles.macroDetail, { color: theme.muted }]}>25% ratio • {groupIN(fatCalories)} kcal</Text>
                     </View>
                     <Text style={[styles.macroGrams, { color: '#D98AB0' }]}>{targetFatGrams}g</Text>
                   </View>

@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { Text } from './AppText';
 import { TouchableOpacity } from './Touchable';
+import { AppIcon } from './AppIcon';
 import { Exercise } from '../types/fitness';
 import { MUSCLE_GROUPS_META } from '../data/exercisesData';
 import { ExerciseThumb } from './ExerciseThumb';
@@ -53,7 +54,7 @@ export const ExerciseVisualCard: React.FC<ExerciseVisualCardProps> = ({
           {EXERCISE_VIDEO_LOOKUP[exercise.id] || photoDemoFrames(exercise.id) ? (
             <View style={styles.playOverlayBadge}>
               <View style={[styles.liveDot, { backgroundColor: theme.primary }]} />
-              <Text style={styles.playOverlayText}>DEMO</Text>
+              <Text style={styles.playOverlayText}>Demo</Text>
             </View>
           ) : null}
         </View>
@@ -108,13 +109,13 @@ export const ExerciseVisualCard: React.FC<ExerciseVisualCardProps> = ({
               ]}
               onPress={onQuickAdd}
             >
-              <Text style={[styles.addBtnText, { color: isAdded ? '#fff' : theme.primary }]}>
-                {isAdded ? '✓' : '+'}
-              </Text>
+              <AppIcon name={isAdded ? 'check' : 'plus'} size={16} color={isAdded ? '#ffffff' : theme.primary} />
             </TouchableOpacity>
           ) : (
             <View style={[styles.playCircle, { backgroundColor: 'rgba(0, 229, 255, 0.12)', borderColor: theme.accent }]}>
-              <Text style={[styles.arrowIcon, { color: theme.accent }]}>▶</Text>
+              <View style={styles.arrowIcon}>
+                <AppIcon name="play" size={13} color={theme.accent} />
+              </View>
             </View>
           )}
         </View>
@@ -186,9 +187,8 @@ const styles = StyleSheet.create({
   },
   playOverlayText: {
     color: '#fff',
-    fontSize: 7,
-    fontWeight: '900',
-    letterSpacing: 0.4,
+    fontSize: 8,
+    fontWeight: '800',
   },
   infoCol: {
     flex: 1,
@@ -243,10 +243,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addBtnText: {
-    fontSize: 16,
-    fontWeight: '800',
-  },
   playCircle: {
     width: 30,
     height: 30,
@@ -256,8 +252,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   arrowIcon: {
-    fontSize: 11,
-    fontWeight: '900',
     marginLeft: 2,
   },
 });

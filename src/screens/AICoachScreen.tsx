@@ -464,7 +464,8 @@ export const AICoachScreen = () => {
               onPress={stopSpeaking}
               style={[styles.speakingPill, { backgroundColor: theme.primarySoft, borderColor: theme.primary }]}
             >
-              <Text style={[styles.speakingPillText, { color: theme.primary }]}>🔊 Speaking · Tap to stop</Text>
+              <AppIcon name="volume" size={13} color={theme.primary} />
+              <Text style={[styles.speakingPillText, { color: theme.primary }]}>Speaking · Tap to stop</Text>
             </TouchableOpacity>
           ) : (
             aiChatHistory.length > 1 ? (
@@ -485,8 +486,9 @@ export const AICoachScreen = () => {
               ]}
               onPress={() => setShowKeyModal(true)}
             >
+              <AppIcon name="settings" size={12} color={hasConfiguredKey ? '#00E5FF' : theme.accent} />
               <Text style={[styles.modelBadgeText, { color: hasConfiguredKey ? '#00E5FF' : theme.accent, fontWeight: '800' }]}>
-                {hasConfiguredKey ? '⚙️ AI settings' : '⚙️ Set up AI'}
+                {hasConfiguredKey ? 'AI settings' : 'Set up AI'}
               </Text>
             </TouchableOpacity>
 
@@ -575,7 +577,7 @@ export const AICoachScreen = () => {
         ) : (
           <TextInput
             style={[styles.input, { color: theme.text, backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}
-            placeholder="Ask TitanAI, or tap 🎤 to speak"
+            placeholder="Ask TitanAI, or tap the mic to speak"
             placeholderTextColor={theme.muted}
             value={inputText}
             onChangeText={setInputText}
@@ -598,7 +600,7 @@ export const AICoachScreen = () => {
             onPress={() => handleSend()}
             disabled={isTyping}
           >
-            <Text style={styles.sendBtnText}>➤</Text>
+            <AppIcon name="send" size={17} color="#ffffff" />
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
@@ -608,7 +610,7 @@ export const AICoachScreen = () => {
             onPress={isListening ? finishListening : startListening}
             disabled={isTyping || isTranscribing}
           >
-            <Text style={styles.micBtnText}>{isListening ? '■' : '🎤'}</Text>
+            <AppIcon name={isListening ? 'stop' : 'voice'} size={18} color="#ffffff" />
           </TouchableOpacity>
         )}
       </View>
@@ -618,9 +620,11 @@ export const AICoachScreen = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
             <View style={styles.modalHeaderRow}>
-              <Text style={[styles.modalTitle, { color: theme.text }]}>✨ TitanAI Intelligence Settings</Text>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>TitanAI settings</Text>
               <TouchableOpacity onPress={() => setShowKeyModal(false)}>
-                <Text style={[styles.modalCloseText, { color: theme.muted }]}>✕</Text>
+                <View style={styles.modalClose}>
+                  <AppIcon name="close" size={18} color={theme.muted} />
+                </View>
               </TouchableOpacity>
             </View>
 

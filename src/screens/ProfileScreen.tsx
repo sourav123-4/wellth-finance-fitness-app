@@ -17,7 +17,7 @@ import { describeSetup } from '../utils/workoutPlanner';
 import { fitnessRemindersActive, toggleFitnessReminders } from '../services/fitnessReminders';
 import { PROTEIN_HOUR, WORKOUT_HOUR } from '../utils/fitnessReminderPlan';
 import { currentStreak } from '../utils/date';
-import { plural } from '../utils/fastFormat';
+import { plural, groupIN } from '../utils/fastFormat';
 
 const GOAL_LABEL: Record<string, string> = {
   weight_gain: 'Gain weight & muscle',
@@ -182,7 +182,7 @@ export const ProfileScreen = () => {
         {/* Goal and plan */}
         <Text style={[styles.sectionLabel, { color: theme.subtle }]}>Goal & plan</Text>
         <View style={card}>
-          <Row icon="scale" title={GOAL_LABEL[profile.fitnessGoal] || 'Your goal'} sub={`${profile.targetCalories} kcal · ${profile.targetProteinGrams} g protein a day`} onPress={() => setEditingBody(true)} />
+          <Row icon="scale" title={GOAL_LABEL[profile.fitnessGoal] || 'Your goal'} sub={`${groupIN(profile.targetCalories)} kcal · ${profile.targetProteinGrams} g protein a day`} onPress={() => setEditingBody(true)} />
           <Row
             icon="dumbbell"
             title={hasPlan ? describeSetup(profile) : 'No workout plan yet'}

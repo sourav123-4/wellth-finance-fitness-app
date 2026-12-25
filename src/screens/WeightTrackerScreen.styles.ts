@@ -220,6 +220,9 @@ export const styles = StyleSheet.create({
     marginTop: 2,
   },
   measureEditBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 10,
@@ -600,6 +603,9 @@ export const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   calorieBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
     backgroundColor: 'rgba(255, 149, 0, 0.15)',
     paddingHorizontal: 6,
     paddingVertical: 2,

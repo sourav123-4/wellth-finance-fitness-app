@@ -68,7 +68,8 @@ export function SipsTab({ activeSubTab, theme, state, handleMarkAllSipsDone, act
             Add a monthly amount to any investment to track it here.
           </Text>
           <TouchableOpacity onPress={openAddModal} style={[styles.addNewAssetBtn, { backgroundColor: theme.primary }]}>
-            <Text style={styles.addNewAssetBtnText}>+ Start a SIP</Text>
+            <AppIcon name="plus" size={15} color="#ffffff" />
+            <Text style={styles.addNewAssetBtnText}>Start a SIP</Text>
           </TouchableOpacity>
         </View>
       ) : (

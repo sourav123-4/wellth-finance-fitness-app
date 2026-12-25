@@ -8,6 +8,7 @@ import { localDateISO } from '../utils/date';
 import { ProgressRing } from './ProgressRing';
 import { weightChange } from '../utils/fitnessNudges';
 import { MACRO_COLORS } from '../theme/fitnessColors';
+import { groupIN } from '../utils/fastFormat';
 
 const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -32,6 +33,8 @@ const FOODS: { name: string; kcal: number; protein: number; veg: boolean; slots:
   { name: '1 banana', kcal: 105, protein: 1, veg: true, slots: ['breakfast', 'snack'] },
 ];
 type Slot = 'breakfast' | 'lunch' | 'snack' | 'dinner';
+
+const SLOT_TITLE: Record<Slot, string> = { breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Snack', dinner: 'Dinner' };
 
 const slotFor = (hour: number): Slot => (hour < 11 ? 'breakfast' : hour < 16 ? 'lunch' : hour < 19 ? 'snack' : 'dinner');
 
@@ -85,7 +88,7 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
     if (!target) return { label: 'Set targets', tone: 'idle', message: 'Add your weight and goal in Profile to get daily targets.' };
     const expected = target * share;
     if (eaten === 0 && share < 0.12) return { label: 'Not started', tone: 'idle', message: 'Log your breakfast to start tracking today.' };
-    if (eaten > target * 1.1) return { label: 'Over target', tone: 'bad', message: `${eaten - target} kcal over today's ${target} kcal. Keep the rest of today light.` };
+    if (eaten > target * 1.1) return { label: 'Over target', tone: 'bad', message: `${groupIN(eaten - target)} kcal over today's ${groupIN(target)} kcal. Keep the rest of today light.` };
     if (eaten >= target * 0.92) return { label: 'Target hit', tone: 'good', message: proteinTarget && protein < proteinTarget * 0.9 ? `Calories done. Protein is ${proteinTarget - protein} g short — add a protein-rich snack.` : 'Calories and protein done for today. Well done.' };
     if (eaten < expected * 0.7) {
       // Amber, not red: being behind on food is a nudge, not an error. Late at night, don't
@@ -94,19 +97,23 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
         dayOver
           ? eaten === 0
             ? 'Nothing logged today. Log what you ate, or start fresh tomorrow.'
-            : `${eaten} of ${target} kcal logged today. Log anything you missed.`
-          : `You should be near ${Math.round(expected)} kcal by now but have eaten ${eaten}. Eat about ${Math.min(Math.round(expected - eaten), Math.round(target / 3))} kcal soon.`;
+            : `${groupIN(eaten)} of ${groupIN(target)} kcal logged today. Log anything you missed.`
+          : `You should be near ${groupIN(expected)} kcal by now but have eaten ${groupIN(eaten)}. Eat about ${groupIN(Math.min(expected - eaten, target / 3))} kcal soon.`;
       return { label: 'Behind', tone: 'warn', message };
     }
-    return { label: 'On track', tone: 'good', message: `${Math.max(0, target - eaten)} kcal and ${Math.max(0, proteinTarget - protein)} g protein left for today.` };
+    return { label: 'On track', tone: 'good', message: `${groupIN(Math.max(0, target - eaten))} kcal and ${Math.max(0, proteinTarget - protein)} g protein left for today.` };
   })();
 
   const toneColor = { good: theme.success, warn: theme.warning, bad: theme.danger, idle: theme.muted }[status.tone];
   const toneSoft = { good: theme.successSoft, warn: theme.warningSoft, bad: theme.dangerSoft, idle: theme.surfaceAlt }[status.tone];
 
+  // "Eat next" is one meal: what is left for today, but never more than about a third of the
+  // day, so the foods listed below add up to roughly the number in its title.
+  const mealKcal = Math.round(Math.max(0, Math.min(target - eaten, target / 3)));
+  const mealProtein = Math.round(Math.max(0, Math.min(proteinTarget - protein, proteinTarget / 3)));
   const suggestions = useMemo(
-    () => (target && !dayOver ? suggestFoods(target - eaten, proteinTarget - protein, slotFor(hourNow)) : []),
-    [target, dayOver, eaten, proteinTarget, protein, hourNow]
+    () => (target && !dayOver ? suggestFoods(mealKcal, mealProtein, slotFor(hourNow)) : []),
+    [target, dayOver, mealKcal, mealProtein, hourNow]
   );
 
   // Last 7 days, oldest first; today is the last bar.
@@ -171,9 +178,9 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
 
       {/* Calories with the "by now" marker */}
       <View style={styles.calRow}>
-        <Text style={[styles.calValue, { color: theme.text }]}>{eaten}</Text>
-        <Text style={[styles.calTarget, { color: theme.subtle }]}> / {target || '—'} kcal</Text>
-        <Text style={[styles.calLeft, { color: theme.muted }]}>{target ? `${Math.max(0, target - eaten)} left` : ''}</Text>
+        <Text style={[styles.calValue, { color: theme.text }]}>{groupIN(eaten)}</Text>
+        <Text style={[styles.calTarget, { color: theme.subtle }]}> / {target ? groupIN(target) : '—'} kcal</Text>
+        <Text style={[styles.calLeft, { color: theme.muted }]}>{target ? `${groupIN(Math.max(0, target - eaten))} left` : ''}</Text>
       </View>
       <View style={[styles.track, { backgroundColor: theme.surfaceAlt }]}>
         <View style={[styles.fill, { width: `${pct(eaten, target) * 100}%`, backgroundColor: toneColor }]} />
@@ -190,7 +197,7 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
             ]}
           >
             <Text style={[styles.markerTag, { color: theme.muted }]} numberOfLines={1}>
-              Now · {Math.round(target * share)} kcal
+              Now · {groupIN(target * share)} kcal
             </Text>
           </View>
         </View>
@@ -217,7 +224,7 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
       {suggestions.length ? (
         <View style={[styles.suggestBox, { borderColor: theme.borderSoft }]}>
           <Text style={[styles.suggestTitle, { color: theme.text }]}>
-            Eat next ({slotFor(hourNow)}) · {Math.max(0, target - eaten)} kcal, {Math.max(0, proteinTarget - protein)} g protein to go
+            {SLOT_TITLE[slotFor(hourNow)]}: about {groupIN(mealKcal)} kcal{mealProtein ? `, ${mealProtein} g protein` : ''}
           </Text>
           {suggestions.map(f => (
             <View key={f.name} style={styles.suggestRow}>
@@ -225,17 +232,19 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
                 <View style={[styles.vegDotInner, { backgroundColor: f.veg ? theme.success : theme.danger }]} />
               </View>
               <Text style={[styles.suggestName, { color: theme.text }]}>{f.name}</Text>
-              <Text style={[styles.suggestMeta, { color: theme.muted }]}>{f.kcal} kcal · {f.protein} g P</Text>
+              <Text style={[styles.suggestMeta, { color: theme.muted }]}>{f.kcal} kcal · {f.protein} g protein</Text>
             </View>
           ))}
-          <Text style={[styles.suggestNote, { color: theme.subtle }]}>Approximate values. Tap "Log food" after eating.</Text>
+          <Text style={[styles.suggestNote, { color: theme.subtle }]}>
+            {`Together about ${groupIN(suggestions.reduce((sum, f) => sum + f.kcal, 0))} kcal. Approximate values; tap "Log food" after eating.`}
+          </Text>
         </View>
       ) : null}
 
       {/* Last 7 days: one ring per day, filled to the share of the calorie target eaten */}
       <View style={styles.chartHead}>
         <Text style={[styles.chartTitle, { color: theme.text }]}>Last 7 days</Text>
-        {target ? <Text style={[styles.chartSub, { color: theme.subtle }]}>% of {target} kcal</Text> : null}
+        {target ? <Text style={[styles.chartSub, { color: theme.subtle }]}>% of {groupIN(target)} kcal</Text> : null}
       </View>
       <View style={styles.week}>
         {week.map((d, i) => {
@@ -252,7 +261,7 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
                   {d.kcal && target ? `${Math.round(ratio * 100)}` : '–'}
                 </Text>
               </ProgressRing>
-              <Text style={[styles.weekKcal, { color: theme.subtle }]} numberOfLines={1}>{d.kcal ? `${Math.round(d.kcal)}` : ' '}</Text>
+              <Text style={[styles.weekKcal, { color: theme.subtle }]} numberOfLines={1}>{d.kcal ? groupIN(d.kcal) : ' '}</Text>
             </View>
           );
         })}
@@ -272,7 +281,7 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
       </View>
       <Text style={[styles.summary, { color: theme.muted }]}>
         {logged.length
-          ? `Average ${avg} kcal on ${logged.length} logged day${logged.length === 1 ? '' : 's'}${target ? ` (${Math.round((avg / target) * 100)}% of target)` : ''}${proteinTarget ? ` · protein target hit on ${proteinDays} of 7 days` : ''}.`
+          ? `Average ${groupIN(avg)} kcal on ${logged.length} logged day${logged.length === 1 ? '' : 's'}${target ? ` (${Math.round((avg / target) * 100)}% of target)` : ''}${proteinTarget ? ` · protein target hit on ${proteinDays} of 7 days` : ''}.`
           : eaten
             ? 'Today is the first logged day. Keep logging to see your weekly average.'
             : 'Log your meals to see how your week is going.'}

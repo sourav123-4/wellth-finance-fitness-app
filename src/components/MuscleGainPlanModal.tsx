@@ -10,7 +10,7 @@ import { MUSCLE_GAIN_RULES, muscleGainMeals, muscleGainTargets } from '../utils/
 import { buildWeeklyPlan, describeSetup, gearForProfile, planToSplit, recommendedDays } from '../utils/workoutPlanner';
 import { WorkoutSetupModal } from './WorkoutSetupModal';
 import { AppIcon } from './AppIcon';
-import { plural } from '../utils/fastFormat';
+import { plural, groupIN } from '../utils/fastFormat';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const exerciseName = (id: string) => EXERCISES_DATABASE.find(e => e.id === id)?.name || id;
@@ -42,7 +42,7 @@ export function MuscleGainPlanModal({ visible, onClose }: { visible: boolean; on
   const applyPlan = () => {
     Alert.alert(
       'Use this plan?',
-      `Your daily targets become ${targets.calories} kcal and ${targets.proteinG} g protein, and your weekly workouts are replaced with the ${week.name} plan.`,
+      `Your daily targets become ${groupIN(targets.calories)} kcal and ${targets.proteinG} g protein, and your weekly workouts are replaced with the ${week.name} plan.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -86,9 +86,9 @@ export function MuscleGainPlanModal({ visible, onClose }: { visible: boolean; on
           {/* Daily targets */}
           <View style={[styles.hero, { backgroundColor: theme.primary }]}>
             <Text style={styles.heroEyebrow}>EAT EVERY DAY</Text>
-            <Text style={styles.heroValue}>{targets.calories} kcal</Text>
+            <Text style={styles.heroValue}>{groupIN(targets.calories)} kcal</Text>
             <Text style={styles.heroSub}>
-              Maintenance ≈ {targets.maintenanceCalories} kcal + a lean-bulk surplus of {targets.calories - targets.maintenanceCalories} kcal
+              Maintenance ≈ {groupIN(targets.maintenanceCalories)} kcal + a lean-bulk surplus of {groupIN(targets.calories - targets.maintenanceCalories)} kcal
             </Text>
             <View style={styles.macroRow}>
               {[
@@ -176,7 +176,7 @@ export function MuscleGainPlanModal({ visible, onClose }: { visible: boolean; on
                 <Text style={[styles.dayTitle, { color: theme.text }]}>{meal.title}</Text>
                 <Text style={[styles.daySub, { color: theme.subtle }]}>{meal.time}</Text>
                 <Text style={[styles.mealMacros, { color: theme.primary }]}>
-                  {meal.calories} kcal · {meal.protein} g P
+                  {groupIN(meal.calories)} kcal · {meal.protein} g P
                 </Text>
               </View>
               {meal.items.map(item => (

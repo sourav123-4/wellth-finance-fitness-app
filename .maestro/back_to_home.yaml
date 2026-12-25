@@ -1,0 +1,19 @@
+appId: com.dailyhisab.mobile
+name: Back on another page goes to Home first; Settings shows the version
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Available this month"
+    timeout: 20000
+- tapOn: "Hisab"
+- assertVisible: "All entries"
+- back
+- assertVisible: "Available this month"
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+      text: "Version .*"
+    direction: DOWN
+- back
+- assertVisible: "Available this month"

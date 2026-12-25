@@ -138,6 +138,48 @@ const x: IconNode = [
   ['path', { d: 'M18 6 6 18' }],
   ['path', { d: 'm6 6 12 12' }],
 ];
+// lucide: send
+const send: IconNode = [
+  ['path', { d: 'M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z' }],
+  ['path', { d: 'M20.7 3.3 9.34 14.66' }],
+];
+// lucide: volume-2
+const volume2: IconNode = [
+  ['path', { d: 'M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z' }],
+  ['path', { d: 'M16 9a5 5 0 0 1 0 6' }],
+  ['path', { d: 'M19.364 18.364a9 9 0 0 0 0-12.728' }],
+];
+// lucide: square
+const square: IconNode = [
+  ['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2' }],
+];
+// lucide: lightbulb
+const lightbulb: IconNode = [
+  ['path', { d: 'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5' }],
+  ['path', { d: 'M9 18h6' }],
+  ['path', { d: 'M10 22h4' }],
+];
+// lucide: map
+const mapIcon: IconNode = [
+  ['path', { d: 'M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z' }],
+  ['path', { d: 'M15 5.764v15' }],
+  ['path', { d: 'M9 3.236v15' }],
+];
+// lucide: sprout
+const sprout: IconNode = [
+  ['path', { d: 'M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3' }],
+  ['path', { d: 'M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4' }],
+  ['path', { d: 'M5 21h14' }],
+];
+// lucide: zap
+const zap: IconNode = [
+  ['path', { d: 'M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z' }],
+];
+// lucide: pause
+const pause: IconNode = [
+  ['rect', { x: '14', y: '3', width: '5', height: '18', rx: '1' }],
+  ['rect', { x: '5', y: '3', width: '5', height: '18', rx: '1' }],
+];
 // lucide: target
 const target: IconNode = [
   ['circle', { cx: '12', cy: '12', r: '10' }],
@@ -542,6 +584,14 @@ export const LUCIDE_ICONS = {
   x: x,
   check: check,
   target: target,
+  pause: pause,
+  send: send,
+  volume: volume2,
+  stop: square,
+  lightbulb: lightbulb,
+  map: mapIcon,
+  sprout: sprout,
+  zap: zap,
   'chevron-left': chevronLeft,
   'chevron-right': chevronRight,
   'chevron-up': chevronUp,

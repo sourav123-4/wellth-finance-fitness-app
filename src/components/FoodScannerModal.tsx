@@ -34,7 +34,7 @@ import {
   FoodAnalysisResult,
   PresetFoodMeal,
 } from '../services/nutritionAiService';
-import { clockTime } from '../utils/fastFormat';
+import { clockTime, groupIN } from '../utils/fastFormat';
 import { makeStyles } from './FoodScannerModal.styles';
 import { MyFoodDraft, MyFoodForm, MyFoodsSection } from './food/MyFoods';
 import { PacketScanButton } from './food/PacketScan';
@@ -467,7 +467,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
     showToast({
       type: 'success',
       title: editMeal ? 'Meal updated' : pastDayLabel ? `Meal added to ${pastDayLabel}` : 'Meal logged',
-      message: `${finalMealName} · ${details.calories} kcal · ${details.protein} g protein`,
+      message: `${finalMealName} · ${groupIN(details.calories)} kcal · ${details.protein} g protein`,
     });
   };
 
@@ -546,13 +546,13 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
                     onPress={() => handleSelectRecent(meal)}
                     activeOpacity={0.8}
                     accessibilityRole="button"
-                    accessibilityLabel={`Log ${meal.name} again, ${meal.calories} kcal`}
+                    accessibilityLabel={`Log ${meal.name} again, ${groupIN(meal.calories)} kcal`}
                   >
                     <Text style={styles.recentEmoji}>{MEAL_EMOJI[meal.mealType] || '🍽️'}</Text>
                     <View style={styles.recentText}>
                       <Text style={styles.recentName} numberOfLines={1}>{meal.name}</Text>
                       <Text style={styles.recentMeta} numberOfLines={1}>
-                        {meal.portion} · {meal.calories} kcal · {meal.protein} g protein
+                        {meal.portion} · {groupIN(meal.calories)} kcal · {meal.protein} g protein
                       </Text>
                     </View>
                     <AppIcon name="plus" size={16} color={theme.primary} />
@@ -621,7 +621,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
                     >
                       <Image source={{ uri: preset.imageUri }} style={styles.presetImage} />
                       <View style={styles.caloriePill}>
-                        <Text style={styles.caloriePillText}>{preset.calories} kcal</Text>
+                        <Text style={styles.caloriePillText}>{groupIN(preset.calories)} kcal</Text>
                       </View>
                       <View style={styles.presetOverlay}>
                         <Text style={styles.presetName} numberOfLines={2}>
@@ -788,7 +788,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
                       onPress={() => handleMacroChange('calories', String(caloriesFromMacros))}
                     >
                       <Text style={styles.mismatchText}>
-                        These macros add up to {caloriesFromMacros} kcal. <Text style={styles.mismatchLink}>Use that</Text>
+                        These macros add up to {groupIN(caloriesFromMacros)} kcal. <Text style={styles.mismatchLink}>Use that</Text>
                       </Text>
                     </TouchableOpacity>
                   ) : null}
@@ -847,7 +847,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
                           <Text style={styles.itemAmount} numberOfLines={1}>{item.amount}</Text>
                         </View>
                         <View style={styles.itemNumbers}>
-                          <Text style={styles.itemKcal}>{Math.round(item.calories * portionMultiplier)} kcal</Text>
+                          <Text style={styles.itemKcal}>{groupIN(Math.round(item.calories * portionMultiplier))} kcal</Text>
                           <Text style={styles.itemMacros}>
                             P {Math.round(item.protein * portionMultiplier)} · C {Math.round(item.carbs * portionMultiplier)} · F {Math.round(item.fats * portionMultiplier)}
                           </Text>
@@ -911,7 +911,7 @@ export const FoodScannerModal: React.FC<FoodScannerModalProps> = ({
               </TouchableOpacity>
               <TouchableOpacity style={styles.logSaveBtn} onPress={handleSaveMeal} activeOpacity={0.85}>
                 <AppIcon name="check" size={15} color="#ffffff" />
-                <Text style={styles.logSaveBtnText}>{isEditing ? 'Save changes' : `Save · ${shown.calories || caloriesFromMacros} kcal`}</Text>
+                <Text style={styles.logSaveBtnText}>{isEditing ? 'Save changes' : `Save · ${groupIN(shown.calories || caloriesFromMacros)} kcal`}</Text>
               </TouchableOpacity>
             </View>
           ) : null}

@@ -16,6 +16,7 @@ import { MuscleBodyMap, muscleTargetsFor } from '../components/MuscleBodyMap';
 import { useFitnessApp } from '../navigation/FitnessAppContext';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 
+import { AppIcon } from '../components/AppIcon';
 interface ExerciseDetailModalProps {
   visible: boolean;
   exercise: Exercise;
@@ -57,7 +58,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
             </View>
 
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Text style={[styles.closeBtnText, { color: theme.muted }]}>✕</Text>
+              <AppIcon name="close" size={18} color={theme.muted} />
             </TouchableOpacity>
           </View>
 
@@ -94,7 +95,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                   <Text style={[styles.subHeading, { color: theme.accent, marginTop: 14 }]}>Form tips</Text>
                   {exercise.tips.map((tip, idx) => (
                     <View key={idx} style={[styles.tipCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.accent }]}>
-                      <Text style={styles.tipIcon}>💡</Text>
+                      <AppIcon name="lightbulb" size={15} color={theme.accent} />
                       <Text style={[styles.tipText, { color: theme.text }]}>{tip}</Text>
                     </View>
                   ))}
@@ -107,7 +108,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                   <Text style={[styles.subHeading, { color: theme.danger, marginTop: 14 }]}>Common mistakes</Text>
                   {exercise.mistakes.map((mistake, idx) => (
                     <View key={idx} style={[styles.tipCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.danger }]}>
-                      <Text style={styles.tipIcon}>⚠️</Text>
+                      <AppIcon name="alert" size={15} color={theme.danger} />
                       <Text style={[styles.tipText, { color: theme.text }]}>{mistake}</Text>
                     </View>
                   ))}
@@ -119,12 +120,14 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
               <View style={styles.tagsWrap}>
                 {exercise.primaryMuscles.map((m, idx) => (
                   <View key={idx} style={[styles.tag, { backgroundColor: `${muscleMeta.color}22`, borderColor: muscleMeta.color }]}>
-                    <Text style={[styles.tagText, { color: muscleMeta.color }]}>🔥 {m} (Agonist)</Text>
+                    <AppIcon name="flame" size={11} color={muscleMeta.color} />
+                    <Text style={[styles.tagText, { color: muscleMeta.color }]}>{m} · main</Text>
                   </View>
                 ))}
                 {exercise.secondaryMuscles.map((m, idx) => (
                   <View key={idx} style={[styles.tag, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-                    <Text style={[styles.tagText, { color: theme.muted }]}>⚡ {m} (Synergist)</Text>
+                    <AppIcon name="zap" size={11} color={theme.muted} />
+                    <Text style={[styles.tagText, { color: theme.muted }]}>{m} · helps</Text>
                   </View>
                 ))}
               </View>
@@ -132,7 +135,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
               {/* Variations */}
               {exercise.beginnerModifications && (
                 <View style={[styles.tipCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft, marginTop: 12 }]}>
-                  <Text style={styles.tipIcon}>🌱</Text>
+                  <AppIcon name="sprout" size={15} color={theme.success} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.muted, fontSize: 11, fontWeight: '700' }}>Beginner modification</Text>
                     <Text style={[styles.tipText, { color: theme.text, marginTop: 2 }]}>{exercise.beginnerModifications}</Text>
@@ -153,7 +156,8 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                   onClose();
                 }}
               >
-                <Text style={styles.addWorkoutBtnText}>+ Add to Active Workout</Text>
+                <AppIcon name="plus" size={15} color="#ffffff" />
+                <Text style={styles.addWorkoutBtnText}>Add to Active Workout</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -202,10 +206,6 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     padding: 6,
-  },
-  closeBtnText: {
-    fontSize: 16,
-    fontWeight: '700',
   },
   title: {
     fontSize: 20,
@@ -284,6 +284,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
@@ -334,9 +337,6 @@ const styles = StyleSheet.create({
     gap: 8,
     marginVertical: 3,
   },
-  tipIcon: {
-    fontSize: 13,
-  },
   tipText: {
     flex: 1,
     fontSize: 12,
@@ -346,6 +346,9 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   addWorkoutBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
     paddingVertical: 12,
     borderRadius: 12,
     alignItems: 'center',

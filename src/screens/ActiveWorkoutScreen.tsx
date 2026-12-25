@@ -19,8 +19,9 @@ import { ExerciseDetailModal } from './ExerciseDetailModal';
 import { Exercise } from '../types/fitness';
 import { EXERCISES_DATABASE, MUSCLE_GROUPS_META } from '../data/exercisesData';
 import { localDateISO, nextStreakDays } from '../utils/date';
-import { plural } from '../utils/fastFormat';
+import { plural, groupIN } from '../utils/fastFormat';
 
+import { AppIcon } from '../components/AppIcon';
 export const ActiveWorkoutScreen = ({ navigation }: any) => {
   const theme = useAppTheme();
   const {
@@ -64,7 +65,7 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
     return (
       <View style={[styles.emptyContainer, { backgroundColor: theme.bg }]}>
         <Text style={[styles.emptyEmoji]}>🏋️</Text>
-        <Text style={[styles.emptyTitle, { color: theme.text }]}>No Active Workout</Text>
+        <Text style={[styles.emptyTitle, { color: theme.text }]}>No active workout</Text>
         <Text style={[styles.emptySub, { color: theme.muted }]}>
           Head over to the Today tab or Muscle Explorer to start a training session!
         </Text>
@@ -94,8 +95,8 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
     const finished = await finishActiveWorkout();
     if (finished) {
       Alert.alert(
-        'Workout saved 💪',
-        `Time: ${finished.durationMinutes} min\nSets done: ${doneSets}\nVolume lifted: ${finished.totalVolumeKg} ${profile.unit}\nEstimated burn: ${finished.caloriesBurned} kcal\nStreak: ${streakAfter} day${streakAfter === 1 ? '' : 's'}`,
+        'Workout saved',
+        `Time: ${finished.durationMinutes} min\nSets done: ${doneSets}\nVolume lifted: ${finished.totalVolumeKg} ${profile.unit}\nEstimated burn: ${groupIN(finished.caloriesBurned)} kcal\nStreak: ${streakAfter} day${streakAfter === 1 ? '' : 's'}`,
         [{ text: 'Done', onPress: () => navigation.navigate('MainTabs', { screen: 'Today' }) }]
       );
     }
@@ -123,7 +124,8 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
       {/* Top Header Bar */}
       <View style={[styles.header, { borderBottomColor: theme.borderSoft }]}>
         <TouchableOpacity onPress={() => navigation.navigate('MainTabs', { screen: 'Today' })} style={styles.backBtn}>
-          <Text style={[styles.backBtnText, { color: theme.text }]}>✕ Minimize</Text>
+          <AppIcon name="chevron-down" size={16} color={theme.text} />
+          <Text style={[styles.backBtnText, { color: theme.text }]}>Minimize</Text>
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
@@ -151,7 +153,7 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
           <View style={styles.sessionInfo}>
             <Text style={styles.sessionTitle} numberOfLines={1}>{activeWorkout.title}</Text>
             <Text style={styles.sessionTime}>
-              ⏱ {clock} · {totalSets > 0 && doneSets >= totalSets ? 'all sets done ✓' : `${plural(totalSets - doneSets, 'set')} to go`}
+              {clock} · {totalSets > 0 && doneSets >= totalSets ? 'all sets done' : `${plural(totalSets - doneSets, 'set')} to go`}
             </Text>
           </View>
 
@@ -190,7 +192,10 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
                     <Text style={[styles.targetText, { color: theme.primary }]}>Target: {planTargets[exLog.exerciseId]}</Text>
                   ) : null}
                   {exLog.suggestion ? (
-                    <Text style={[styles.suggestionText, { color: theme.success }]}>📈 {exLog.suggestion}</Text>
+                    <View style={styles.suggestionRow}>
+                      <AppIcon name="invest" size={13} color={theme.success} />
+                      <Text style={[styles.suggestionText, { color: theme.success }]}>{exLog.suggestion}</Text>
+                    </View>
                   ) : null}
                   {exInfo ? <Text style={[styles.howToLink, { color: theme.primary }]}>How to do it ›</Text> : null}
                   {(() => {
@@ -318,9 +323,7 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
                         }
                       }}
                     >
-                      <Text style={[styles.checkBtnText, { color: set.isCompleted ? '#fff' : theme.muted }]}>
-                        {set.isCompleted ? '✓' : ''}
-                      </Text>
+                      {set.isCompleted ? <AppIcon name="check" size={16} color="#ffffff" /> : null}
                     </TouchableOpacity>
                   </View>
                 );
@@ -332,7 +335,8 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
                 style={[styles.addSetBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}
                 onPress={() => logSetToActiveWorkout(exLog.exerciseId, {})}
               >
-                <Text style={[styles.addSetBtnText, { color: theme.accent }]}>+ Add Set</Text>
+                <AppIcon name="plus" size={13} color={theme.accent} />
+                <Text style={[styles.addSetBtnText, { color: theme.accent }]}>Add Set</Text>
               </TouchableOpacity>
             </View>
           );
@@ -344,7 +348,8 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
           style={[styles.addMoreExBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}
           onPress={() => navigation.navigate('MainTabs', { screen: 'MuscleExplore' })}
         >
-          <Text style={[styles.addMoreExBtnText, { color: theme.text }]}>+ Add More Exercises</Text>
+          <AppIcon name="plus" size={15} color={theme.text} />
+          <Text style={[styles.addMoreExBtnText, { color: theme.text }]}>Add More Exercises</Text>
         </TouchableOpacity>
 
         {/* Action Buttons: Finish Workout & Cancel */}
@@ -401,7 +406,8 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   targetText: { fontSize: 12, fontWeight: '800', marginTop: 2 },
-  suggestionText: { fontSize: 12, fontWeight: '700', marginTop: 3, lineHeight: 16 },
+  suggestionRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 5, marginTop: 3 },
+  suggestionText: { flex: 1, fontSize: 12, fontWeight: '700', lineHeight: 16 },
   removeHint: {
     fontSize: 9,
     fontWeight: '600',
@@ -420,6 +426,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
     padding: 6,
   },
   backBtnText: {
@@ -606,11 +615,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkBtnText: {
-    fontSize: 14,
-    fontWeight: '900',
-  },
   addSetBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 5,
     paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 1,
@@ -622,6 +630,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   addMoreExBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,

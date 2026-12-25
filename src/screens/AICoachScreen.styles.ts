@@ -95,6 +95,9 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
   },
   modelBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
@@ -265,10 +268,6 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  micBtnText: {
-    color: '#FFFFFF',
-    fontSize: 17,
-  },
   listenBar: {
     flex: 1,
     flexDirection: 'row',
@@ -295,6 +294,9 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
   },
   speakingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     flexShrink: 1,
     marginRight: 8,
     paddingHorizontal: 10,
@@ -305,11 +307,6 @@ export const styles = StyleSheet.create({
   speakingPillText: {
     fontSize: 11.5,
     fontWeight: '800',
-  },
-  sendBtnText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
   },
   modalOverlay: {
     flex: 1,
@@ -335,9 +332,7 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
   },
-  modalCloseText: {
-    fontSize: 18,
-    fontWeight: '700',
+  modalClose: {
     padding: 4,
   },
   modalDesc: {

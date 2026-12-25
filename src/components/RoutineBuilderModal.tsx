@@ -9,6 +9,7 @@ import { useFitnessApp } from '../navigation/FitnessAppContext';
 import type { Exercise, MuscleGroup, Routine } from '../types/fitness';
 import { balanceHints, coverage, DAY_LETTERS, defaultTarget, estimateMinutes, orderExercises } from '../utils/routines';
 
+import { AppIcon } from './AppIcon';
 const TABS: { id: MuscleGroup; label: string }[] = [
   { id: 'chest', label: 'Chest' },
   { id: 'back', label: 'Back' },
@@ -178,7 +179,8 @@ export function RoutineBuilderModal({
                     <Text style={[styles.hintText, { color: theme.text }]}>{h.text}</Text>
                     {h.addId && !ids.includes(h.addId) && byId.has(h.addId) ? (
                       <TouchableOpacity onPress={() => toggle(h.addId!)} style={[styles.hintAdd, { backgroundColor: theme.primarySoft }]} accessibilityLabel={`Add ${byId.get(h.addId)?.name}`}>
-                        <Text style={[styles.hintAddText, { color: theme.primary }]}>+ Add</Text>
+                        <AppIcon name="plus" size={12} color={theme.primary} />
+                        <Text style={[styles.hintAddText, { color: theme.primary }]}>Add</Text>
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -314,7 +316,7 @@ const styles = StyleSheet.create({
   hintRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hintDot: { width: 8, height: 8, borderRadius: 4 },
   hintText: { flex: 1, fontSize: 12.5, lineHeight: 17 },
-  hintAdd: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
+  hintAdd: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
   hintAddText: { fontSize: 12, fontWeight: '800' },
   coverText: { fontSize: 11.5, fontWeight: '600' },
   search: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14 },

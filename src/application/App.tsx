@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 import { StyleSheet, StatusBar } from 'react-native';
-import { Text, TextInput } from '../components/AppText';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -21,17 +20,8 @@ enableScreens(true);
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 SplashScreen.setOptions({ fade: true, duration: 200 });
 
-const textDefaults = Text as typeof Text & { defaultProps?: Record<string, unknown> };
-textDefaults.defaultProps = {
-  ...(textDefaults.defaultProps || {}),
-  maxFontSizeMultiplier: 1.12,
-};
-
-const inputDefaults = TextInput as typeof TextInput & { defaultProps?: Record<string, unknown> };
-inputDefaults.defaultProps = {
-  ...(inputDefaults.defaultProps || {}),
-  maxFontSizeMultiplier: 1.12,
-};
+// How far text follows the phone's font size is set once, in components/AppText (MAX_FONT_SCALE).
+// (defaultProps on Text no longer applies in React 19, so it cannot be set here.)
 
 const ThemedAppShell = React.memo(function ThemedAppShell() {
   const theme = useAppTheme();

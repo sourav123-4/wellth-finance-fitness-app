@@ -27,7 +27,7 @@ import { dailyTargetsForGoal } from '../utils/musclePlan';
 import { EquipmentScanUnavailableError, scanEquipmentPhoto } from '../services/equipmentScanService';
 import { AppIcon } from './AppIcon';
 import { COMMON_DUMBBELL_KG, formatKg } from './WeightPickerModal';
-import { plural } from '../utils/fastFormat';
+import { plural, groupIN } from '../utils/fastFormat';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const STEP_TITLES = ['Where do you train?', 'What equipment do you have?', 'Your schedule & goal', 'Your full plan'];
@@ -191,7 +191,7 @@ export function WorkoutSetupModal({ visible, onClose }: { visible: boolean; onCl
   };
 
   const apply = () => {
-    Alert.alert('Use this plan?', `Your weekly workouts will be replaced with ${plan.name}, and your daily target becomes ${targets.calories} kcal with ${targets.proteinG} g protein.`, [
+    Alert.alert('Use this plan?', `Your weekly workouts will be replaced with ${plan.name}, and your daily target becomes ${groupIN(targets.calories)} kcal with ${targets.proteinG} g protein.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Use plan',
@@ -464,7 +464,7 @@ export function WorkoutSetupModal({ visible, onClose }: { visible: boolean; onCl
                     })}
                   </View>
                   <Text style={[styles.optionText, { color: theme.muted, marginTop: 8 }]}>
-                    Eat {targets.calories} kcal a day ({targets.surplus >= 0 ? '+' : ''}{targets.surplus} over your {targets.maintenanceCalories} kcal maintenance) with {targets.proteinG} g protein. Expect about +{targets.weeklyChangeKg} kg a week.
+                    Eat {groupIN(targets.calories)} kcal a day ({targets.surplus >= 0 ? '+' : ''}{targets.surplus} over your {groupIN(targets.maintenanceCalories)} kcal maintenance) with {targets.proteinG} g protein. Expect about +{targets.weeklyChangeKg} kg a week.
                   </Text>
                 </>
               ) : null}
@@ -491,7 +491,7 @@ export function WorkoutSetupModal({ visible, onClose }: { visible: boolean; onCl
                 <Text style={styles.heroTitle}>{plan.name}</Text>
                 <Text style={styles.heroSub}>{describeSetup({ trainingLocation: location, gear })}</Text>
                 <Text style={styles.heroSub}>
-                  {GOALS.find(g => g.id === goal)?.label} · {level} · eat {targets.calories} kcal, {targets.proteinG} g protein a day
+                  {GOALS.find(g => g.id === goal)?.label} · {level} · eat {groupIN(targets.calories)} kcal, {targets.proteinG} g protein a day
                 </Text>
               </View>
 
@@ -500,10 +500,10 @@ export function WorkoutSetupModal({ visible, onClose }: { visible: boolean; onCl
                 <Text style={[styles.gearTitle, { color: theme.text }]}>Your daily food target</Text>
                 <Text style={[styles.optionText, { color: theme.muted, marginTop: 2 }]}>
                   {targets.surplus > 0
-                    ? `${targets.maintenanceCalories} kcal keeps your weight; +${targets.surplus} kcal builds muscle. Expect about +${targets.weeklyChangeKg} kg a week.`
+                    ? `${groupIN(targets.maintenanceCalories)} kcal keeps your weight; +${groupIN(targets.surplus)} kcal builds muscle. Expect about +${targets.weeklyChangeKg} kg a week.`
                     : targets.surplus < 0
-                      ? `${Math.abs(targets.surplus)} kcal under your ${targets.maintenanceCalories} kcal maintenance. Expect about ${targets.weeklyChangeKg} kg a week.`
-                      : `Matches your ${targets.maintenanceCalories} kcal maintenance.`}
+                      ? `${groupIN(Math.abs(targets.surplus))} kcal under your ${groupIN(targets.maintenanceCalories)} kcal maintenance. Expect about ${targets.weeklyChangeKg} kg a week.`
+                      : `Matches your ${groupIN(targets.maintenanceCalories)} kcal maintenance.`}
                 </Text>
                 <View style={styles.foodRow}>
                   {[

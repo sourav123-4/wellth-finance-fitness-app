@@ -1,6 +1,8 @@
 import { SpendDonut } from '../components/SpendDonut';
 import { Deferred } from '../components/Deferred';
 import { DailyActivityChart } from '../components/DailyActivityChart';
+import { SixMonthTrend } from '../components/SixMonthTrend';
+import { WelcomeSteps } from '../components/hisab/WelcomeSteps';
 import React, { useMemo, useState } from 'react';
 import { Alert, Share, StyleSheet, View } from 'react-native';
 import { Text } from '../components/AppText';
@@ -100,6 +102,8 @@ export const DashboardScreen = React.memo(function DashboardScreen({
   const sheetBottomPadding = useSheetBottomPadding();
   const setActiveModalOpen = useHisabAction('setActiveModalOpen');
   const setPhonePeModalOpen = useHisabAction('setPhonePeModalOpen');
+  const setVoiceModalOpen = useHisabAction('setVoiceModalOpen');
+  const resetVoiceState = useHisabAction('resetVoiceState');
 
   // Report & Modal states
   const [activeReportModal, setActiveReportModal] = useState<
@@ -373,6 +377,21 @@ export const DashboardScreen = React.memo(function DashboardScreen({
         })()}
       </View>
 
+      {/* First steps for someone new (hidden once they have a few entries) */}
+      <WelcomeSteps
+        entryCount={state.transactions.length}
+        hasBudget={Object.values(state.budgets || {}).some(v => Number(v) > 0)}
+        onSetBudget={() => onOpenTab?.('budgets')}
+        onAddEntry={() => {
+          requestNewEntry();
+          onAddTransaction?.();
+        }}
+        onTryVoice={() => {
+          resetVoiceState();
+          setVoiceModalOpen(true);
+        }}
+      />
+
       {/* 2. SHORTCUTS: the everyday three, and "More" for the rest */}
       <View style={[styles.wActions, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
         {([
@@ -579,7 +598,12 @@ export const DashboardScreen = React.memo(function DashboardScreen({
         )}
       </View>
 
-      {/* 7. Day-by-day activity for the month */}
+      {/* 7. Spending over the last six months; tap a month to open it */}
+      <Deferred minHeight={200}>
+        <SixMonthTrend ledger={ledger} month={currentMonth} currency={state.currency} onSelectMonth={setMonth} />
+      </Deferred>
+
+      {/* 8. Day-by-day activity for the month */}
       {/* Below the fold: drawn a frame after the page opens, so it never delays opening Home. */}
       <Deferred minHeight={280}>
         <DailyActivityChart transactions={monthTxs} month={currentMonth} currency={state.currency} onOpenDay={onSelectDay} />

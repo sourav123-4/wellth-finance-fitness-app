@@ -188,7 +188,8 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                           activeOpacity={0.8}
                           accessibilityLabel={`Add money to ${inv.name}`}
                         >
-                          <Text style={styles.paySipMiniBtnText}>+ Add money</Text>
+                          <AppIcon name="plus" size={12} color="#ffffff" />
+                          <Text style={styles.paySipMiniBtnText}>Add Money</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                           onPress={() => setBoxPrompt({ inv, mode: 'take' })}

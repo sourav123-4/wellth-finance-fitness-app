@@ -1,0 +1,39 @@
+appId: com.dailyhisab.mobile
+name: Deleting an entry can be undone (adds one test entry and removes it again)
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Available this month"
+    timeout: 20000
+- tapOn: "Hisab"
+- tapOn: "Quick add, e.g. 350 groceries"
+- inputText: "1 maestro undo test"
+- pressKey: Enter
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "maestro undo test.*"
+    direction: DOWN
+# Swipe the row left, delete it, then take it back with Undo.
+- swipe:
+    from:
+      text: "maestro undo test.*"
+    direction: LEFT
+- tapOn: "Delete maestro undo test"
+- assertVisible: "Entry deleted"
+- tapOn: "Undo"
+- assertNotVisible: "Entry deleted"
+- assertVisible:
+    text: "maestro undo test.*"
+# Delete it for real: let the Undo toast run out (6 seconds).
+- swipe:
+    from:
+      text: "maestro undo test.*"
+    direction: LEFT
+- tapOn: "Delete maestro undo test"
+- extendedWaitUntil:
+    notVisible: "Entry deleted"
+    timeout: 12000
+- assertNotVisible:
+    text: "maestro undo test.*"

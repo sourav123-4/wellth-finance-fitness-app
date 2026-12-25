@@ -83,7 +83,7 @@ export const WeightTrackerScreen = () => {
     const kcal = prevDayMeals.reduce((sum, m) => sum + (m.calories || 0), 0);
     Alert.alert(
       `Copy ${prevDayLabel.toLowerCase() === 'yesterday' ? "yesterday's" : `${prevDayLabel}'s`} meals?`,
-      `${prevDayMeals.length} meal${prevDayMeals.length === 1 ? '' : 's'} (${kcal} kcal) will be added to ${isFoodToday ? 'today' : foodDayLabel}. You can edit or delete any of them after.`,
+      `${prevDayMeals.length} meal${prevDayMeals.length === 1 ? '' : 's'} (${groupIN(kcal)} kcal) will be added to ${isFoodToday ? 'today' : foodDayLabel}. You can edit or delete any of them after.`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Copy', onPress: () => copyMealsTo(prevDayMeals, foodDate) },
@@ -188,7 +188,7 @@ export const WeightTrackerScreen = () => {
       dailyWaterTargetMl: t.waterMl,
     });
     const label = goalsList.find(g => g.id === goal)?.label || 'New goal';
-    const summary = `Your daily targets are now ${t.calories} kcal, ${t.proteinG} g protein, ${t.carbsG} g carbs and ${t.fatsG} g fats.`;
+    const summary = `Your daily targets are now ${groupIN(t.calories)} kcal, ${t.proteinG} g protein, ${t.carbsG} g carbs and ${t.fatsG} g fats.`;
     if (goal === 'weight_gain') {
       Alert.alert(`${label} ✅`, `${summary}\n\nOpen the Muscle Gain plan for your meals and a weekly workout split.`, [
         { text: 'Later', style: 'cancel' },
@@ -423,7 +423,7 @@ export const WeightTrackerScreen = () => {
                 Calories {isFoodToday ? 'today' : foodDaysBack === 1 ? 'yesterday' : `on ${foodDayLabel}`}
               </Text>
               <Text style={[styles.calorieProgressValues, { color: theme.text }]}>
-                {totalConsumedCalories} <Text style={{ color: theme.muted, fontSize: 12 }}>/ {profile.targetCalories} kcal ({caloriePercent}%)</Text>
+                {groupIN(totalConsumedCalories)} <Text style={{ color: theme.muted, fontSize: 12 }}>/ {groupIN(profile.targetCalories)} kcal ({caloriePercent}%)</Text>
               </Text>
             </View>
             <View style={[styles.progressBarTrack, { backgroundColor: theme.bg }]}>
@@ -531,7 +531,8 @@ export const WeightTrackerScreen = () => {
                       </Text>
                       <View style={styles.mealItemMacroRow}>
                         <View style={styles.calorieBadge}>
-                          <Text style={styles.calorieBadgeText}>🔥 {meal.calories} kcal</Text>
+                          <AppIcon name="flame" size={10} color="#FF9500" />
+                          <Text style={styles.calorieBadgeText}>{groupIN(meal.calories)} kcal</Text>
                         </View>
                         <Text style={[styles.macroPillText, { color: theme.accent }]}>P: {meal.protein}g</Text>
                         <Text style={[styles.macroPillText, { color: theme.success }]}>C: {meal.carbs}g</Text>
@@ -646,7 +647,8 @@ export const WeightTrackerScreen = () => {
               accessibilityRole="button"
               accessibilityLabel="Update body measurements"
             >
-              <Text style={[styles.measureEditText, { color: theme.primary }]}>+ Update</Text>
+              <AppIcon name="edit" size={13} color={theme.primary} />
+              <Text style={[styles.measureEditText, { color: theme.primary }]}>Update</Text>
             </TouchableOpacity>
           </View>
 

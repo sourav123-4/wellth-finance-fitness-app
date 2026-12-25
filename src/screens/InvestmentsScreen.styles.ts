@@ -360,6 +360,9 @@ export const styles = StyleSheet.create({
     gap: 6,
   },
   paySipMiniBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
     backgroundColor: '#7c3aed',
     paddingHorizontal: 9,
     paddingVertical: 4,

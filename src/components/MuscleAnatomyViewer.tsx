@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { Text } from './AppText';
 import { TouchableOpacity } from './Touchable';
+import { AppIcon } from './AppIcon';
 import { MuscleGroup } from '../types/fitness';
 import { MUSCLE_GROUPS_META, EXERCISES_DATABASE } from '../data/exercisesData';
 import { useAppTheme } from '../theme/appTheme';
@@ -41,7 +42,7 @@ export const MuscleAnatomyViewer: React.FC<MuscleAnatomyViewerProps> = ({
           <View>
             <Text style={[styles.title, { color: theme.text }]}>{activeMeta.title}</Text>
             <Text style={[styles.activeMuscleLabel, { color: activeMeta.color }]}>
-              {viewMode === 'motion' ? 'EXAMPLE EXERCISE' : 'MUSCLES WORKED'}
+              {viewMode === 'motion' ? 'Example exercise' : 'Muscles worked'}
             </Text>
           </View>
         </View>
@@ -55,13 +56,14 @@ export const MuscleAnatomyViewer: React.FC<MuscleAnatomyViewerProps> = ({
             ]}
             onPress={() => setViewMode('motion')}
           >
+            <AppIcon name="play" size={12} color={viewMode === 'motion' ? '#ffffff' : theme.muted} />
             <Text
               style={[
                 styles.modeBtnText,
                 { color: viewMode === 'motion' ? '#fff' : theme.muted },
               ]}
             >
-              ▶ Demo
+              Demo
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -72,13 +74,14 @@ export const MuscleAnatomyViewer: React.FC<MuscleAnatomyViewerProps> = ({
             ]}
             onPress={() => setViewMode('map')}
           >
+            <AppIcon name="map" size={12} color={viewMode === 'map' ? '#ffffff' : theme.muted} />
             <Text
               style={[
                 styles.modeBtnText,
                 { color: viewMode === 'map' ? '#fff' : theme.muted },
               ]}
             >
-              🗺 Map
+              Map
             </Text>
           </TouchableOpacity>
         </View>
@@ -169,9 +172,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   activeMuscleLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    fontSize: 11.5,
+    fontWeight: '700',
     marginTop: 1,
   },
   modeToggle: {
@@ -180,6 +182,9 @@ const styles = StyleSheet.create({
     padding: 3,
   },
   modeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,

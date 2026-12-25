@@ -7,6 +7,7 @@ import { useFitnessApp } from '../../navigation/FitnessAppContext';
 import { AppTheme, useAppTheme } from '../../theme/appTheme';
 import type { CustomFood } from '../../types/fitness';
 
+import { AppIcon } from '../AppIcon';
 /** Numbers to start the form from, e.g. a meal the AI just read. */
 export type MyFoodDraft = Partial<Pick<CustomFood, 'name' | 'servingLabel' | 'servingGrams' | 'calories' | 'protein' | 'carbs' | 'fats'>>;
 
@@ -50,7 +51,8 @@ export function MyFoodsSection({ onUse, disabled }: { onUse: (name: string) => v
           </TouchableOpacity>
         ))}
         <TouchableOpacity style={[styles.chip, styles.addChip]} onPress={() => setEditing({})} accessibilityLabel="Add my food">
-          <Text style={[styles.chipText, { color: theme.primary }]}>+ My food</Text>
+          <AppIcon name="plus" size={14} color={theme.primary} />
+          <Text style={[styles.chipText, { color: theme.primary }]}>My food</Text>
         </TouchableOpacity>
       </View>
       <MyFoodForm visible={!!editing} initial={editing || {}} onClose={() => setEditing(null)} />
@@ -167,7 +169,7 @@ const makeStyles = (t: AppTheme) =>
     hint: { color: t.subtle, fontSize: 12, marginBottom: 10, lineHeight: 17 },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: { backgroundColor: t.surface, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 14, borderWidth: 1, borderColor: t.border },
-    addChip: { borderStyle: 'dashed', borderColor: t.primary, justifyContent: 'center' },
+    addChip: { borderStyle: 'dashed', borderColor: t.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
     chipText: { color: t.text, fontSize: 13, fontWeight: '700' },
     chipSub: { color: t.subtle, fontSize: 11, marginTop: 1 },
     backdrop: { flex: 1, backgroundColor: 'rgba(5, 8, 16, 0.6)', justifyContent: 'flex-end' },

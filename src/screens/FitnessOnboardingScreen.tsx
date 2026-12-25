@@ -11,6 +11,7 @@ import { useAppMode } from '../navigation/AppModeContext';
 import { ActivityLevel, Difficulty, UserProfile, WeightGoal } from '../types/fitness';
 import { dailyTargetsForGoal, muscleGainTargets } from '../utils/musclePlan';
 
+import { groupIN } from '../utils/fastFormat';
 const GENDERS: { id: UserProfile['gender']; label: string; emoji: string }[] = [
   { id: 'male', label: 'Male', emoji: '👨' },
   { id: 'female', label: 'Female', emoji: '👩' },
@@ -368,13 +369,13 @@ export function FitnessOnboardingScreen({ accountName }: { accountName: string }
             <Text style={[styles.lead, { color: theme.muted }]}>Worked out from your details. Hit these each day and track your weight weekly.</Text>
             <View style={[styles.hero, { backgroundColor: theme.primary }]}>
               <Text style={styles.heroEyebrow}>EAT EVERY DAY</Text>
-              <Text style={styles.heroValue}>{targets.calories} kcal</Text>
+              <Text style={styles.heroValue}>{groupIN(targets.calories)} kcal</Text>
               <Text style={styles.heroSub}>
-                You burn about {maintenance} kcal a day.{' '}
+                You burn about {groupIN(maintenance)} kcal a day.{' '}
                 {targets.calories > maintenance
-                  ? `+${targets.calories - maintenance} kcal to gain.`
+                  ? `+${groupIN(targets.calories - maintenance)} kcal to gain.`
                   : targets.calories < maintenance
-                    ? `−${maintenance - targets.calories} kcal to lose fat steadily.`
+                    ? `−${groupIN(maintenance - targets.calories)} kcal to lose fat steadily.`
                     : 'Eating the same keeps your weight steady.'}
               </Text>
               <View style={styles.macroRow}>

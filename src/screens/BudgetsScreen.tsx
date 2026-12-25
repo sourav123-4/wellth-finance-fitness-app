@@ -20,7 +20,7 @@ import { StatStrip } from '../components/StatStrip';
 import { formatMonthLabel, localMonthISO } from '../utils/date';
 import { plural } from '../utils/fastFormat';
 import { PinSetupModal, PinSetupMode } from '../components/PinSetupModal';
-import appConfig from '../../app.json';
+import { appVersionLabel } from '../utils/appVersion';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 import { styles } from './BudgetsScreen.styles';
 import { BackupRows } from './settings/BackupRows';
@@ -417,7 +417,7 @@ export const BudgetsScreen = React.memo(function BudgetsScreen({
             </View>
             <View style={styles.menuTextCol}>
               <Text style={[styles.menuRowTitle, { color: theme.text }]}>Help & security</Text>
-              <Text style={[styles.menuRowSub, { color: theme.muted }]}>Version {appConfig.expo.version}</Text>
+              <Text style={[styles.menuRowSub, { color: theme.muted }]}>{appVersionLabel()}</Text>
             </View>
             <AppIcon name="chevron-right" size={16} color={theme.muted} />
           </TouchableOpacity>
