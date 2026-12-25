@@ -5,10 +5,9 @@ import React, { useMemo, useState } from 'react';
 import {
   Alert,
   ScrollView,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import { TouchableOpacity } from '../components/Touchable';
 import { money } from '../components/UI';
 import { CreditCard, HisabPatch, HisabState, Loan } from '../types';

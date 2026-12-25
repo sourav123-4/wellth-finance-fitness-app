@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import { TouchableOpacity } from './Touchable';
 import { useAppTheme } from '../theme/appTheme';
 import { PinPad, usePinEntry } from './PinPad';

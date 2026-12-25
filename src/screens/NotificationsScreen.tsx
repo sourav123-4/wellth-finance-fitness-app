@@ -3,9 +3,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Switch,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../components/AppText';
 import { TouchableOpacity } from '../components/Touchable';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAppTheme } from '../theme/appTheme';

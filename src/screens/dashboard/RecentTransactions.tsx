@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
 import { AppIcon } from '../../components/AppIcon';
 import { money } from '../../components/UI';
@@ -13,7 +14,7 @@ export type RecentTransactionsProps = {
   onOpenTab: ((tab: import('../../types/index').Tab) => void) | undefined;
   state: import('../../types/index').HisabState;
   editTransaction: ((tx: import('../../types/index').Transaction) => void) | undefined;
-  removeTransaction: (id: string) => void;
+  removeTransaction: (id: string, opts?: { silent?: boolean }) => void;
 };
 
 export function RecentTransactions({ theme, transactionsToDisplay, onOpenTab, state, editTransaction, removeTransaction }: RecentTransactionsProps) {

@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/AppText';
 
 import { MainTabParamList, RootStackParamList } from '../route-types';
 import { TodayWorkoutScreen } from '../../screens/TodayWorkoutScreen';

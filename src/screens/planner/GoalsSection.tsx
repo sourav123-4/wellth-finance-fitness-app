@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
 import { Empty, money } from '../../components/UI';
 import { AppIcon } from '../../components/AppIcon';

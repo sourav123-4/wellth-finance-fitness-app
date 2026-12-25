@@ -4,13 +4,14 @@ import {
   Easing,
   Platform,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from './AppText';
 import { TouchableOpacity } from './Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../theme/appTheme';
 import { AppIcon, IconName } from './AppIcon';
+import { haptic } from '../utils/haptics';
 
 export type ToastType = 'success' | 'danger' | 'warning' | 'info';
 
@@ -20,6 +21,10 @@ export interface ToastConfig {
   message: string;
   type?: ToastType;
   duration?: number;
+  /** A button on the toast, such as Undo. */
+  action?: { label: string; onPress: () => void };
+  /** Called when the toast goes away without its action being used. */
+  onClose?: () => void;
 }
 
 export function AppToast({
@@ -27,7 +32,7 @@ export function AppToast({
   onDismiss,
 }: {
   toast: ToastConfig | null;
-  onDismiss: () => void;
+  onDismiss: (which: ToastConfig | null, acted: boolean) => void;
 }) {
   const theme = useAppTheme();
   let insets = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -42,6 +47,9 @@ export function AppToast({
 
   useEffect(() => {
     if (toast) {
+      // A small buzz for things done or removed, so a save is felt as well as seen.
+      if (toast.type === 'danger' || toast.type === 'warning') haptic.reject();
+      else if (!toast.type || toast.type === 'success') haptic.success();
       Animated.parallel([
         Animated.timing(translateY, {
           toValue: 0,
@@ -67,7 +75,8 @@ export function AppToast({
     }
   }, [toast]);
 
-  const dismiss = () => {
+  const dismiss = (acted = false) => {
+    const which = toast;
     Animated.parallel([
       Animated.timing(translateY, {
         toValue: -120,
@@ -81,7 +90,7 @@ export function AppToast({
         useNativeDriver: true,
       }),
     ]).start(() => {
-      onDismiss();
+      onDismiss(which, acted);
     });
   };
 
@@ -157,7 +166,7 @@ export function AppToast({
     >
       <TouchableOpacity
         activeOpacity={0.9}
-        onPress={dismiss}
+        onPress={() => dismiss()}
         style={[
           styles.toastCard,
           {
@@ -180,15 +189,40 @@ export function AppToast({
             {toast.message}
           </Text>
         </View>
-        <View style={[styles.dismissBtn, { backgroundColor: theme.surfaceAlt }]}>
-          <AppIcon name="close" size={12} color={theme.muted} />
-        </View>
+        {toast.action ? (
+          <TouchableOpacity
+            onPress={() => {
+              haptic.select();
+              toast.action?.onPress();
+              dismiss(true);
+            }}
+            style={[styles.actionBtn, { backgroundColor: colors.iconBg }]}
+            hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={toast.action.label}
+          >
+            <Text style={[styles.actionText, { color: colors.iconColor }]}>{toast.action.label}</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={[styles.dismissBtn, { backgroundColor: theme.surfaceAlt }]}>
+            <AppIcon name="close" size={12} color={theme.muted} />
+          </View>
+        )}
       </TouchableOpacity>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  actionBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  actionText: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
   toastWrapper: {
     position: 'absolute',
     left: 14,

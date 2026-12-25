@@ -5,10 +5,9 @@ import {
   Modal,
   Platform,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from './AppText';
 import { TouchableOpacity } from './Touchable';
 import { useAppTheme } from '../theme/appTheme';
 import { useSheetBottomPadding } from './useSheetBottomPadding';

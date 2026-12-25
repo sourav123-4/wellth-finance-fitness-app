@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from './AppText';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { AppMode } from '../navigation/AppModeContext';
 

@@ -7,12 +7,11 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableWithoutFeedback,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Text, TextInput } from './AppText';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TouchableOpacity } from './Touchable';

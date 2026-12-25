@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
-import { StyleSheet, Text, TextInput, StatusBar } from 'react-native';
+import { StyleSheet, StatusBar } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import { TouchableOpacity } from './Touchable';
 import { Transaction } from '../types';
 import { money } from './UI';

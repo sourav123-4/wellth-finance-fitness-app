@@ -8,13 +8,12 @@ import {
   ScrollView,
   StyleProp,
   StyleSheet,
-  Text,
-  TextInput,
   TextStyle,
   View,
   ViewStyle,
   useWindowDimensions,
 } from 'react-native';
+import { Text, TextInput } from './AppText';
 import { Transaction } from '../types';
 import { useAppTheme } from '../theme/appTheme';
 import { AppIcon, IconName } from './AppIcon';

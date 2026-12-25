@@ -1,10 +1,12 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import { TouchableOpacity } from './Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabItem, Tab } from '../types';
 import { useAppTheme } from '../theme/appTheme';
 import { AppIcon } from './AppIcon';
+import { haptic } from '../utils/haptics';
 
 export const BottomTabBar = React.memo(function BottomTabBar({
   activeTab,
@@ -47,7 +49,7 @@ export const BottomTabBar = React.memo(function BottomTabBar({
     >
       {/* Tab 1: Home */}
       <TouchableOpacity
-        onPress={() => onOpenTab('dashboard')}
+        onPress={() => { haptic.select(); onOpenTab('dashboard'); }}
         style={styles.tabButton}
         activeOpacity={0.7}
         hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
@@ -72,7 +74,7 @@ export const BottomTabBar = React.memo(function BottomTabBar({
 
       {/* Tab 2: Hisab */}
       <TouchableOpacity
-        onPress={() => onOpenTab('hisab')}
+        onPress={() => { haptic.select(); onOpenTab('hisab'); }}
         style={styles.tabButton}
         activeOpacity={0.7}
         hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
@@ -130,7 +132,7 @@ export const BottomTabBar = React.memo(function BottomTabBar({
 
       {/* Tab 4: Invest (investments, loans and Udhar) */}
       <TouchableOpacity
-        onPress={() => onOpenTab('invest')}
+        onPress={() => { haptic.select(); onOpenTab('invest'); }}
         style={styles.tabButton}
         activeOpacity={0.7}
         hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
@@ -155,7 +157,7 @@ export const BottomTabBar = React.memo(function BottomTabBar({
 
       {/* Tab 5: Settings (Settings icon and Settings label as requested) */}
       <TouchableOpacity
-        onPress={() => onOpenTab('budgets')}
+        onPress={() => { haptic.select(); onOpenTab('budgets'); }}
         style={styles.tabButton}
         activeOpacity={0.7}
         hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}

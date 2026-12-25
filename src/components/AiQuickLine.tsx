@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from './AppText';
 import { TouchableOpacity } from './Touchable';
 import { useAppTheme } from '../theme/appTheme';
 import { AppIcon } from './AppIcon';

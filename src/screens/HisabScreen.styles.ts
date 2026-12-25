@@ -7,64 +7,6 @@ export const styles = StyleSheet.create({
   },
 
   /* 1. AI SMART QUICK ENTRY CARD */
-  quickBar: {
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingLeft: 14,
-    paddingRight: 6,
-    paddingVertical: 6,
-    gap: 6,
-  },
-  quickBarRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 40,
-  },
-  quickBarInput: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    paddingVertical: 8,
-  },
-  smartMicBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  smartSuggestionsContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingRight: 8,
-    paddingBottom: 4,
-  },
-  smartSuggestionChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  smartSuggestionChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  saveEntryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 34,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    gap: 4,
-  },
-  saveEntryBtnText: {
-    color: '#ffffff',
-    fontSize: 12.5,
-    fontWeight: '800',
-    letterSpacing: -0.1,
-  },
 
   /* 3. SECTION HEADER & SEARCH + FILTER TRIGGER */
   ledgerControlCard: {
@@ -256,9 +198,6 @@ export const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  txAvatarEmoji: {
-    fontSize: 19,
   },
   ledgerTitleBlock: {
     flex: 1,

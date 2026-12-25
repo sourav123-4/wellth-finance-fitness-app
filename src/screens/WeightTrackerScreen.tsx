@@ -6,11 +6,10 @@ import {
   Modal,
   RefreshControl,
   ScrollView,
-  Text,
-  TextInput,
   View,
   StyleSheet,
 } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import { TouchableOpacity } from '../components/Touchable';
 import { KeyboardAvoidingView } from '../components/KeyboardAvoidingView';
 import { useFitnessApp } from '../navigation/FitnessAppContext';
@@ -20,7 +19,7 @@ import { MacroPlanModal } from '../components/MacroPlanModal';
 import { FoodScannerModal } from '../components/FoodScannerModal';
 import { BodyStatsCard } from '../components/BodyStatsCard';
 import { FoodMealLog, WeightGoal } from '../types/fitness';
-import { AppIcon } from '../components/AppIcon';
+import { AppIcon, IconName } from '../components/AppIcon';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 import { MuscleGainPlanModal } from '../components/MuscleGainPlanModal';
 import { dailyTargetsForGoal } from '../utils/musclePlan';
@@ -200,11 +199,11 @@ export const WeightTrackerScreen = () => {
     }
   };
 
-  const goalsList: { id: WeightGoal; label: string; emoji: string }[] = [
-    { id: 'weight_loss', label: 'Lose fat', emoji: '🔥' },
-    { id: 'weight_gain', label: 'Gain weight', emoji: '💪' },
-    { id: 'muscle_gain', label: 'Lean muscle', emoji: '⚡' },
-    { id: 'maintenance', label: 'Stay fit', emoji: '⚖️' },
+  const goalsList: { id: WeightGoal; label: string; icon: IconName }[] = [
+    { id: 'weight_loss', label: 'Lose fat', icon: 'flame' },
+    { id: 'weight_gain', label: 'Gain weight', icon: 'invest' },
+    { id: 'muscle_gain', label: 'Lean muscle', icon: 'dumbbell' },
+    { id: 'maintenance', label: 'Stay fit', icon: 'health' },
   ];
 
   // Water as glasses: one bar segment per 250 ml glass (at most 14; a bigger target makes each hold more).
@@ -286,7 +285,7 @@ export const WeightTrackerScreen = () => {
                   ]}
                   onPress={() => !isSelected && selectGoal(g.id)}
                 >
-                  <Text style={styles.goalEmoji}>{g.emoji}</Text>
+                  <AppIcon name={g.icon} size={16} color={isSelected ? '#ffffff' : theme.primary} />
                   <Text
                     style={[
                       styles.goalLabel,

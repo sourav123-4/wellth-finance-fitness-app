@@ -1,14 +1,34 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/AppText';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
-import { AppIcon } from '../../components/AppIcon';
+import { AppIcon, IconName } from '../../components/AppIcon';
 import { TouchableOpacity } from '../../components/Touchable';
 import { money } from '../../components/UI';
 import { Transaction } from '../../types';
 import { formatRecordDate } from '../../utils/date';
+import { haptic } from '../../utils/haptics';
 import { styles } from '../HisabScreen.styles';
 
+/** Categories that share colours with a group but get their own line icon. */
+const ICON_BY_CATEGORY: Record<string, IconName> = {
+  emi: 'emi',
+  rent: 'building',
+  'savings box': 'wallet',
+  stocks: 'stocks',
+  'equity / stocks': 'stocks',
+  trading: 'trading',
+  'f&o trading': 'trading',
+};
+
+/** Colours and line icon for a category (the emoji is kept for plain-text places such as exports). */
 export function getCategoryVisual(category: string, type: string, isDark: boolean) {
+  const visual = baseCategoryVisual(category, type, isDark);
+  const own = type !== 'transfer' && type !== 'income' ? ICON_BY_CATEGORY[(category || '').trim().toLowerCase()] : undefined;
+  return { ...visual, icon: (own || visual.icon) as IconName };
+}
+
+function baseCategoryVisual(category: string, type: string, isDark: boolean) {
   const isIncome =
     type === 'income' ||
     category?.toLowerCase() === 'income' ||
@@ -156,6 +176,27 @@ export function getCategoryVisual(category: string, type: string, isDark: boolea
   }
 }
 
+/** Ids are `${Date.now()}-…`: an entry made in the last few seconds slides in when it first shows. */
+function isFresh(id?: string) {
+  const made = Number(String(id || '').split('-')[0]);
+  return made > 1e12 && Date.now() - made < 4000;
+}
+
+/** Fades and slides a just-added entry into place; any other row draws as is. */
+function FreshIn({ fresh, children }: { fresh: boolean; children: React.ReactNode }) {
+  const [anim] = React.useState(() => new Animated.Value(fresh ? 0 : 1));
+  useEffect(() => {
+    if (!fresh) return;
+    Animated.timing(anim, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [anim, fresh]);
+  if (!fresh) return <>{children}</>;
+  return (
+    <Animated.View style={{ opacity: anim, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }] }}>
+      {children}
+    </Animated.View>
+  );
+}
+
 /** The one row whose swipe actions are showing, so opening another closes it. */
 let openSwipeRow: Swipeable | null = null;
 
@@ -225,7 +266,7 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
       style={[styles.txRow, showDivider ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border } : null]}
     >
       <View style={[styles.txAvatarCircle, { backgroundColor: visual.bg }]}>
-        <Text style={styles.txAvatarEmoji}>{visual.emoji}</Text>
+        <AppIcon name={visual.icon} size={20} color={visual.color} />
       </View>
 
       <View style={styles.ledgerTitleBlock}>
@@ -255,7 +296,8 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
     </TouchableOpacity>
   );
 
-  if (!swipeable) return row;
+  const fresh = isFresh(tx.id);
+  if (!swipeable) return <FreshIn fresh={fresh}>{row}</FreshIn>;
 
   const renderRightActions = () => (
     <View style={styles.swipeActions}>
@@ -287,23 +329,26 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
   );
 
   return (
-    <Swipeable
-      ref={swipeRef}
-      friction={2}
-      rightThreshold={44}
-      overshootRight={false}
-      renderRightActions={renderRightActions}
-      onSwipeableWillOpen={() => {
-        isOpen.current = true;
-        if (openSwipeRow && openSwipeRow !== swipeRef.current) openSwipeRow.close();
-        openSwipeRow = swipeRef.current;
-      }}
-      onSwipeableWillClose={() => {
-        isOpen.current = false;
-        if (openSwipeRow === swipeRef.current) openSwipeRow = null;
-      }}
-    >
-      <View style={[styles.swipeRowSurface, { backgroundColor: theme.surface }]}>{row}</View>
-    </Swipeable>
+    <FreshIn fresh={fresh}>
+      <Swipeable
+        ref={swipeRef}
+        friction={2}
+        rightThreshold={44}
+        overshootRight={false}
+        renderRightActions={renderRightActions}
+        onSwipeableWillOpen={() => {
+          haptic.gesture();
+          isOpen.current = true;
+          if (openSwipeRow && openSwipeRow !== swipeRef.current) openSwipeRow.close();
+          openSwipeRow = swipeRef.current;
+        }}
+        onSwipeableWillClose={() => {
+          isOpen.current = false;
+          if (openSwipeRow === swipeRef.current) openSwipeRow = null;
+        }}
+      >
+        <View style={[styles.swipeRowSurface, { backgroundColor: theme.surface }]}>{row}</View>
+      </Swipeable>
+    </FreshIn>
   );
 });

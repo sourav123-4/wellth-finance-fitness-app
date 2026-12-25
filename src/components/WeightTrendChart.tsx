@@ -1,9 +1,9 @@
 import React from 'react';
 import {
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from './AppText';
 import { WeightEntry, WeightGoal } from '../types/fitness';
 import { useAppTheme } from '../theme/appTheme';
 import { monthDay } from '../utils/fastFormat';

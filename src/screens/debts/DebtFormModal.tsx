@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
 import { KeyboardAvoidingView } from '../../components/KeyboardAvoidingView';
 import { Button, Field } from '../../components/UI';

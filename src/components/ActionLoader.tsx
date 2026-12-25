@@ -3,9 +3,9 @@ import {
   ActivityIndicator,
   Modal,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from './AppText';
 import { useAppTheme } from '../theme/appTheme';
 
 export function ActionLoader({

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import { TouchableOpacity } from './Touchable';
 import { RoutineBuilderModal } from './RoutineBuilderModal';
 import { useAppTheme } from '../theme/appTheme';

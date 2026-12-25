@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, StyleSheet, View } from 'react-native';
+import { Text } from '../AppText';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { TouchableOpacity } from '../Touchable';
 import { AppIcon } from '../AppIcon';

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from './AppText';
 import { TouchableOpacity } from './Touchable';
 import { KeyboardAvoidingView } from './KeyboardAvoidingView';
 import { useSheetBottomPadding } from './useSheetBottomPadding';

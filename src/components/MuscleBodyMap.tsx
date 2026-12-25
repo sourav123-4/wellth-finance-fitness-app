@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import Body, { ExtendedBodyPart, Slug } from 'react-native-body-highlighter';
 import { Exercise, MuscleGroup } from '../types/fitness';
 import { useAppTheme } from '../theme/appTheme';

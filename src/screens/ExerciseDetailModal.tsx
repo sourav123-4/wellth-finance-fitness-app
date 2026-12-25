@@ -4,9 +4,9 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '../components/AppText';
 import { TouchableOpacity } from '../components/Touchable';
 import { Exercise } from '../types/fitness';
 import { MUSCLE_GROUPS_META } from '../data/exercisesData';

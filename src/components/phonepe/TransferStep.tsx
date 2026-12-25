@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../AppText';
 import { TouchableOpacity } from '../Touchable';
 import { AppIcon } from '../AppIcon';
 import { normalizePayeeUpi, POPULAR_UPI_HANDLES, UPI_APPS } from '../../services/upiService';

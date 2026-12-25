@@ -82,13 +82,27 @@ export function useHisabCore() {
     return loaded;
   }, [loaded]);
 
-  const showToast = useCallback((config: ToastConfig) => {
-    setToast(config);
+  // The toast on screen. A toast with onClose (an undo toast) is told when it goes away without
+  // its action being used: timed out, tapped away, or replaced by another toast.
+  const toastRef = useRef<ToastConfig | null>(null);
+  const closeToast = useCallback((acted: boolean) => {
+    const current = toastRef.current;
+    toastRef.current = null;
+    if (current && !acted) current.onClose?.();
   }, []);
 
-  const dismissToast = useCallback(() => {
+  const showToast = useCallback((config: ToastConfig) => {
+    if (toastRef.current && toastRef.current !== config) closeToast(false);
+    toastRef.current = config;
+    setToast(config);
+  }, [closeToast]);
+
+  /** Hide the toast. `which` ignores a late call for a toast already replaced; `acted` means its action was used. */
+  const dismissToast = useCallback((which?: ToastConfig | null, acted = false) => {
+    if (which && toastRef.current !== which) return;
     setToast(null);
-  }, []);
+    closeToast(acted);
+  }, [closeToast]);
 
   const withActionLoader = useCallback((_message: string, action: () => void | Promise<void>, toastOnComplete?: ToastConfig) => {
     try {

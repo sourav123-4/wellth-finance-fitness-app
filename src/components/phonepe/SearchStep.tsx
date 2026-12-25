@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../AppText';
 import { TouchableOpacity } from '../Touchable';
 import { AppIcon } from '../AppIcon';
 import { styles } from '../PhonePePaymentModal.styles';

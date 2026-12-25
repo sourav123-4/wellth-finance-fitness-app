@@ -1,7 +1,8 @@
 import React from 'react';
 import { depositInfo } from '../../utils/depositMath';
 import { FD_CATEGORY, PPF_CATEGORY, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../../utils/investmentEntry';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
+import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
 import { KeyboardAvoidingView } from '../../components/KeyboardAvoidingView';
 import { Button, Field, money } from '../../components/UI';

@@ -133,9 +133,6 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 8,
   },
-  goalEmoji: {
-    fontSize: 14,
-  },
   goalLabel: {
     fontSize: 12,
   },

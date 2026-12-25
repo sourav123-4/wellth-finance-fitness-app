@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import makeQr from 'qrcode-generator';
 
 const QUIET_ZONE_MODULES = 4; // ISO/IEC 18004 minimum margin, needed for reliable scanning

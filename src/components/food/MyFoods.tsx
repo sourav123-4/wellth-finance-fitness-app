@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../AppText';
 import { TouchableOpacity } from '../Touchable';
 import { KeyboardAvoidingView } from '../KeyboardAvoidingView';
 import { useFitnessApp } from '../../navigation/FitnessAppContext';

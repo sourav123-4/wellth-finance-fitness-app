@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
 import { AppIcon } from '../../components/AppIcon';
 import { TextPromptModal } from '../../components/TextPromptModal';

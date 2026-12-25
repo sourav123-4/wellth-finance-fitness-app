@@ -63,7 +63,7 @@ export type HisabAppContextType = {
   changePassword: () => Promise<void>;
   toast: ToastConfig | null;
   showToast: (config: ToastConfig) => void;
-  dismissToast: () => void;
+  dismissToast: (which?: ToastConfig | null, acted?: boolean) => void;
   actionLoading: { visible: boolean; message: string };
   withActionLoader: (message: string, action: () => void | Promise<void>, toastOnComplete?: ToastConfig) => void;
   isRefreshing: boolean;
@@ -106,7 +106,7 @@ export type HisabAppContextType = {
   shiftMonth: (delta: number) => void;
   /** Jump straight to a month, as YYYY-MM. */
   setMonth: (monthYear: string) => void;
-  removeTransaction: (id: string) => void;
+  removeTransaction: (id: string, opts?: { silent?: boolean }) => void;
   addTransactions: (items: Transaction[], toastMsg?: string) => void;
   editTransaction: (tx: Transaction) => void;
   saveManual: () => boolean;

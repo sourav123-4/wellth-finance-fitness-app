@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Platform, Text, View } from 'react-native';
+import { Alert, AppState, Platform, View } from 'react-native';
+import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
 import { AppIcon } from '../../components/AppIcon';
 import { useAppTheme } from '../../theme/appTheme';

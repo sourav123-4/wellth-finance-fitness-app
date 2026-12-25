@@ -2,9 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Modal,
   View,
-  Text,
   ScrollView,
-  TextInput,
   Image,
   ActivityIndicator,
   Alert,
@@ -12,6 +10,7 @@ import {
   Easing,
   Keyboard,
 } from 'react-native';
+import { Text, TextInput } from './AppText';
 import { TouchableOpacity } from './Touchable';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';

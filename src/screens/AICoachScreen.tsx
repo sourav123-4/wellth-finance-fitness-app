@@ -7,10 +7,9 @@ import {
   Keyboard,
   Modal,
   Platform,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import { AppIcon } from '../components/AppIcon';
 import { TouchableOpacity } from '../components/Touchable';
 import { KeyboardAvoidingView } from '../components/KeyboardAvoidingView';

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../AppText';
 import { TouchableOpacity } from '../Touchable';
 import { useAppTheme } from '../../theme/appTheme';
 import { useHisabAction, useHisabSelector } from '../../navigation/HisabAppContext';

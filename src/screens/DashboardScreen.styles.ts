@@ -140,109 +140,8 @@ export const styles = StyleSheet.create({
   },
 
   /* 2. ✨ AI SMART QUICK ENTRY CARD */
-  aiCardContainer: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 14,
-    gap: 10,
-    shadowColor: '#7c3aed',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  aiCardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  aiHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
-  aiSparkleBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
   aiHeaderSparkle: {
     fontSize: 15,
-  },
-  aiHeaderTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  aiHeaderSubtitle: {
-    fontSize: 10.5,
-    fontWeight: '500',
-    marginTop: 1,
-  },
-  aiInputWrapper: {
-    borderRadius: 13,
-    borderWidth: 1,
-    paddingLeft: 12,
-    paddingRight: 6,
-    paddingVertical: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  aiTextInput: {
-    flex: 1,
-    fontSize: 12.5,
-    paddingVertical: 6,
-    fontWeight: '500',
-  },
-  aiInputActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  aiMicButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: '#ede9fe',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  aiMicButtonActive: {
-    backgroundColor: '#ef4444',
-  },
-  aiSaveButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#7c3aed',
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 9,
-    gap: 4,
-  },
-  aiSaveButtonText: {
-    color: '#ffffff',
-    fontSize: 11.5,
-    fontWeight: '800',
-  },
-  aiSuggestionsRow: {
-    gap: 6,
-    paddingTop: 2,
-  },
-  aiSuggestionChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5.5,
-    borderRadius: 9,
-    borderWidth: 1,
-  },
-  aiSuggestionText: {
-    fontSize: 11,
-    fontWeight: '700',
   },
 
   /* 3. 4 MAIN FINANCIAL KPI CARDS */
@@ -384,9 +283,6 @@ export const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  legendAvatarEmoji: {
-    fontSize: 16,
   },
   legendCategoryInfo: {
     flex: 1,

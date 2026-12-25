@@ -56,7 +56,8 @@ export function useHisabEntries(h: Stage3) {
     });
   }
 
-  function removeTransaction(id: string) {
+  /** `silent`: no "Deleted" toast (the caller already showed one, e.g. with Undo); a note about linked records still shows. */
+  function removeTransaction(id: string, opts?: { silent?: boolean }) {
     if (!id) return;
     const tx = state.transactions.find(t => t.id === id);
     // An entry made for an udhar, loan, investment, salary or goal updates that record too.
@@ -69,6 +70,7 @@ export function useHisabEntries(h: Stage3) {
       ...(linked?.patch || {}),
       transactions: current.transactions.filter(t => !gone.has(t.id)),
     }));
+    if (opts?.silent && !linked?.message) return;
     showToast({
       title: 'Deleted',
       message: linked?.message ? `Hisab entry removed. ${linked.message}` : 'Hisab entry removed',

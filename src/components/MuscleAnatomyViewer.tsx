@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import {
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from './AppText';
 import { TouchableOpacity } from './Touchable';
 import { MuscleGroup } from '../types/fitness';
 import { MUSCLE_GROUPS_META, EXERCISES_DATABASE } from '../data/exercisesData';

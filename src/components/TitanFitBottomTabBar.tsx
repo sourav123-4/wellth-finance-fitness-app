@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Keyboard, Platform, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { haptic } from '../utils/haptics';
+import { Text } from './AppText';
 import { TouchableOpacity } from './Touchable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -53,7 +55,10 @@ export function TitanFitBottomTabBar({
         onPress={() => {
           if (!target) return;
           const event = navigation.emit({ type: 'tabPress', target: target.key, canPreventDefault: true });
-          if (!focused && !event.defaultPrevented) navigation.navigate(route);
+          if (!focused && !event.defaultPrevented) {
+            haptic.select();
+            navigation.navigate(route);
+          }
         }}
         style={styles.tabButton}
         activeOpacity={0.7}

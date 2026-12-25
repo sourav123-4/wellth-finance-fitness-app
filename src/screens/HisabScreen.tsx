@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import { TouchableOpacity } from '../components/Touchable';
 import { AppIcon } from '../components/AppIcon';
 import { money } from '../components/UI';
@@ -20,6 +21,7 @@ import { useNewEntryRequest } from './hisab/newEntryRequest';
 import { isEmiTx, TransactionRowCard } from './hisab/TransactionRowCard';
 import { StickyDayHeader, useStickyDays } from './hisab/StickyDays';
 import { BankAlertsReview } from '../components/hisab/BankAlertsReview';
+import { QuickAddBar } from '../components/hisab/QuickAddBar';
 
 /** The type filter chip: "Expenses", not "EXPENSE". */
 const TYPE_LABELS: Record<string, string> = {
@@ -81,7 +83,7 @@ export const HisabScreen = React.memo(function HisabScreen({
   saveManual: () => boolean | void;
   editTransaction: (tx: Transaction) => void;
   cancelManualEdit: () => void;
-  removeTransaction: (id: string) => void;
+  removeTransaction: (id: string, opts?: { silent?: boolean }) => void;
   parseHisab: (input: string) => any[];
   categoryFilter?: string;
   /** One day (YYYY-MM-DD) to show, from the dashboard's day-by-day chart. */
@@ -128,9 +130,14 @@ export const HisabScreen = React.memo(function HisabScreen({
 
   // Manual Entry Modal Visibility
   const [manualModalVisible, setManualModalVisible] = useState(false);
-  // The example chips under Quick add show only while the box is focused and empty.
-  const [quickFocused, setQuickFocused] = useState(false);
   const sticky = useStickyDays();
+  const showToast = useHisabAction('showToast');
+  // Ids deleted with Undo still pending; the latest removeTransaction for when the toast closes.
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
+  const removeRef = useRef(removeTransaction);
+  useEffect(() => {
+    removeRef.current = removeTransaction;
+  }, [removeTransaction]);
 
   useEffect(() => {
     setActiveModalOpen(filterModalVisible || manualModalVisible);
@@ -165,7 +172,8 @@ export const HisabScreen = React.memo(function HisabScreen({
   // Everything except the type filter: the summary cards show this scope (so they follow the
   // chosen dates, search, category and amounts) and the type filter is applied on top for the list.
   const scopedTxs = useMemo(() => {
-    let list = displayList;
+    // Entries just deleted stay hidden while their Undo toast is up.
+    let list = hiddenIds.size ? displayList.filter(t => !hiddenIds.has(t.id)) : displayList;
 
     if (selectedCategory !== 'all') {
       const targetCat = selectedCategory.trim().toLowerCase();
@@ -206,7 +214,7 @@ export const HisabScreen = React.memo(function HisabScreen({
     }
 
     return list;
-  }, [displayList, selectedCategory, selectedPayment, startDate, endDate, minAmount, maxAmount, searchQuery]);
+  }, [displayList, selectedCategory, selectedPayment, startDate, endDate, minAmount, maxAmount, searchQuery, hiddenIds]);
 
   // Summary cards. Each entry lands in exactly one bucket, so nothing is counted twice:
   // EMIs (type or category EMI) are not also expenses, and investments are neither.
@@ -340,123 +348,56 @@ export const HisabScreen = React.memo(function HisabScreen({
     setManualModalVisible(true);
   }, [editTransaction]);
 
-  // Delete from inside the editor: the list rows no longer carry their own delete buttons.
+  // Delete straight away with Undo instead of an "Are you sure?" dialog. The entry is only hidden
+  // while the Undo toast is up, and is really removed (with its linked records) when it closes.
+  const deleteWithUndo = useCallback((tx: Transaction) => {
+    const unhide = () =>
+      setHiddenIds(prev => {
+        if (!prev.has(tx.id)) return prev;
+        const next = new Set(prev);
+        next.delete(tx.id);
+        return next;
+      });
+    setHiddenIds(prev => new Set(prev).add(tx.id));
+    showToast({
+      title: 'Entry deleted',
+      message: `${tx.title} · ${money(tx.amount, state.currency)}`,
+      type: 'danger',
+      duration: 4500,
+      action: { label: 'Undo', onPress: unhide },
+      onClose: () => {
+        removeRef.current(tx.id, { silent: true });
+        unhide();
+      },
+    });
+  }, [showToast, state.currency]);
+
+  // Delete from inside the editor: close it, then the same Undo toast.
   const handleDeleteEditing = useCallback(() => {
     const tx = form?.editingTxId ? state.transactions.find(t => t.id === form.editingTxId) : undefined;
     if (!tx) return;
-    Alert.alert('Delete entry', `Delete "${tx.title}" (${money(tx.amount, state.currency)})?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          removeTransaction(tx.id);
-          cancelManualEdit();
-          setManualModalVisible(false);
-        },
-      },
-    ]);
-  }, [form?.editingTxId, state.transactions, state.currency, removeTransaction, cancelManualEdit]);
+    cancelManualEdit();
+    setManualModalVisible(false);
+    deleteWithUndo(tx);
+  }, [form?.editingTxId, state.transactions, cancelManualEdit, deleteWithUndo]);
 
-  const handleDeleteEntry = useCallback((tx: Transaction) => {
-    Alert.alert(
-      'Delete entry',
-      `Delete "${tx.title}" (${money(tx.amount, state.currency)})?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => removeTransaction(tx.id),
-        },
-      ]
-    );
-  }, [state.currency, removeTransaction]);
+  const handleDeleteEntry = deleteWithUndo;
 
   const currentMonthYear = currentMonth || localMonthISO();
   return (
     <View style={styles.container}>
       <BankAlertsReview />
-      {/* 1. QUICK ADD: one slim bar. Type or say an entry; examples show while the box is empty. */}
-      <View
-        style={[
-          styles.quickBar,
-          {
-            backgroundColor: theme.surface,
-            borderColor: isRecording ? theme.danger : quickFocused ? theme.primary : theme.borderSoft || theme.border,
-          },
-        ]}
-      >
-        <View style={styles.quickBarRow}>
-          <AppIcon name="spark" size={17} color={theme.primary} />
-          <TextInput
-            style={[styles.quickBarInput, { color: theme.text }]}
-            placeholder="Quick add, e.g. 350 groceries"
-            placeholderTextColor={theme.subtle}
-            value={quickText}
-            onChangeText={setQuickText}
-            onSubmitEditing={handleSaveEntry}
-            onFocus={() => setQuickFocused(true)}
-            onBlur={() => setQuickFocused(false)}
-            returnKeyType="done"
-            accessibilityLabel="Quick add an entry. Type the amount and what it was for."
-          />
-
-          <TouchableOpacity
-            onPress={isRecording ? stopRecording : startRecording}
-            disabled={isTranscribing}
-            style={[styles.smartMicBtn, { backgroundColor: isRecording ? theme.danger : theme.primarySoft }]}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={isRecording ? 'Stop recording' : 'Say the entry'}
-          >
-            {isTranscribing ? (
-              <ActivityIndicator size="small" color={theme.primary} />
-            ) : (
-              <AppIcon name="voice" size={16} color={isRecording ? '#ffffff' : theme.primary} />
-            )}
-          </TouchableOpacity>
-
-          {quickText.trim().length > 0 ? (
-            <TouchableOpacity
-              onPress={handleSaveEntry}
-              style={[styles.saveEntryBtn, { backgroundColor: theme.primary }]}
-              hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Save entry"
-            >
-              <AppIcon name="check" size={14} color="#ffffff" />
-              <Text style={styles.saveEntryBtnText}>Save</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
-
-        {quickFocused && quickText.trim().length === 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.smartSuggestionsContent}
-            keyboardShouldPersistTaps="always"
-          >
-            {[
-              { text: 'Paid 350 for groceries', label: '🥦 350 groceries' },
-              { text: '80 fish', label: '🐟 80 fish' },
-              { text: '20 tea', label: '☕ 20 tea' },
-              { text: '500 fuel', label: '⛽ 500 fuel' },
-            ].map(item => (
-              <TouchableOpacity
-                key={item.label}
-                onPress={() => setQuickText(item.text)}
-                style={[styles.smartSuggestionChip, { backgroundColor: theme.primarySoft, borderColor: theme.primarySoft }]}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.smartSuggestionChipText, { color: theme.primary }]}>{item.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        ) : null}
-      </View>
+      {/* 1. QUICK ADD: the same slim bar as on Home */}
+      <QuickAddBar
+        theme={theme}
+        value={quickText}
+        onChangeText={setQuickText}
+        onSave={handleSaveEntry}
+        isRecording={isRecording}
+        isTranscribing={isTranscribing}
+        onStartRecording={startRecording}
+        onStopRecording={stopRecording}
+      />
 
       {shiftMonth && setMonth ? (
         <MonthSwitcher month={currentMonthYear} onShift={shiftMonth} onSelect={setMonth} />

@@ -1,7 +1,8 @@
 import React from 'react';
 import { depositInfo } from '../../utils/depositMath';
 import { isRunningSip, isSavingsBox, platformLabel, RD_CATEGORY } from '../../utils/investmentEntry';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
 import { money } from '../../components/UI';
 import { AppIcon } from '../../components/AppIcon';

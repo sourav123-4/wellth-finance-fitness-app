@@ -2,7 +2,8 @@ import { SpendDonut } from '../components/SpendDonut';
 import { Deferred } from '../components/Deferred';
 import { DailyActivityChart } from '../components/DailyActivityChart';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Share, StyleSheet, View } from 'react-native';
+import { Text } from '../components/AppText';
 import { TouchableOpacity } from '../components/Touchable';
 import { AppIcon, IconName } from '../components/AppIcon';
 import { money } from '../components/UI';
@@ -15,6 +16,8 @@ import { formatMonthLabel, localDateISO } from '../utils/date';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 import { shareMonthReport } from '../services/shareMonthReport';
 import { WellthTodayCard } from '../components/WellthTodayCard';
+import { QuickAddBar } from '../components/hisab/QuickAddBar';
+import { CountUpText } from '../components/CountUpText';
 import { HeroGlow } from '../components/HeroGlow';
 import { cmpStr } from '../utils/fastFormat';
 import { styles } from './DashboardScreen.styles';
@@ -82,7 +85,7 @@ export const DashboardScreen = React.memo(function DashboardScreen({
   stopRecording: () => void;
   shiftMonth: (direction: number) => void;
   setMonth?: (monthYear: string) => void;
-  removeTransaction: (id: string) => void;
+  removeTransaction: (id: string, opts?: { silent?: boolean }) => void;
   editTransaction?: (tx: HisabState['transactions'][number]) => void;
   insights?: FinanceInsight[];
   onOpenTab?: (tab: Tab) => void;
@@ -228,14 +231,6 @@ export const DashboardScreen = React.memo(function DashboardScreen({
     return { year, months, income: fromPaise(incomePaise), outflow: fromPaise(outflowPaise) };
   }, [ledger, currentMonth]);
 
-  const quickSuggestions = [
-    '☕ Tea ₹20',
-    '🛒 Groceries ₹450',
-    '⛽ Petrol ₹500',
-    '⚡ Bills ₹1,200',
-    '🍔 Lunch ₹250',
-  ];
-
   // Top action handlers
   const [pdfBusy, setPdfBusy] = useState(false);
   // A real PDF statement for the month shown: totals, categories against budget, every entry.
@@ -315,13 +310,13 @@ export const DashboardScreen = React.memo(function DashboardScreen({
         </View>
 
         <Text style={styles.wLabel}>Available this month</Text>
-        <Text
+        <CountUpText
+          value={moneyAvailableThisCycle}
+          format={n => money(n, state.currency)}
           style={[styles.wAmount, moneyAvailableThisCycle < 0 && { color: '#FFB4B6' }]}
           numberOfLines={1}
           adjustsFontSizeToFit
-        >
-          {money(moneyAvailableThisCycle, state.currency)}
-        </Text>
+        />
         <Text style={styles.wSub} numberOfLines={2}>
           {heroSubLine}
         </Text>
@@ -415,129 +410,17 @@ export const DashboardScreen = React.memo(function DashboardScreen({
       {/* 3. Today across both apps */}
       <WellthTodayCard style={{ marginBottom: 0 }} />
 
-      {/* 4. Quick add */}
-      <View
-        style={[
-          styles.aiCardContainer,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.primarySoft,
-          },
-        ]}
-      >
-        <View style={styles.aiCardHeaderRow}>
-          <View style={styles.aiHeaderLeft}>
-            <View
-              style={[
-                styles.aiSparkleBadge,
-                {
-                  backgroundColor: theme.primarySoft,
-                  borderColor: theme.primarySoft,
-                },
-              ]}
-            >
-              <AppIcon name="spark" size={16} color={theme.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text
-                style={[
-                  styles.aiHeaderTitle,
-                  { color: theme.primary },
-                ]}
-              >
-                Quick add
-              </Text>
-              <Text style={[styles.aiHeaderSubtitle, { color: theme.subtle }]}>
-                Type or say it — amount and category are picked up
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <View
-          style={[
-            styles.aiInputWrapper,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.borderSoft || theme.border,
-            },
-          ]}
-        >
-          <TextInput
-            style={[styles.aiTextInput, { color: theme.text }]}
-            placeholder="e.g. 350 groceries, 500 petrol..."
-            placeholderTextColor={theme.subtle}
-            value={quickText}
-            onChangeText={setQuickText}
-            onSubmitEditing={handleSave}
-            returnKeyType="done"
-          />
-          <View style={styles.aiInputActions}>
-            <TouchableOpacity
-              onPress={isRecording ? stopRecording : startRecording}
-              disabled={isTranscribing}
-              style={[
-                styles.aiMicButton,
-                { backgroundColor: theme.primarySoft },
-                isRecording && styles.aiMicButtonActive,
-              ]}
-              activeOpacity={0.7}
-            >
-              {isTranscribing ? (
-                <ActivityIndicator size="small" color={theme.primary} />
-              ) : (
-                <AppIcon
-                  name="voice"
-                  size={16}
-                  color={isRecording ? '#ffffff' : theme.primary}
-                />
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={handleSave}
-              style={[styles.aiSaveButton, { backgroundColor: theme.primary }]}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              activeOpacity={0.8}
-              disabled={quickText.trim().length === 0}
-            >
-              <Text style={styles.aiSaveButtonText}>+ Add</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Quick Suggestion Chips */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.aiSuggestionsRow}
-          keyboardShouldPersistTaps="always"
-        >
-          {quickSuggestions.map((suggestion, sIdx) => (
-            <TouchableOpacity
-              key={sIdx}
-              onPress={() => setQuickText(suggestion.replace(/^[^\s]+\s/, ''))}
-              style={[
-                styles.aiSuggestionChip,
-                {
-                  backgroundColor: theme.primarySoft,
-                  borderColor: theme.primarySoft,
-                },
-              ]}
-              activeOpacity={0.7}
-            >
-              <Text
-                style={[
-                  styles.aiSuggestionText,
-                  { color: theme.primary },
-                ]}
-              >
-                {suggestion}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
+      {/* 4. Quick add: the same slim bar as on the Hisab tab */}
+      <QuickAddBar
+        theme={theme}
+        value={quickText}
+        onChangeText={setQuickText}
+        onSave={handleSave}
+        isRecording={isRecording}
+        isTranscribing={isTranscribing}
+        onStartRecording={startRecording}
+        onStopRecording={stopRecording}
+      />
 
       {/* 5. Recent entries, high up so the latest spends are one glance away */}
       <RecentTransactions theme={theme} transactionsToDisplay={transactionsToDisplay} onOpenTab={onOpenTab} state={state} editTransaction={editTransaction} removeTransaction={removeTransaction} />
@@ -613,9 +496,7 @@ export const DashboardScreen = React.memo(function DashboardScreen({
                         },
                       ]}
                     >
-                      <Text style={styles.legendAvatarEmoji}>
-                        {visual.emoji}
-                      </Text>
+                      <AppIcon name={visual.icon} size={19} color={visual.color} />
                     </View>
                     <View style={styles.legendCategoryInfo}>
                       <View style={styles.legendCategoryHeader}>

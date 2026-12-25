@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './AppText';
 import Svg, { Circle, G } from 'react-native-svg';
 
 export type DonutSegment = { key: string; value: number; color: string };

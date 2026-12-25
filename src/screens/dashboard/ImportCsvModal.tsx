@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, Modal, Pressable, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, View } from 'react-native';
+import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
 import { AppIcon } from '../../components/AppIcon';
 import { styles } from '../DashboardScreen.styles';

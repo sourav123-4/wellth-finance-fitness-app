@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
 import { KeyboardAvoidingView } from '../../components/KeyboardAvoidingView';
 import { AppIcon } from '../../components/AppIcon';
@@ -231,7 +232,7 @@ export function HisabFilterModal({ filterModalVisible, setFilterModalVisible, se
                           ]}
                         >
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                            {visual ? <Text style={{ fontSize: 13 }}>{visual.emoji}</Text> : null}
+                            {visual ? <AppIcon name={visual.icon} size={15} color={visual.color} /> : null}
                             <Text
                               style={[
                                 styles.dropdownItemText,
