@@ -8,7 +8,7 @@ import { useAppTheme } from '../theme/appTheme';
 import { HisabState, Transaction } from '../types';
 import { useHisabAction } from '../navigation/HisabAppContext';
 import { MonthSwitcher } from '../components/MonthSwitcher';
-import { formatDayHeading, formatMonthLabel, formatRecordDate, localDateISO, localMonthISO } from '../utils/date';
+import { formatDayHeading, formatRecordDate, localDateISO, localMonthISO } from '../utils/date';
 import { groupByDay, spentByDay } from '../utils/dayGroups';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 import { cmpStr, plural } from '../utils/fastFormat';
@@ -363,7 +363,7 @@ export const HisabScreen = React.memo(function HisabScreen({
       title: 'Entry deleted',
       message: `${tx.title} · ${money(tx.amount, state.currency)}`,
       type: 'danger',
-      duration: 4500,
+      duration: 6000,
       action: { label: 'Undo', onPress: unhide },
       onClose: () => {
         removeRef.current(tx.id, { silent: true });
@@ -457,12 +457,17 @@ export const HisabScreen = React.memo(function HisabScreen({
               All entries
             </Text>
             <Text style={[styles.sectionSubHeading, { color: theme.subtle }]}>
-              Showing {displayedTxs.length} of {filteredTxs.length} ·{' '}
+              {/* The month is in the card above; only a picked date range needs saying here. */}
+              {displayedTxs.length < filteredTxs.length
+                ? `Showing ${displayedTxs.length} of ${filteredTxs.length}`
+                : plural(filteredTxs.length, 'entry', 'entries')}
               {startDate || endDate
-                ? startDate && endDate && startDate !== endDate
-                  ? `${formatRecordDate(startDate).label} – ${formatRecordDate(endDate).label}`
-                  : formatRecordDate(startDate || endDate).label
-                : formatMonthLabel(currentMonthYear)}
+                ? ` · ${
+                    startDate && endDate && startDate !== endDate
+                      ? `${formatRecordDate(startDate).label} – ${formatRecordDate(endDate).label}`
+                      : formatRecordDate(startDate || endDate).label
+                  }`
+                : ''}
             </Text>
           </View>
 

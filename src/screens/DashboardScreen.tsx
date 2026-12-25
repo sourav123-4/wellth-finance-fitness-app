@@ -233,6 +233,8 @@ export const DashboardScreen = React.memo(function DashboardScreen({
 
   // Top action handlers
   const [pdfBusy, setPdfBusy] = useState(false);
+  // Home shows the three everyday shortcuts; the rest open under "More".
+  const [moreShortcuts, setMoreShortcuts] = useState(false);
   // A real PDF statement for the month shown: totals, categories against budget, every entry.
   const handlePrintPdfStatement = async () => {
     if (pdfBusy) return;
@@ -371,7 +373,7 @@ export const DashboardScreen = React.memo(function DashboardScreen({
         })()}
       </View>
 
-      {/* 2. SHORTCUTS */}
+      {/* 2. SHORTCUTS: the everyday three, and "More" for the rest */}
       <View style={[styles.wActions, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
         {([
           { label: 'Scan & pay', icon: 'scan', onPress: () => setPhonePeModalOpen(true), strong: true },
@@ -384,21 +386,39 @@ export const DashboardScreen = React.memo(function DashboardScreen({
               onAddTransaction?.();
             },
           },
-          { label: pdfBusy ? 'Making…' : 'Statement', icon: 'document', tint: '#0ea5e9', onPress: handlePrintPdfStatement },
-          { label: 'Export', icon: 'upload', tint: '#f59e0b', onPress: handleExportCsv },
           { label: 'Udhar', icon: 'debts', tint: '#ec4899', onPress: () => onOpenTab?.('debts') },
-          { label: 'Payees', icon: 'users', tint: '#8b5cf6', onPress: () => setActiveReportModal('merchant') },
-          { label: 'Yearly', icon: 'calendar', tint: '#6366f1', onPress: () => setActiveReportModal('yearly') },
-          { label: 'Import', icon: 'download', tint: '#14b8a6', onPress: () => setActiveReportModal('bank_csv') },
-        ] as { label: string; icon: IconName; tint?: string; onPress: () => void; strong?: boolean }[]).map(action => (
-          <TouchableOpacity key={action.label} style={styles.wAction} onPress={action.onPress} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel={action.label}>
+          {
+            label: moreShortcuts ? 'Less' : 'More',
+            icon: moreShortcuts ? 'chevron-up' : 'grid',
+            tint: theme.muted,
+            onPress: () => setMoreShortcuts(v => !v),
+          },
+          ...(moreShortcuts
+            ? [
+                { label: pdfBusy ? 'Making…' : 'Statement', icon: 'document', tint: '#0ea5e9', onPress: handlePrintPdfStatement, small: true },
+                { label: 'Export', icon: 'upload', tint: '#f59e0b', onPress: handleExportCsv, small: true },
+                { label: 'Payees', icon: 'users', tint: '#8b5cf6', onPress: () => setActiveReportModal('merchant'), small: true },
+                { label: 'Yearly', icon: 'calendar', tint: '#6366f1', onPress: () => setActiveReportModal('yearly'), small: true },
+                { label: 'Import', icon: 'download', tint: '#14b8a6', onPress: () => setActiveReportModal('bank_csv'), small: true },
+              ]
+            : []),
+        ] as { label: string; icon: IconName; tint?: string; onPress: () => void; strong?: boolean; small?: boolean }[]).map(action => (
+          <TouchableOpacity
+            key={action.icon}
+            style={[styles.wAction, action.small && styles.wActionSmall]}
+            onPress={action.onPress}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel={action.label === 'More' ? 'More shortcuts' : action.label === 'Less' ? 'Fewer shortcuts' : action.label}
+          >
             <View
               style={[
                 styles.wActionIcon,
+                action.small && styles.wActionIconSmall,
                 { backgroundColor: action.strong ? theme.primary : `${action.tint || theme.primary}${theme.dark ? '29' : '1A'}` },
               ]}
             >
-              <AppIcon name={action.icon} size={20} color={action.strong ? theme.primaryText : action.tint || theme.primary} />
+              <AppIcon name={action.icon} size={action.small ? 18 : 20} color={action.strong ? theme.primaryText : action.tint || theme.primary} />
             </View>
             <Text style={[styles.wActionText, { color: theme.text }]} numberOfLines={1}>
               {action.label}

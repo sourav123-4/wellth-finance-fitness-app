@@ -82,6 +82,9 @@ export const styles = StyleSheet.create({
   wAction: { width: '25%', alignItems: 'center', gap: 7 },
   wActionIcon: { width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   wActionText: { fontSize: 12, fontWeight: '600' },
+  // The extra row under "More": five across, a little smaller.
+  wActionSmall: { width: '20%' },
+  wActionIconSmall: { width: 44, height: 44, borderRadius: 14 },
   /* 1. TOP ACTION BAR */
   topActionScroll: {
     marginHorizontal: -16,

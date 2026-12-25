@@ -180,7 +180,20 @@ export function NutritionInsightCard({ onLogFood }: { onLogFood: () => void }) {
         {target && share > 0 && share < 1 ? <View style={[styles.marker, { left: `${share * 100}%`, backgroundColor: theme.text }]} /> : null}
       </View>
       {target && share > 0 && share < 1 ? (
-        <Text style={[styles.markerNote, { color: theme.subtle }]}>│ = where you should be by now ({Math.round(target * share)} kcal)</Text>
+        // A small tag right under the marker; near either end it lines up with the edge so it stays inside the card.
+        <View style={styles.markerTagRow}>
+          <View
+            style={[
+              styles.markerTagBox,
+              { left: `${share * 100}%` },
+              share < 0.2 ? styles.markerTagStart : share > 0.8 ? styles.markerTagEnd : null,
+            ]}
+          >
+            <Text style={[styles.markerTag, { color: theme.muted }]} numberOfLines={1}>
+              Now · {Math.round(target * share)} kcal
+            </Text>
+          </View>
+        </View>
       ) : null}
 
       {/* Macros */}
@@ -287,7 +300,11 @@ const styles = StyleSheet.create({
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 5 },
   marker: { position: 'absolute', top: -4, width: 2, height: 18, borderRadius: 1, marginLeft: -1 },
   markerThin: { position: 'absolute', top: -3, width: 2, height: 12, borderRadius: 1, marginLeft: -1, opacity: 0.7 },
-  markerNote: { fontSize: 11, marginTop: 6 },
+  markerTagRow: { height: 18, marginTop: 6 },
+  markerTagBox: { position: 'absolute', top: 0, width: 140, marginLeft: -70, alignItems: 'center' },
+  markerTagStart: { marginLeft: -1, alignItems: 'flex-start' },
+  markerTagEnd: { marginLeft: -139, alignItems: 'flex-end' },
+  markerTag: { fontSize: 11, fontWeight: '700' },
   macroRow: { flexDirection: 'row', gap: 12, marginTop: 14 },
   macroCol: { flex: 1 },
   macroLabel: { fontSize: 11.5, fontWeight: '700' },

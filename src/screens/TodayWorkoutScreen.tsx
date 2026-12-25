@@ -13,7 +13,6 @@ import { FoodScannerModal } from '../components/FoodScannerModal';
 import { MuscleGainPlanModal } from '../components/MuscleGainPlanModal';
 import { WorkoutSetupModal } from '../components/WorkoutSetupModal';
 import { describeSetup, estimateWorkoutMinutes } from '../utils/workoutPlanner';
-import { BodyStatsCard } from '../components/BodyStatsCard';
 import { NutritionInsightCard } from '../components/NutritionInsightCard';
 import { TrainingInsightCard } from '../components/TrainingInsightCard';
 import { AppIcon, IconName } from '../components/AppIcon';
@@ -325,7 +324,7 @@ export const TodayWorkoutScreen = ({ navigation }: any) => {
         {/* Training: this week vs the plan */}
         {hasPlan ? <TrainingInsightCard weeklySplit={weeklySplit} workoutHistory={workoutHistory} planStartDate={profile.planStartDate} /> : null}
 
-        <BodyStatsCard />
+        {/* Body stats live on Progress, next to the weight chart. */}
 
         {/* Muscle gain plan: only when gaining is the goal */}
         {profile.fitnessGoal === 'weight_gain' ? (
