@@ -6,7 +6,7 @@ import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
 import { money } from '../../components/UI';
 import { AppIcon } from '../../components/AppIcon';
-import { formatRecordDate, localDateISO } from '../../utils/date';
+import { formatMonthLabel, formatRecordDate, localDateISO } from '../../utils/date';
 import { styles } from '../InvestmentsScreen.styles';
 
 export type HoldingsTabProps = {
@@ -128,9 +128,12 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                         </View>
                       )}
                     </View>
-                    {lic && inv.sumAssured ? (
+                    {lic && (inv.sumAssured || inv.startDate) ? (
                       <Text style={[styles.depositLine, { color: theme.muted }]} numberOfLines={1}>
-                        Sum assured {money(inv.sumAssured, state.currency)}
+                        {[
+                          inv.startDate ? `Since ${formatMonthLabel(inv.startDate.slice(0, 7))}` : '',
+                          inv.sumAssured ? `Sum assured ${money(inv.sumAssured, state.currency)}` : '',
+                        ].filter(Boolean).join(' · ')}
                       </Text>
                     ) : null}
                     {(() => {
@@ -147,6 +150,17 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
     
                   {/* Value & Gain Column (a savings box shows what is saved, not returns) */}
                   <View style={styles.assetValueCol}>
+                    {isCompleted && !isSavingsBox(inv) ? (
+                      <>
+                        <Text style={[styles.assetCurrentValText, { color: retAmt > 0 ? theme.success : retAmt < 0 ? theme.danger : theme.text }]}>
+                          {retAmt > 0 ? '+' : retAmt < 0 ? '−' : ''}{money(Math.abs(retAmt), state.currency)}
+                        </Text>
+                        <Text style={[styles.assetGainText, { color: theme.muted }]}>
+                          {retAmt < 0 ? 'loss' : 'profit'} · {money(curVal, state.currency)} taken out
+                        </Text>
+                      </>
+                    ) : (
+                    <>
                     <Text style={[styles.assetCurrentValText, { color: theme.text }]}>
                       {money(curVal, state.currency)}
                     </Text>
@@ -164,6 +178,8 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                       {isPos ? '+' : ''}
                       {money(retAmt, state.currency)} ({isPos ? '+' : ''}{retPct.toFixed(1)}%)
                     </Text>
+                    )}
+                    </>
                     )}
                   </View>
                 </View>

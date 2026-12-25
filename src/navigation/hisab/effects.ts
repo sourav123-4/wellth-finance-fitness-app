@@ -6,6 +6,7 @@ import { backUpToFolder } from '../../services/autoBackup';
 import { dueRecurringEntries } from '../../utils/recurringAuto';
 import { budgetCrossings } from '../../utils/budgetAlerts';
 import { depositInfo } from '../../utils/depositMath';
+import { pastPremiumsOnBalance } from '../../utils/investmentEntry';
 import { catchUpCardBills, startCardTracking } from '../../utils/cardDues';
 import { useTodayISO } from '../../hooks/useTodayISO';
 import { parseQuickAction, QuickAction } from '../../utils/quickActions';
@@ -91,17 +92,40 @@ export function useHisabEffects(h: Stage8) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, waitingForCloud, state.creditCards]);
 
+  // LIC premiums added for earlier months were paid from money the app never saw: keep them out of
+  // the balance (once, after the cloud copy is in, so the change is synced too).
+  const premiumsToldRef = useRef(false);
+  useEffect(() => {
+    if (!loaded || waitingForCloud) return;
+    const fixed = pastPremiumsOnBalance(state.transactions);
+    if (!fixed) return;
+    const byId = new Map(fixed.map(tx => [tx.id, tx]));
+    patch(current => ({ transactions: current.transactions.map(tx => byId.get(tx.id) || tx) }));
+    if (premiumsToldRef.current) return;
+    premiumsToldRef.current = true;
+    const total = fixed.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
+    setTimeout(() => showToast({
+      title: 'Balance fixed',
+      message: `${money(total, state.currency)} of LIC premiums from earlier months no longer comes out of this month's money.`,
+      type: 'info',
+      duration: 5000,
+    }), 1500);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, waitingForCloud, state.transactions]);
+
   // FD / RD values grow with interest: once a day, set each one's value to today's value (and mark
   // it matured on its maturity date), so totals, the home screen and reports include the interest.
   useEffect(() => {
     if (!loaded) return;
     const updates = new Map<string, Partial<Investment>>();
     for (const inv of state.investments || []) {
+      // Done: taken out, so its value stays at what came out.
+      if (inv.status === 'completed') continue;
       const info = depositInfo(inv, todayISO);
       if (!info) continue;
       const change: Partial<Investment> = {};
       if (Math.abs((Number(inv.currentValue) || 0) - info.valueToday) >= 1) change.currentValue = info.valueToday;
-      if (info.matured && inv.status !== 'matured' && inv.status !== 'completed') change.status = 'matured';
+      if (info.matured && inv.status !== 'matured') change.status = 'matured';
       if (Object.keys(change).length) updates.set(inv.id, change);
     }
     if (!updates.size) return;

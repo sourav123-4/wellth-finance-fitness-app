@@ -384,7 +384,7 @@ Voice text: "${text}"
 Each item in "transactions" MUST have:
 - "title": string (clean item name, e.g. "Petrol", "Groceries", "Chai", "Salary", "Netflix")
 - "amount": number (positive numeric amount)
-- "category": string ("Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Investment", "Income", "EMI", or "Others"). Anything eaten or drunk is "Food": vegetables (peas, matar, potato, onion), fruits, groceries, meat, fish, eggs, dairy and khoya/mawa, snacks, sweets, drinking water, chowmein/noodles (any spelling: choumin, chaumin), a "plate" of anything (momo plate, half plate), drinks and meals. LIC, insurance and policy premiums are "Bills" (not Investment). Use "Others" only when no category fits.
+- "category": string ("Food", "Transport", "Bills", "Shopping", "Entertainment", "Health", "Investment", "Income", "EMI", or "Others"). Anything eaten or drunk is "Food": vegetables (peas, matar, potato, onion), fruits, groceries, meat, fish, eggs, dairy and khoya/mawa, snacks, sweets, drinking water, chowmein/noodles (any spelling: choumin, chaumin), a "plate" of anything (momo plate, half plate), drinks and meals. LIC premiums are "Investment"; other insurance (term plan, mediclaim, health, vehicle) is "Bills". Use "Others" only when no category fits.
 - "type": string ("expense", "income", "investment", or "emi")
 - "paymentMethod": string ("UPI", "Cash", "Credit Card", or "NetBanking")
 

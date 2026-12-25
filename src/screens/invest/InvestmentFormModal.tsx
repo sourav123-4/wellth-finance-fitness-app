@@ -1,13 +1,14 @@
 import React from 'react';
 import { depositInfo } from '../../utils/depositMath';
-import { FD_CATEGORY, LIC_CATEGORY, PPF_CATEGORY, PREMIUM_EVERY, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../../utils/investmentEntry';
+import { FD_CATEGORY, LIC_CATEGORY, licPremiumPlan, paymentsFor, PPF_CATEGORY, PREMIUM_EVERY, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../../utils/investmentEntry';
 import { Modal, ScrollView, View } from 'react-native';
 import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
 import { KeyboardAvoidingView } from '../../components/KeyboardAvoidingView';
 import { Button, Field, money } from '../../components/UI';
 import { AppIcon } from '../../components/AppIcon';
-import { formatRecordDate, localDateISO } from '../../utils/date';
+import { formatMonthLabel, formatRecordDate, localDateISO } from '../../utils/date';
+import { DatePickerField } from '../../components/DatePickerField';
 import { styles } from '../InvestmentsScreen.styles';
 
 export type InvestmentFormModalProps = {
@@ -16,9 +17,9 @@ export type InvestmentFormModalProps = {
   sheetBottomPadding: number;
   theme: import('../../theme/appTheme').AppTheme;
   editingInvId: string | null;
-  invForm: { name: string; platform: string; category: string; type: string; status: "active" | "completed"; currentValue: string; totalInvested: string; monthlySip: string; notes: string; deductNow: boolean; interestRate: string; tenureMonths: string; targetAmount: string; premium: string; premiumEvery: number; sumAssured: string; };
+  invForm: { name: string; platform: string; category: string; type: string; status: "active" | "completed"; currentValue: string; totalInvested: string; monthlySip: string; notes: string; deductNow: boolean; interestRate: string; tenureMonths: string; targetAmount: string; premium: string; premiumEvery: number; sumAssured: string; startDate: string; premiumsFrom: string; addMissing: boolean; };
   pickCategory: (cat: string) => void;
-  setInvForm: React.Dispatch<React.SetStateAction<{ name: string; platform: string; category: string; type: string; status: "active" | "completed"; currentValue: string; totalInvested: string; monthlySip: string; notes: string; deductNow: boolean; interestRate: string; tenureMonths: string; targetAmount: string; premium: string; premiumEvery: number; sumAssured: string; }>>;
+  setInvForm: React.Dispatch<React.SetStateAction<{ name: string; platform: string; category: string; type: string; status: "active" | "completed"; currentValue: string; totalInvested: string; monthlySip: string; notes: string; deductNow: boolean; interestRate: string; tenureMonths: string; targetAmount: string; premium: string; premiumEvery: number; sumAssured: string; startDate: string; premiumsFrom: string; addMissing: boolean; }>>;
   isBox: boolean;
   isFD: boolean;
   isRD: boolean;
@@ -29,6 +30,27 @@ export type InvestmentFormModalProps = {
 };
 
 export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheetBottomPadding, theme, editingInvId, invForm, pickCategory, setInvForm, isBox, isFD, isRD, isLic, state, handleSaveInvestment }: InvestmentFormModalProps) {
+  // LIC: the premiums due since the money started being paid, and which are already in Daily Hisab.
+  const editingInv = editingInvId ? state.investments.find(i => i.id === editingInvId) : undefined;
+  const licPlan = (form: InvestmentFormModalProps['invForm']) => {
+    const premium = parseFloat(form.premium) || 0;
+    if (!(premium > 0) || !(form.startDate || form.premiumsFrom)) return null;
+    const plan = licPremiumPlan(
+      { startDate: form.startDate, premiumsFrom: form.premiumsFrom || undefined, premium, premiumEvery: form.premiumEvery },
+      editingInv ? paymentsFor(editingInv.id, state.transactions) : [],
+      localDateISO(),
+    );
+    return plan.count > 0 ? plan : null;
+  };
+  /** A date change fills in what has been paid. */
+  const withPaid = (next: InvestmentFormModalProps['invForm']) => {
+    const worked = licPlan(next);
+    return worked ? { ...next, totalInvested: String(worked.total) } : next;
+  };
+  const plan = isLic ? licPlan(invForm) : null;
+  const paidMatches = plan ? Math.round(parseFloat(invForm.totalInvested) || 0) === plan.total : true;
+  const missing = editingInv && plan ? plan.missing : [];
+  const monthOf = (date: string) => formatMonthLabel(date.slice(0, 7));
   return (
     <Modal
       visible={addModalVisible}
@@ -158,6 +180,39 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
                       })}
                     </View>
                   </View>
+                  <DatePickerField
+                    label="Policy start date"
+                    value={invForm.startDate}
+                    placeholder="Date of commencement"
+                    onChange={date => setInvForm(withPaid({ ...invForm, startDate: date }))}
+                  />
+                  <DatePickerField
+                    label="Premiums paid from"
+                    value={invForm.premiumsFrom}
+                    placeholder="Same as the start date"
+                    onChange={date => setInvForm(withPaid({ ...invForm, premiumsFrom: date }))}
+                  />
+                  {plan ? (
+                    <View style={[styles.licSinceRow, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft || theme.border }]}>
+                      <Text style={[styles.licSinceText, { color: theme.muted }]}>
+                        {plan.count} {plan.count === 1 ? 'premium' : 'premiums'} from {monthOf(invForm.premiumsFrom || invForm.startDate)}
+                        {plan.recorded > 0 ? ` (${plan.recorded} in Daily Hisab)` : ''}
+                        {' · '}
+                        <Text style={{ color: theme.text, fontWeight: '800' }}>{money(plan.total, state.currency)}</Text>
+                      </Text>
+                      {!paidMatches ? (
+                        <TouchableOpacity
+                          onPress={() => setInvForm({ ...invForm, totalInvested: String(plan.total) })}
+                          style={[styles.licSinceBtn, { backgroundColor: theme.primary }]}
+                          activeOpacity={0.8}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Use ${money(plan.total, state.currency)} as paid so far`}
+                        >
+                          <Text style={styles.licSinceBtnText}>Use This</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+                  ) : null}
                   <View style={styles.twoColsRow}>
                     <View style={{ flex: 1 }}>
                       <Field
@@ -178,6 +233,27 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
                       />
                     </View>
                   </View>
+                  {missing.length > 0 ? (
+                    <TouchableOpacity
+                      onPress={() => setInvForm(invForm.addMissing ? { ...invForm, addMissing: false } : { ...withPaid(invForm), addMissing: true })}
+                      activeOpacity={0.8}
+                      accessibilityRole="switch"
+                      accessibilityState={{ checked: invForm.addMissing }}
+                      style={[styles.deductRow, { backgroundColor: invForm.addMissing ? theme.primarySoft : theme.surfaceAlt, borderColor: invForm.addMissing ? theme.primary : theme.borderSoft }]}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.deductTitle, { color: theme.text }]}>Add missing premiums to Daily Hisab</Text>
+                        <Text style={[styles.deductSub, { color: theme.muted }]}>
+                          {invForm.addMissing
+                            ? `${missing.length} ${missing.length === 1 ? 'entry' : 'entries'} (${money(missing.length * (parseFloat(invForm.premium) || 0), state.currency)}) on their due dates, ${monthOf(missing[0])}${missing.length > 1 ? ` to ${monthOf(missing[missing.length - 1])}` : ''}. They show as invested in those months; only a premium due this month comes out of your balance.`
+                            : `${missing.length} ${missing.length === 1 ? 'premium' : 'premiums'} from ${monthOf(missing[0])}${missing.length > 1 ? ` to ${monthOf(missing[missing.length - 1])}` : ''} ${missing.length === 1 ? "isn't" : "aren't"} in Daily Hisab. Turn on to add them.`}
+                        </Text>
+                      </View>
+                      <View style={[styles.deductToggle, { backgroundColor: invForm.addMissing ? theme.primary : theme.border }]}>
+                        <View style={[styles.deductKnob, { alignSelf: invForm.addMissing ? 'flex-end' : 'flex-start' }]} />
+                      </View>
+                    </TouchableOpacity>
+                  ) : null}
                 </>
               ) : null}
     
@@ -251,7 +327,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
               <View style={styles.twoColsRow}>
                 <View style={{ flex: 1 }}>
                   <Field
-                    label={isFD ? 'Value today / maturity (₹)' : isRD ? 'Value today (₹)' : 'Current value (₹) *'}
+                    label={invForm.status === 'completed' ? 'Amount taken out (₹) *' : isFD ? 'Value today / maturity (₹)' : isRD ? 'Value today (₹)' : 'Current value (₹) *'}
                     value={invForm.currentValue}
                     onChangeText={v => setInvForm({ ...invForm, currentValue: v })}
                     placeholder="0.00"
@@ -423,6 +499,21 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
                     );
                   })}
                 </View>
+                {invForm.status === 'completed' && !isBox ? (
+                  <Text style={[styles.doneHint, { color: theme.muted }]}>
+                    Done means it has finished and the money is taken out: it leaves your portfolio total and only its profit is shown.
+                    {isLic ? '' : ' Enter what you got back as the amount taken out.'}
+                  </Text>
+                ) : null}
+                {invForm.status === 'completed' && isLic ? (
+                  <Field
+                    label="Amount received (₹)"
+                    value={invForm.currentValue}
+                    onChangeText={v => setInvForm({ ...invForm, currentValue: v })}
+                    placeholder="At maturity or surrender"
+                    keyboardType="decimal-pad"
+                  />
+                ) : null}
               </View>
     
               {/* Modal Footer Save Button */}

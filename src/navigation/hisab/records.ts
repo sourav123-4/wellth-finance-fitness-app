@@ -251,6 +251,7 @@ export function useHisabRecords(h: Stage4) {
       ...(customPayload?.targetAmount ? { targetAmount: customPayload.targetAmount } : {}),
       ...(customPayload?.premium ? { premium: customPayload.premium, premiumEvery: customPayload.premiumEvery || 12 } : {}),
       ...(customPayload?.sumAssured ? { sumAssured: customPayload.sumAssured } : {}),
+      ...(customPayload?.premiumsFrom ? { premiumsFrom: customPayload.premiumsFrom } : {}),
     };
     // A savings box holds exactly what was put in: no SIP, no interest, value = money inside.
     if (isSavingsBox(inv)) {

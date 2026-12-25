@@ -20,6 +20,11 @@ export type Transaction = {
   cardPaymentFor?: string;
   /** The record this entry belongs to (an udhar, loan, investment, salary or goal), kept in step with it. */
   link?: TxLink;
+  /**
+   * Paid in an earlier month from money the app never saw (an old LIC premium added later): it shows
+   * in its month's totals but does not change any balance.
+   */
+  offBalance?: boolean;
 };
 
 /**
@@ -73,6 +78,8 @@ export type Investment = {
   premiumEvery?: number;
   /** LIC policy: the sum assured (optional). */
   sumAssured?: number;
+  /** LIC policy: the date (YYYY-MM-DD) the premiums started being paid, when later than the start date. */
+  premiumsFrom?: string;
 };
 
 export type SalaryRecord = {

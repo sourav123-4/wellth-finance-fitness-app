@@ -4,9 +4,10 @@ import { fromPaise, toPaise } from './money';
 /**
  * Totals per type, plus cardDeferred: spends charged to a credit card (net of card refunds) that
  * have not left the bank yet. They count as spending but not as bank outflow until the card bill is
- * paid (a 'transfer').
+ * paid (a 'transfer'). offBalance: entries paid from money the app never saw (`Transaction.offBalance`);
+ * they count in their type's total but are added back for the balance.
  */
-export type TypeTotals = Record<TxType, number> & { cardDeferred: number };
+export type TypeTotals = Record<TxType, number> & { cardDeferred: number; offBalance: number };
 
 export type MonthSummary = {
   /** Totals per transaction type, in rupees. */
@@ -24,7 +25,7 @@ export type LedgerSummary = {
   months: Map<string, MonthSummary>;
 };
 
-const emptyPaise = (): TypeTotals => ({ income: 0, expense: 0, investment: 0, emi: 0, transfer: 0, cardDeferred: 0 });
+const emptyPaise = (): TypeTotals => ({ income: 0, expense: 0, investment: 0, emi: 0, transfer: 0, cardDeferred: 0, offBalance: 0 });
 
 /**
  * Single pass over every transaction producing all-time and per-month totals in exact paise.
@@ -55,6 +56,12 @@ export function summariseLedger(
     }
     m.count += 1;
     m.totals[type] += paise;
+    if (tx.offBalance) {
+      // Undo what it does to the balance: money in would have raised it, money out lowered it.
+      const undo = type === 'income' ? -paise : paise;
+      m.totals.offBalance += undo;
+      allTime.offBalance += undo;
+    }
     const since = tx.linkedCreditCardId ? cardsSince[tx.linkedCreditCardId] : undefined;
     if (since && (tx.date || '') >= since && type !== 'transfer') {
       const deferred = type === 'income' ? -paise : paise; // a refund to the card lowers its dues
@@ -79,7 +86,7 @@ export function summariseLedger(
 }
 
 const EMPTY_MONTH: MonthSummary = Object.freeze({
-  totals: Object.freeze({ income: 0, expense: 0, investment: 0, emi: 0, transfer: 0, cardDeferred: 0 }),
+  totals: Object.freeze({ income: 0, expense: 0, investment: 0, emi: 0, transfer: 0, cardDeferred: 0, offBalance: 0 }),
   expenseByCategory: Object.freeze({}),
   byCard: Object.freeze({}),
   count: 0,
@@ -90,9 +97,10 @@ export const monthSummary = (ledger: LedgerSummary, monthYear: string): MonthSum
 
 /**
  * Money in the bank: income minus every outflow (expenses, investments, EMIs, card bill payments),
- * with card spends not yet paid added back, exact to the paisa.
+ * with card spends not yet paid and entries paid from money the app never saw added back, exact to the paisa.
  */
 export const netOf = (t: TypeTotals) =>
   fromPaise(
-    toPaise(t.income) - toPaise(t.expense) - toPaise(t.investment) - toPaise(t.emi) - toPaise(t.transfer || 0) + toPaise(t.cardDeferred || 0),
+    toPaise(t.income) - toPaise(t.expense) - toPaise(t.investment) - toPaise(t.emi) - toPaise(t.transfer || 0)
+      + toPaise(t.cardDeferred || 0) + toPaise(t.offBalance || 0),
   );

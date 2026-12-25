@@ -1,5 +1,5 @@
 import { Deferred } from '../components/Deferred';
-import { FD_CATEGORY, isLic, isRunningSip, isSavingsBox, LIC_CATEGORY, platformLabel, PPF_CATEGORY, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../utils/investmentEntry';
+import { adoptLicEntries, bookedProfit, FD_CATEGORY, heldValue, isDone, isLic, isRunningSip, isSavingsBox, LIC_CATEGORY, looseLicEntries, missingPremiumEntries, platformLabel, PPF_CATEGORY, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../utils/investmentEntry';
 import { AmountPromptModal } from '../components/AmountPromptModal';
 import React, { useMemo, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -11,7 +11,7 @@ import { useAppTheme } from '../theme/appTheme';
 import { AiQuickLine } from '../components/AiQuickLine';
 import { HisabPatch, HisabState, Investment } from '../types';
 import { useHisabAction } from '../navigation/HisabAppContext';
-import { formatMonthLabel, localMonthISO } from '../utils/date';
+import { formatMonthLabel, localDateISO, localMonthISO } from '../utils/date';
 import { HeroGlow } from '../components/HeroGlow';
 import { StatStrip } from '../components/StatStrip';
 import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
@@ -60,6 +60,7 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
   const theme = useAppTheme();
   const sheetBottomPadding = useSheetBottomPadding();
   const setActiveModalOpen = useHisabAction('setActiveModalOpen');
+  const showToast = useHisabAction('showToast');
   const thisMonth = currentMonth || localMonthISO();
   const [addModalVisible, setAddModalVisible] = useState(false);
 
@@ -95,6 +96,9 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
     premium: '',
     premiumEvery: 12,
     sumAssured: '',
+    startDate: '',
+    premiumsFrom: '',
+    addMissing: false,
   });
   const isBox = invForm.category === SAVINGS_BOX_CATEGORY;
   const isFD = invForm.category === FD_CATEGORY;
@@ -114,6 +118,41 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
       ...(cat === LIC_CATEGORY ? { type: 'Premium', platform: 'LIC', monthlySip: '', interestRate: '', tenureMonths: '', deductNow: false } : {}),
     });
 
+  // LIC payments typed into Daily Hisab before LIC counted as an investment: offer to move them here.
+  const looseLic = useMemo(() => looseLicEntries(state.transactions || []), [state.transactions]);
+  const looseLicTotal = useMemo(() => looseLic.reduce((sum, t) => sum + t.amount, 0), [looseLic]);
+
+  const handleAdoptLic = () => {
+    if (!patch || !looseLic.length) return;
+    Alert.alert(
+      'Add LIC payments to Investments?',
+      `${plural(looseLic.length, 'payment')} (${money(looseLicTotal, state.currency)}) will move from expenses to investments and show under an LIC policy you can edit. Your balance stays the same.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Add',
+          onPress: () => {
+            const newId = `${Date.now()}-lic`;
+            // Worked out on what is on screen for the message; the save works on the latest data.
+            const preview = adoptLicEntries(state, newId);
+            patch(current => {
+              const result = adoptLicEntries(current, newId);
+              return result ? { transactions: result.transactions, investments: result.investments } : {};
+            });
+            if (preview) {
+              showToast({
+                title: 'LIC added to Investments',
+                message: `${plural(preview.moved, 'payment')} · ${money(preview.total, state.currency)} now under ${preview.names.join(', ')}`,
+                type: 'success',
+              });
+              setActiveSubTab('holdings');
+            }
+          },
+        },
+      ],
+    );
+  };
+
   // Active list of investments: use state.investments
   const displayInvestments: Investment[] = useMemo(() => {
     return state.investments || [];
@@ -125,8 +164,16 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
     let totalInvested = 0;
     let totalMonthlySip = 0;
     let activeSipCount = 0;
+    // Done holdings were taken out: only their profit is kept, apart from what is still invested.
+    let booked = 0;
+    let doneCount = 0;
 
     displayInvestments.forEach(inv => {
+      if (isDone(inv)) {
+        doneCount += 1;
+        if (!isSavingsBox(inv)) booked += bookedProfit(inv);
+        return;
+      }
       const cur = Number(inv.currentValue) || 0;
       const invst = Number(inv.totalInvested) || cur;
       const sip = Number(inv.monthlySip) || 0;
@@ -153,6 +200,9 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
       returnPercent,
       isPositive,
       holdingsCount: displayInvestments.length,
+      activeCount: displayInvestments.length - doneCount,
+      doneCount,
+      booked,
     };
   }, [displayInvestments]);
 
@@ -232,7 +282,7 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
     const map: Record<string, number> = {};
     displayInvestments.forEach(i => {
       const cat = i.category || 'Mutual Fund';
-      map[cat] = (map[cat] || 0) + (Number(i.currentValue) || 0);
+      map[cat] = (map[cat] || 0) + heldValue(i);
     });
     const total = portfolioStats.totalCurrent || 1;
     return Object.entries(map)
@@ -259,7 +309,7 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
   const bestHolding = useMemo(() => {
     let best: { name: string; pct: number } | null = null;
     for (const inv of displayInvestments) {
-      if (isSavingsBox(inv) || isLic(inv)) continue;
+      if (isSavingsBox(inv) || isLic(inv) || isDone(inv)) continue;
       const invested = Number(inv.totalInvested) || 0;
       const current = Number(inv.currentValue) || 0;
       if (invested <= 0 || current <= 0) continue;
@@ -272,7 +322,7 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
   // Growth tab: what the holdings could be worth. A savings box is cash, so it is left out;
   // an FD, RD or PPF grows at its own rate, the rest at 12%. Today's value compounds yearly,
   // a running SIP monthly (paid at the start of the month), as common SIP calculators do.
-  const growthHoldings = useMemo(() => displayInvestments.filter(inv => !isSavingsBox(inv)), [displayInvestments]);
+  const growthHoldings = useMemo(() => displayInvestments.filter(inv => !isSavingsBox(inv) && !isDone(inv)), [displayInvestments]);
   const projection = (years: number) => {
     const months = years * 12;
     let value = 0;
@@ -295,7 +345,7 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
     const map: Record<string, number> = {};
     displayInvestments.forEach(i => {
       const plat = platformLabel(i);
-      map[plat] = (map[plat] || 0) + (Number(i.currentValue) || 0);
+      map[plat] = (map[plat] || 0) + heldValue(i);
     });
     const total = portfolioStats.totalCurrent || 1;
     return Object.entries(map)
@@ -367,6 +417,9 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
       premium: '',
       premiumEvery: 12,
       sumAssured: '',
+      startDate: '',
+      premiumsFrom: '',
+      addMissing: false,
     });
     setAddModalVisible(true);
   };
@@ -391,6 +444,9 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
       premium: inv.premium ? String(inv.premium) : '',
       premiumEvery: inv.premiumEvery || 12,
       sumAssured: inv.sumAssured ? String(inv.sumAssured) : '',
+      startDate: inv.startDate || '',
+      premiumsFrom: inv.premiumsFrom || '',
+      addMissing: false,
     });
     setAddModalVisible(true);
   };
@@ -441,6 +497,9 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
       }
       const sumVal = parseFloat(invForm.sumAssured) || 0;
       const paidVal = parseFloat(invForm.totalInvested) || 0;
+      // Done: what came back at maturity or surrender, so the card shows the profit.
+      const receivedVal = invForm.status === 'completed' ? parseFloat(invForm.currentValue) || 0 : 0;
+      const valueNow = receivedVal > 0 ? receivedVal : paidVal;
       const lic = {
         name: invForm.name.trim(),
         platform: invForm.platform.trim() || 'LIC',
@@ -455,10 +514,56 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
         tenureMonths: undefined,
       };
       if (editingInvId && patch) {
-        patch(current => ({ investments: current.investments.map(i =>
-          i.id === editingInvId ? { ...i, ...lic, totalInvested: paidVal, currentValue: paidVal } : i) }));
-      } else if (typeof addInvestment === 'function') {
-        addInvestment({ ...lic, totalInvested: paidVal, currentValue: paidVal, deductNow: invForm.deductNow });
+        const updated = (i: Investment): Investment => ({
+          ...i, ...lic,
+          startDate: invForm.startDate || i.startDate,
+          premiumsFrom: invForm.premiumsFrom || undefined,
+          totalInvested: paidVal,
+          currentValue: valueNow,
+        });
+        const today = localDateISO();
+        const editing = state.investments.find(i => i.id === editingInvId);
+        // Worked out on what is on screen for the message; the save works on the latest data.
+        const preview = invForm.addMissing && editing ? missingPremiumEntries(updated(editing), state.transactions, today, k => String(k)) : [];
+        const save = () => {
+          const stamp = Date.now();
+          patch(current => {
+            const inv = current.investments.find(i => i.id === editingInvId);
+            if (!inv) return {};
+            const next = updated(inv);
+            const entries = invForm.addMissing ? missingPremiumEntries(next, current.transactions, today, k => `${stamp}-lic-${k}`) : [];
+            const lastMonth = entries.length ? entries[entries.length - 1].date.slice(0, 7) : '';
+            if (lastMonth > (next.lastPaidMonth || '')) next.lastPaidMonth = lastMonth;
+            return {
+              investments: current.investments.map(i => (i.id === editingInvId ? next : i)),
+              ...(entries.length ? { transactions: [...entries, ...current.transactions] } : {}),
+            };
+          });
+          if (preview.length) {
+            showToast({ title: 'Premiums added', message: `${plural(preview.length, 'LIC premium')} added to Daily Hisab`, type: 'success' });
+          }
+          setAddModalVisible(false);
+        };
+        if (preview.length) {
+          const first = formatMonthLabel(preview[0].date.slice(0, 7));
+          const last = formatMonthLabel(preview[preview.length - 1].date.slice(0, 7));
+          Alert.alert(
+            `Add ${plural(preview.length, 'premium')} to Daily Hisab?`,
+            `${money(preview.length * premiumVal, state.currency)} (${preview.length > 1 ? `${first} to ${last}` : first}) will show as investments in those months. Only a premium due this month comes out of your balance.`,
+            [{ text: 'Cancel', style: 'cancel' }, { text: 'Add', onPress: save }],
+          );
+        } else {
+          save();
+        }
+        return;
+      }
+      if (typeof addInvestment === 'function') {
+        addInvestment({
+          ...lic,
+          ...(invForm.startDate ? { startDate: invForm.startDate } : {}),
+          ...(invForm.premiumsFrom ? { premiumsFrom: invForm.premiumsFrom } : {}),
+          totalInvested: paidVal, currentValue: valueNow, deductNow: invForm.deductNow,
+        });
       }
       setAddModalVisible(false);
       return;
@@ -620,6 +725,13 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
           </View>
         </View>
 
+        {/* Done holdings: taken out, so only the profit they made is shown */}
+        {portfolioStats.doneCount > 0 && Math.round(portfolioStats.booked) !== 0 ? (
+          <Text style={styles.heroBookedLine}>
+            {portfolioStats.booked > 0 ? 'Profit booked' : 'Loss booked'} {portfolioStats.booked > 0 ? '+' : '−'}{money(Math.abs(portfolioStats.booked), state.currency)} from {plural(portfolioStats.doneCount, 'done holding')}
+          </Text>
+        ) : null}
+
         {/* What the money is in: the real split by kind, biggest first */}
         {heroSplit.length > 0 ? (
           <View style={styles.splitBox} accessible accessibilityLabel={`Split: ${heroSplit.map(p => `${p.name} ${sharePercent(p.value, portfolioStats.totalCurrent)}`).join(', ')}`}>
@@ -647,8 +759,10 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
         items={[
           {
             label: 'Holdings',
-            value: String(portfolioStats.holdingsCount),
-            sub: platformCount > 0 ? `on ${plural(platformCount, 'platform')}` : 'None yet',
+            value: String(portfolioStats.activeCount),
+            sub: portfolioStats.doneCount > 0
+              ? `+ ${portfolioStats.doneCount} done`
+              : platformCount > 0 ? `on ${plural(platformCount, 'platform')}` : 'None yet',
             icon: 'invest',
             tint: theme.accent,
           },
@@ -673,6 +787,27 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
           },
         ]}
       />
+
+      {looseLic.length > 0 && patch ? (
+        <View style={[styles.licFoundCard, { backgroundColor: theme.primarySoft, borderColor: theme.primary }]}>
+          <Text style={styles.licFoundEmoji}>☂️</Text>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[styles.licFoundTitle, { color: theme.text }]}>LIC payments in Daily Hisab</Text>
+            <Text style={[styles.licFoundSub, { color: theme.muted }]}>
+              {plural(looseLic.length, 'payment')} · {money(looseLicTotal, state.currency)} saved as expenses. Add them here as an LIC policy.
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={handleAdoptLic}
+            style={[styles.licFoundBtn, { backgroundColor: theme.primary }]}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Add LIC payments to Investments"
+          >
+            <Text style={styles.licFoundBtnText}>Add</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       {/* 3. SECTION CONTROL HEADER & SUB-TABS */}
       <View

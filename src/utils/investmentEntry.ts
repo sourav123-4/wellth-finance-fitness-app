@@ -1,7 +1,7 @@
 import type { Investment, Transaction } from '../types';
 
 /** Investment kinds the app recognises in an entry, with the holding category and type they create. */
-export type InvestmentKind = 'FD' | 'RD' | 'SIP' | 'PPF' | 'NPS' | 'Gold' | 'Stocks' | 'Mutual Fund' | 'Savings box';
+export type InvestmentKind = 'FD' | 'RD' | 'SIP' | 'PPF' | 'NPS' | 'Gold' | 'Stocks' | 'Mutual Fund' | 'Savings box' | 'LIC';
 
 export const FD_CATEGORY = 'Fixed Deposit (FD)';
 export const RD_CATEGORY = 'Recurring Deposit (RD)';
@@ -9,6 +9,13 @@ export const PPF_CATEGORY = 'PPF / NPS';
 /** An LIC (or other life insurance) policy: premiums paid now and then, kept as a holding. */
 export const LIC_CATEGORY = 'LIC policy';
 export const isLic = (inv: Pick<Investment, 'category'>) => inv.category === LIC_CATEGORY;
+/** Marked done: finished and the money taken out, so it is no longer held. */
+export const isDone = (inv: Pick<Investment, 'status'>) => inv.status === 'completed';
+/** What a holding is worth now: nothing once it is done (the money was taken out). */
+export const heldValue = (inv: Pick<Investment, 'status' | 'currentValue'>) => (isDone(inv) ? 0 : Number(inv.currentValue) || 0);
+/** Profit (or loss, below 0) on a done holding: what came out minus what went in. */
+export const bookedProfit = (inv: Pick<Investment, 'currentValue' | 'totalInvested'>) =>
+  Math.round(((Number(inv.currentValue) || 0) - (Number(inv.totalInvested) || 0)) * 100) / 100;
 /** How often an LIC premium can be paid, in months. */
 export const PREMIUM_EVERY = [1, 3, 6, 12] as const;
 /** "a month", "every 3 months", "a year". */
@@ -35,9 +42,103 @@ export function premiumDueIn(inv: Pick<Investment, 'lastPaidMonth' | 'premiumEve
   return gap > 0 && gap % every === 0;
 }
 
+/** YYYY-MM-DD plus whole months, kept inside the month (31 Jan + 1 month = 28/29 Feb). */
+function addMonthsKeepDay(date: string, months: number) {
+  const [y, m, d] = date.split('-').map(Number);
+  const first = new Date(y, m - 1 + months, 1);
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  return `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}
+
+/**
+ * The premiums of an LIC policy up to today: one every `premiumEvery` months from when the money
+ * started being paid (`premiumsFrom`, else the start date). Each payment already in Daily Hisab
+ * covers one due date, even when paid a little early or late; the rest are `missing`. `total` is
+ * what has gone in: the payments in Daily Hisab at what was paid, plus the missing ones at the premium.
+ */
+export function licPremiumPlan(
+  inv: Pick<Investment, 'startDate' | 'premiumsFrom' | 'premium' | 'premiumEvery'>,
+  payments: readonly Pick<Transaction, 'amount' | 'date'>[],
+  today: string,
+) {
+  const every = Math.max(1, inv.premiumEvery || 12);
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(inv.premiumsFrom || '') ? inv.premiumsFrom! : inv.startDate || '';
+  const due: string[] = [];
+  if (/^\d{4}-\d{2}-\d{2}$/.test(from)) {
+    for (let k = 0; k < 1200; k++) {
+      const date = addMonthsKeepDay(from, k * every);
+      if (date > today) break;
+      due.push(date);
+    }
+  }
+  // A payment counts for a due date from half a cycle before it to half a cycle after.
+  const early = Math.floor(every / 2);
+  const late = every - early - 1;
+  const unused = [...payments].sort((x, y) => (x.date || '').localeCompare(y.date || ''));
+  const missing: string[] = [];
+  for (const date of due) {
+    const at = unused.findIndex(p => {
+      const gap = monthIndex((p.date || '').slice(0, 7)) - monthIndex(date.slice(0, 7));
+      return gap >= -early && gap <= late;
+    });
+    if (at >= 0) unused.splice(at, 1);
+    else missing.push(date);
+  }
+  const paid = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+  return {
+    count: due.length,
+    recorded: due.length - missing.length,
+    missing,
+    total: Math.round(paid + missing.length * (Number(inv.premium) || 0)),
+  };
+}
+
+/** Premiums paid towards a holding from Daily Hisab (entries linked to it). */
+export const paymentsFor = (invId: string, transactions: readonly Transaction[]) =>
+  transactions.filter(t => t.type === 'investment' && t.link?.kind === 'investment' && t.link.id === invId);
+
+/** Daily Hisab entries for a policy's premiums that aren't recorded yet, each on its due date. */
+export function missingPremiumEntries(inv: Investment, transactions: readonly Transaction[], today: string, makeId: (k: number) => string): Transaction[] {
+  const amount = Number(inv.premium) || 0;
+  if (!(amount > 0)) return [];
+  return licPremiumPlan(inv, paymentsFor(inv.id, transactions), today).missing.map((date, k) => ({
+    id: makeId(k),
+    date,
+    title: `LIC premium - ${inv.name}`,
+    amount,
+    category: 'Investment',
+    type: 'investment',
+    paymentMethod: 'Auto-Debit',
+    link: { kind: 'investment', id: inv.id },
+    // Paid in an earlier month from money the app never saw: shown there, but not taken from the balance.
+    ...(date.slice(0, 7) < today.slice(0, 7) ? { offBalance: true } : {}),
+  }));
+}
+
+/**
+ * Premiums added from a policy (ids "<time>-lic-<n>") before they were kept off the balance: the ones
+ * for months before they were added. Returns the entries to update, or null when there are none.
+ */
+export function pastPremiumsOnBalance(transactions: readonly Transaction[]): Transaction[] | null {
+  const out: Transaction[] = [];
+  for (const tx of transactions) {
+    if (tx.offBalance || tx.type !== 'investment' || tx.link?.kind !== 'investment') continue;
+    const stamp = /^(\d{12,})-lic-\d+$/.exec(tx.id || '')?.[1];
+    if (!stamp) continue;
+    const added = new Date(Number(stamp));
+    const addedMonth = `${added.getFullYear()}-${String(added.getMonth() + 1).padStart(2, '0')}`;
+    if ((tx.date || '').slice(0, 7) < addedMonth) out.push({ ...tx, offBalance: true });
+  }
+  return out.length ? out : null;
+}
+
 const words = (s: string) => new Set((s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 2));
 
-const LIC_WORDS = /\blic\b|jeevan|life\s*insurance/i;
+const LIC_WORDS = /\blic\b|jeevan/i;
+/** "LIC housing loan EMI" is a loan, not a policy. */
+const NOT_LIC = /\b(loan|emi|housing)\b/i;
+/** The text names an LIC policy or its premium. */
+export const mentionsLic = (text: string) => LIC_WORDS.test(text || '') && !NOT_LIC.test(text || '');
 const LIC_GENERIC = ['lic', 'jeevan', 'premium', 'policy', 'insurance', 'life', 'paid', 'pay', 'for', 'the', 'of', 'payment', 'rs', 'inr'];
 
 /**
@@ -47,7 +148,7 @@ const LIC_GENERIC = ['lic', 'jeevan', 'premium', 'policy', 'insurance', 'life', 
  */
 export function licPolicyFor(tx: Pick<Transaction, 'title' | 'notes' | 'amount'>, investments: readonly Investment[]): Investment | undefined {
   const text = `${tx.title || ''} ${tx.notes || ''}`;
-  if (!LIC_WORDS.test(text)) return undefined;
+  if (!mentionsLic(text)) return undefined;
   const policies = investments.filter(i => isLic(i) && (i.status || 'active') === 'active');
   if (!policies.length) return undefined;
   const w = [...words(text)].filter(x => !LIC_GENERIC.includes(x));
@@ -73,8 +174,9 @@ const TAKE_OUT = /\b(nikala|nikali|nikal\s*liya|withdraw|withdrew|withdrawn|took
 /** "took 500 from savings box", "gullak se 500 nikala", "box theke 300 tullam": money taken out of a box. */
 export const isBoxWithdrawal = (text: string) => BOX_WORDS.test(text || '') && TAKE_OUT.test(text || '');
 
-const KINDS: { kind: InvestmentKind; re: RegExp; category: string; type: string; monthly: boolean }[] = [
+const KINDS: { kind: InvestmentKind; re: RegExp; category: string; type: string; monthly: boolean; not?: RegExp }[] = [
   { kind: 'Savings box', re: BOX_WORDS, category: SAVINGS_BOX_CATEGORY, type: 'Savings', monthly: false },
+  { kind: 'LIC', re: /\blic\b|jeevan\s+[a-z]+/i, category: LIC_CATEGORY, type: 'Premium', monthly: false, not: NOT_LIC },
   { kind: 'FD', re: /\bfd\b|\bfds\b|fixed\s*deposit|term\s*deposit/i, category: FD_CATEGORY, type: 'Lump Sum', monthly: false },
   { kind: 'RD', re: /\brd\b|\brds\b|recurring\s*deposit/i, category: RD_CATEGORY, type: 'RD', monthly: true },
   { kind: 'PPF', re: /\bppf\b|public\s*provident/i, category: PPF_CATEGORY, type: 'Lump Sum', monthly: false },
@@ -87,17 +189,44 @@ const KINDS: { kind: InvestmentKind; re: RegExp; category: string; type: string;
 
 /** The investment kind named in a piece of text ("50000 FD SBI" → FD), or null. */
 export function detectInvestmentKind(text: string) {
-  return KINDS.find(k => k.re.test(text || '')) ?? null;
+  return KINDS.find(k => k.re.test(text || '') && !(k.not && k.not.test(text || ''))) ?? null;
 }
 
 const LABEL: Record<InvestmentKind, string> = {
-  FD: 'FD', RD: 'RD', SIP: 'SIP', PPF: 'PPF', NPS: 'NPS', Gold: 'Gold', Stocks: 'Stocks', 'Mutual Fund': 'Mutual Fund', 'Savings box': 'Savings box',
+  FD: 'FD', RD: 'RD', SIP: 'SIP', PPF: 'PPF', NPS: 'NPS', Gold: 'Gold', Stocks: 'Stocks', 'Mutual Fund': 'Mutual Fund', 'Savings box': 'Savings box', LIC: 'LIC',
 };
+
+const LIC_FILLER = /\b(lic|premium|policy|paid|pay|payment|installment|instalment|kisti|yearly|monthly|quarterly|half|year|month|for|of|the|rs|inr|to|via|upi|cash)\b/gi;
+
+/** An LIC policy's name from an entry: "jeevan anand premium 5000" → "Jeevan Anand", else "LIC policy". */
+export function licPolicyName(text: string) {
+  const nice = (text || '')
+    .replace(/[₹0-9.,]+/g, ' ')
+    .replace(LIC_FILLER, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 3)
+    .map(w => w[0].toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+  return nice || 'LIC policy';
+}
+
+/** How often a premium is paid, from words in the entry; a year when it does not say. */
+export function premiumEveryIn(text: string) {
+  const t = text || '';
+  if (/\b(monthly|every\s*month|per\s*month|a\s*month|mahina|masik)\b/i.test(t)) return 1;
+  if (/\b(quarterly|quarter|3\s*months?)\b/i.test(t)) return 3;
+  if (/\b(half[\s-]*yearly|half[\s-]*year|6\s*months?)\b/i.test(t)) return 6;
+  return 12;
+}
 
 const FILLER = /\b(in|into|for|at|on|to|the|a|my|new|started|start|open|opened|opening|invest|invested|investment|deposit|deposited|paid|pay|of|rs|inr|rupees|month|monthly|via|upi|bank|account|ac|a\/c)\b/gi;
 
 /** A short holding name from the entry text: "50000 fd in sbi" → "SBI FD". */
 export function holdingName(text: string, kind: InvestmentKind) {
+  if (kind === 'LIC') return licPolicyName(text);
   const k = KINDS.find(x => x.kind === kind)!;
   const rest = (text || '')
     .replace(k.re, ' ')
@@ -156,7 +285,99 @@ export function holdingChangeForEntry(
       platform: '',
       startDate: tx.date,
       status: 'active',
-      lastPaidMonth: k.monthly ? (tx.date || '').slice(0, 7) : undefined,
+      lastPaidMonth: k.monthly || k.kind === 'LIC' ? (tx.date || '').slice(0, 7) : undefined,
+      ...(k.kind === 'LIC'
+        ? { platform: 'LIC', premium: tx.amount, premiumEvery: premiumEveryIn(`${tx.title} ${tx.notes || ''}`) }
+        : {}),
     },
   };
+}
+
+/** LIC payments saved in Daily Hisab as bills (before LIC counted as an investment), not linked to anything. */
+export function looseLicEntries(transactions: readonly Transaction[]): Transaction[] {
+  return transactions.filter(
+    t => (t.type === 'expense' || t.type === 'investment') && !t.link && t.amount > 0 && mentionsLic(`${t.title || ''} ${t.notes || ''}`),
+  );
+}
+
+const monthNo = (date: string) => {
+  const [y, m] = (date || '').split('-').map(Number);
+  return y && m ? y * 12 + m : NaN;
+};
+
+/** How often the payments came (1, 3, 6 or 12 months), from the usual gap between them; a year for one payment. */
+export function guessPremiumEvery(dates: readonly string[]) {
+  const months = [...new Set(dates.map(monthNo).filter(n => !Number.isNaN(n)))].sort((a, b) => a - b);
+  if (months.length < 2) return 12;
+  const gaps = months.slice(1).map((m, i) => m - months[i]).sort((a, b) => a - b);
+  const gap = gaps[Math.floor(gaps.length / 2)];
+  return [1, 3, 6, 12].reduce((best, n) => (Math.abs(n - gap) < Math.abs(best - gap) ? n : best), 12);
+}
+
+/**
+ * Moves LIC payments from Daily Hisab's bills into Investments: each becomes an investment entry
+ * linked to its policy (a saved one that matches, else one new policy made from them all), and the
+ * policy's paid amount goes up by what they add up to. The balance stays the same: both are money out.
+ */
+export function adoptLicEntries(
+  data: { transactions: readonly Transaction[]; investments: readonly Investment[] },
+  newId: string,
+): { transactions: Transaction[]; investments: Investment[]; moved: number; total: number; names: string[] } | null {
+  const loose = looseLicEntries(data.transactions);
+  if (!loose.length) return null;
+  let investments = [...data.investments];
+  const target = new Map<string, string>();
+  const unmatched: Transaction[] = [];
+  for (const tx of loose) {
+    const policy = licPolicyFor(tx, investments);
+    if (policy) target.set(tx.id, policy.id);
+    else unmatched.push(tx);
+  }
+  if (unmatched.length) {
+    const byDate = [...unmatched].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const latest = byDate[byDate.length - 1];
+    investments = [
+      {
+        id: newId,
+        name: licPolicyName(byDate.map(t => t.title).find(t => licPolicyName(t) !== 'LIC policy') || ''),
+        category: LIC_CATEGORY,
+        type: 'Premium',
+        monthlySip: 0,
+        totalInvested: 0,
+        currentValue: 0,
+        platform: 'LIC',
+        startDate: byDate[0].date,
+        status: 'active',
+        premium: latest.amount,
+        premiumEvery: guessPremiumEvery(byDate.map(t => t.date)),
+      },
+      ...investments,
+    ];
+    for (const tx of unmatched) target.set(tx.id, newId);
+  }
+  const added = new Map<string, { amount: number; month: string }>();
+  for (const tx of loose) {
+    const id = target.get(tx.id)!;
+    const a = added.get(id) || { amount: 0, month: '' };
+    a.amount += tx.amount;
+    const month = (tx.date || '').slice(0, 7);
+    if (month > a.month) a.month = month;
+    added.set(id, a);
+  }
+  investments = investments.map(i => {
+    const a = added.get(i.id);
+    if (!a) return i;
+    return {
+      ...i,
+      totalInvested: Math.round(((i.totalInvested || 0) + a.amount) * 100) / 100,
+      currentValue: Math.round(((i.currentValue || 0) + a.amount) * 100) / 100,
+      lastPaidMonth: !i.lastPaidMonth || a.month > i.lastPaidMonth ? a.month : i.lastPaidMonth,
+    };
+  });
+  const transactions = data.transactions.map(t =>
+    target.has(t.id) ? { ...t, type: 'investment' as const, category: 'Investment', link: { kind: 'investment' as const, id: target.get(t.id)! } } : t,
+  );
+  const total = Math.round(loose.reduce((s, t) => s + t.amount, 0) * 100) / 100;
+  const names = [...new Set([...target.values()])].map(id => investments.find(i => i.id === id)?.name || 'LIC policy');
+  return { transactions, investments, moved: loose.length, total, names };
 }

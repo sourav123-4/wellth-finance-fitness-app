@@ -5,6 +5,7 @@ import { cardDues } from '../../utils/cardDues';
 import { monthSummary, netOf, summariseLedger } from '../../utils/ledger';
 import { sumBy, toPaise, fromPaise } from '../../utils/money';
 import { cmpStr } from '../../utils/fastFormat';
+import { heldValue } from '../../utils/investmentEntry';
 import { categories, money } from './helpers';
 import type { Stage2 } from './hisab';
 
@@ -45,7 +46,8 @@ export function useHisabDerived(h: Stage2) {
     const month = monthSummary(ledger, currentMonth).totals;
     const all = ledger.allTime;
     const allTimeBalance = netOf(all);
-    const portfolio = sumBy(state.investments, i => i.currentValue);
+    // A holding marked done was taken out: it is not money you still have invested.
+    const portfolio = sumBy(state.investments, heldValue);
     const goalsSaved = sumBy(state.savingsGoals, g => g.currentAmount);
     const activeLoans = state.loans.filter(isLoanActive);
     return {

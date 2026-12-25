@@ -1,6 +1,18 @@
 import { Platform, StyleSheet } from 'react-native';
 
 export const styles = StyleSheet.create({
+  licFoundCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, padding: 14 },
+  licFoundEmoji: { fontSize: 24 },
+  licFoundTitle: { fontSize: 14.5, fontWeight: '800' },
+  licFoundSub: { fontSize: 12.5, fontWeight: '500', lineHeight: 17 },
+  licFoundBtn: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 12 },
+  licFoundBtnText: { color: '#ffffff', fontSize: 13, fontWeight: '800' },
+  doneHint: { fontSize: 12, lineHeight: 17, marginTop: 8 },
+  heroBookedLine: { color: 'rgba(255, 255, 255, 0.82)', fontSize: 12.5, fontWeight: '700' },
+  licSinceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginTop: 4, marginBottom: 4 },
+  licSinceText: { flex: 1, fontSize: 12.5, fontWeight: '600', lineHeight: 17 },
+  licSinceBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
+  licSinceBtnText: { color: '#ffffff', fontSize: 12.5, fontWeight: '800' },
   maturityBox: { borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 12 },
   maturityLabel: { fontSize: 12, fontWeight: '700' },
   maturityValue: { fontSize: 20, fontWeight: '800', marginTop: 2 },
