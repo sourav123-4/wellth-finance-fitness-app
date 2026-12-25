@@ -10,6 +10,7 @@ import { AppIcon } from '../../components/AppIcon';
 import { formatMonthLabel, formatRecordDate, localDateISO } from '../../utils/date';
 import { DatePickerField } from '../../components/DatePickerField';
 import { styles } from '../InvestmentsScreen.styles';
+import type { InvestmentForm } from './investmentForm';
 
 export type InvestmentFormModalProps = {
   addModalVisible: boolean;
@@ -17,9 +18,9 @@ export type InvestmentFormModalProps = {
   sheetBottomPadding: number;
   theme: import('../../theme/appTheme').AppTheme;
   editingInvId: string | null;
-  invForm: { name: string; platform: string; category: string; type: string; status: "active" | "completed"; currentValue: string; totalInvested: string; monthlySip: string; notes: string; deductNow: boolean; interestRate: string; tenureMonths: string; targetAmount: string; premium: string; premiumEvery: number; sumAssured: string; startDate: string; premiumsFrom: string; addMissing: boolean; };
+  invForm: InvestmentForm;
   pickCategory: (cat: string) => void;
-  setInvForm: React.Dispatch<React.SetStateAction<{ name: string; platform: string; category: string; type: string; status: "active" | "completed"; currentValue: string; totalInvested: string; monthlySip: string; notes: string; deductNow: boolean; interestRate: string; tenureMonths: string; targetAmount: string; premium: string; premiumEvery: number; sumAssured: string; startDate: string; premiumsFrom: string; addMissing: boolean; }>>;
+  setInvForm: React.Dispatch<React.SetStateAction<InvestmentForm>>;
   isBox: boolean;
   isFD: boolean;
   isRD: boolean;
@@ -32,7 +33,7 @@ export type InvestmentFormModalProps = {
 export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheetBottomPadding, theme, editingInvId, invForm, pickCategory, setInvForm, isBox, isFD, isRD, isLic, state, handleSaveInvestment }: InvestmentFormModalProps) {
   // LIC: the premiums due since the money started being paid, and which are already in Daily Hisab.
   const editingInv = editingInvId ? state.investments.find(i => i.id === editingInvId) : undefined;
-  const licPlan = (form: InvestmentFormModalProps['invForm']) => {
+  const licPlan = (form: InvestmentForm) => {
     const premium = parseFloat(form.premium) || 0;
     if (!(premium > 0) || !(form.startDate || form.premiumsFrom)) return null;
     const plan = licPremiumPlan(
@@ -43,7 +44,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
     return plan.count > 0 ? plan : null;
   };
   /** A date change fills in what has been paid. */
-  const withPaid = (next: InvestmentFormModalProps['invForm']) => {
+  const withPaid = (next: InvestmentForm) => {
     const worked = licPlan(next);
     return worked ? { ...next, totalInvested: String(worked.total) } : next;
   };

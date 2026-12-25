@@ -292,14 +292,6 @@ export async function updateUserProfile(displayName: string) {
   return null;
 }
 
-export async function changeUserPassword(newPassword: string) {
-  if (auth?.currentUser) {
-    await FirebaseAuth.updatePassword(auth.currentUser, newPassword);
-    return true;
-  }
-  return false;
-}
-
 export async function resetPassword(email: string) {
   if (!auth) {
     throw new Error('Authentication is currently offline.');

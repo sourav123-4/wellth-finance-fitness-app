@@ -30,19 +30,6 @@ export const bottomTabs: BottomTabItem[] = [
   { id: 'debts', label: 'Udhar', icon: '🤝' },
   { id: 'budgets', label: 'Settings', icon: '⚙️' },
 ];
-export const routeByTab: Record<Tab, string> = {
-  dashboard: 'dashboard',
-  hisab: 'hisab',
-  loans: 'loans',
-  invest: 'invest',
-  salary: 'salary',
-  debts: 'debts',
-  planner: 'planner',
-  budgets: 'budgets',
-  notifications: 'notifications',
-};
-
-
 export const uid = () => `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 export const today = () => localDateISO();
 export const monthNow = () => localMonthISO();
@@ -363,10 +350,6 @@ export function removeDummyDataItems<T>(items: T[]): T[] {
 
 export function removeDummyDataFromState(data: HisabState): HisabState {
   return data;
-}
-
-export function hasDummyData(_data: HisabState) {
-  return false;
 }
 
 export type CloudArrayKey = 'transactions' | 'salary' | 'loans' | 'investments' | 'debts' | 'recurringRules' | 'creditCards' | 'savingsGoals';

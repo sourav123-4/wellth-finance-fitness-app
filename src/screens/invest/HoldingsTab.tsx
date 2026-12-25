@@ -8,6 +8,7 @@ import { money } from '../../components/UI';
 import { AppIcon } from '../../components/AppIcon';
 import { formatMonthLabel, formatRecordDate, localDateISO } from '../../utils/date';
 import { styles } from '../InvestmentsScreen.styles';
+import type { AssetTheme } from './assetTheme';
 
 export type HoldingsTabProps = {
   activeSubTab: "holdings" | "sips" | "allocation" | "analytics";
@@ -15,7 +16,7 @@ export type HoldingsTabProps = {
   theme: import('../../theme/appTheme').AppTheme;
   searchQuery: string;
   openAddModal: () => void;
-  getAssetColorTheme: (category?: string | undefined, platform?: string | undefined, name?: string | undefined) => { bg: string; lightBg: string; color: string; emoji: string; };
+  getAssetColorTheme: (category?: string, platform?: string, name?: string) => AssetTheme;
   state: import('../../types/index').HisabState;
   addToBox: ((inv: import('../../types/index').Investment, amount: number) => void) | undefined;
   takeFromBox: ((inv: import('../../types/index').Investment, amount: number) => void) | undefined;

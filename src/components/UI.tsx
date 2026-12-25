@@ -318,19 +318,6 @@ export function Metric({
   );
 }
 
-export function MiniStat({ label, value, icon }: { label: string; value: string; icon?: IconName }) {
-  const theme = useAppTheme();
-  return (
-    <View style={[styles.miniStat, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <View style={styles.miniStatHeader}>
-        <Text style={[styles.miniStatLabel, { color: theme.subtle }]}>{label.toUpperCase()}</Text>
-        {icon ? <AppIcon name={icon} size={11} color={theme.primary} /> : null}
-      </View>
-      <Text style={[styles.miniStatValue, { color: theme.text }]} numberOfLines={1}>{value}</Text>
-    </View>
-  );
-}
-
 export function Progress({
   label,
   value,
@@ -367,43 +354,6 @@ export function Progress({
             },
           ]}
         />
-      </View>
-    </View>
-  );
-}
-
-export function ActionRow({
-  title,
-  sub,
-  value,
-  actions,
-  icon,
-}: {
-  title: string;
-  sub: string;
-  value: string;
-  actions: { label: string; tone?: 'soft' | 'danger' | 'success'; onPress: () => void }[];
-  icon?: IconName;
-}) {
-  const theme = useAppTheme();
-  return (
-    <View style={[styles.actionRow, { borderBottomColor: theme.borderSoft }]}>
-      <View style={styles.actionRowTop}>
-        {icon ? (
-          <View style={[styles.categoryBadge, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-            <AppIcon name={icon} size={16} color={theme.primary} />
-          </View>
-        ) : null}
-        <View style={styles.listMain}>
-          <Text style={[styles.itemTitle, { color: theme.text }]}>{title}</Text>
-          <Text style={[styles.muted, { color: theme.muted }]}>{sub}</Text>
-        </View>
-        <Text style={[styles.itemAmount, { color: theme.text }]} numberOfLines={2}>{value}</Text>
-      </View>
-      <View style={styles.inlineActions}>
-        {actions.map(action => (
-          <Button key={action.label} label={action.label} tone={action.tone || 'soft'} onPress={action.onPress} />
-        ))}
       </View>
     </View>
   );
@@ -620,25 +570,12 @@ const styles = StyleSheet.create({
   metricLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
   metricValue: { fontSize: 18.5, lineHeight: 23, fontWeight: '900', marginTop: 6, letterSpacing: -0.3 },
   metricValueCompact: { fontSize: 16, lineHeight: 21 },
-  miniStat: {
-    flex: 1,
-    minHeight: 68,
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 12,
-    justifyContent: 'center',
-  },
-  miniStatHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 },
-  miniStatLabel: { fontSize: 10.5, fontWeight: '900', letterSpacing: 0.6 },
-  miniStatValue: { fontSize: 15.5, fontWeight: '900', marginTop: 2 },
   progressWrap: { marginVertical: 8 },
   progressTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 },
   progressLabel: { fontWeight: '800', fontSize: 13.5 },
   progressTrack: { height: 8, borderRadius: 99, overflow: 'hidden' },
   progressFill: { height: 8, borderRadius: 99 },
   muted: { fontSize: 12.5, lineHeight: 18 },
-  actionRow: { paddingVertical: 12, borderBottomWidth: 1 },
-  actionRowTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   categoryBadge: {
     width: 38,
     height: 38,
@@ -650,7 +587,6 @@ const styles = StyleSheet.create({
   listMain: { flex: 1, minWidth: 0 },
   itemTitle: { fontSize: 15, lineHeight: 19, fontWeight: '900' },
   itemAmount: { maxWidth: 124, fontSize: 14, lineHeight: 18, fontWeight: '900', textAlign: 'right' },
-  inlineActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   ledgerRow: {
     borderRadius: 14,
     borderWidth: 1,

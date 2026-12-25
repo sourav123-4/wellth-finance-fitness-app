@@ -19,9 +19,6 @@ export const GEMINI_SMART_MODELS = uniq([configured, 'gemini-3.6-flash', 'gemini
 /** Fast model first (reading typed food, quick parsing). */
 export const GEMINI_FAST_MODELS = uniq(['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.6-flash', 'gemini-flash-lite-latest']);
 
-/** Fixed versions are tried only after the aliases; a 404 from them means "retired", so move on. */
-export const isRetiredStatus = (status: number) => status === 404;
-
 /**
  * The thinking setting a model understands: 2.5 models take a token budget (0 = off), Gemini 3.x
  * Flash and Flash-Lite take a level ("minimal" is near-off and fastest). Unknown models and the

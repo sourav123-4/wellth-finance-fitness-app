@@ -1,5 +1,5 @@
 import { Deferred } from '../components/Deferred';
-import { adoptLicEntries, bookedProfit, FD_CATEGORY, heldValue, isDone, isLic, isRunningSip, isSavingsBox, LIC_CATEGORY, looseLicEntries, missingPremiumEntries, platformLabel, PPF_CATEGORY, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../utils/investmentEntry';
+import { adoptLicEntries, FD_CATEGORY, isRunningSip, LIC_CATEGORY, looseLicEntries, missingPremiumEntries, PPF_CATEGORY, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../utils/investmentEntry';
 import { AmountPromptModal } from '../components/AmountPromptModal';
 import React, { useMemo, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -20,16 +20,10 @@ import { InvestmentFormModal } from './invest/InvestmentFormModal';
 import { SipsTab } from './invest/SipsTab';
 import { HoldingsTab } from './invest/HoldingsTab';
 import { plural } from '../utils/fastFormat';
+import { allocationBy, bestHolding as findBestHolding, byKind, byPlatform, GROWTH_RATE, growsInProjection, listHoldings, platformNames, portfolioStats as computePortfolioStats, projectGrowth, sharePercent } from '../utils/portfolio';
+import { ALLOCATION_COLORS, assetTheme } from './invest/assetTheme';
+import { BLANK_INVESTMENT_FORM, formFromInvestment, InvestmentForm } from './invest/investmentForm';
 
-/** One colour per kind of investment, biggest first; the same order in the top bar and the Allocation tab. */
-const ALLOCATION_COLORS = ['#38bdf8', '#a78bfa', '#fbbf24', '#34d399', '#f472b6'];
-/** Growth tab: 12% a year, the usual long-run guess for equity funds. Deposits use their own rate. */
-const GROWTH_RATE = 0.12;
-
-function sharePercent(value: number, total: number) {
-  const pct = total > 0 ? (value / total) * 100 : 0;
-  return pct > 0 && pct < 1 ? '<1%' : `${Math.round(pct)}%`;
-}
 
 export const InvestmentsScreen = React.memo(function InvestmentsScreen({
   state,
@@ -79,27 +73,7 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<'all' | 'active' | 'completed'>('all');
 
   // Local state form for adding/editing investments
-  const [invForm, setInvForm] = useState({
-    name: '',
-    platform: 'Groww',
-    category: 'Mutual Fund',
-    type: 'SIP',
-    status: 'active' as 'active' | 'completed',
-    currentValue: '',
-    totalInvested: '',
-    monthlySip: '',
-    notes: '',
-    deductNow: true,
-    interestRate: '',
-    tenureMonths: '',
-    targetAmount: '',
-    premium: '',
-    premiumEvery: 12,
-    sumAssured: '',
-    startDate: '',
-    premiumsFrom: '',
-    addMissing: false,
-  });
+  const [invForm, setInvForm] = useState<InvestmentForm>(BLANK_INVESTMENT_FORM);
   const isBox = invForm.category === SAVINGS_BOX_CATEGORY;
   const isFD = invForm.category === FD_CATEGORY;
   const isRD = invForm.category === RD_CATEGORY;
@@ -158,88 +132,14 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
     return state.investments || [];
   }, [state.investments]);
 
-  // Overall Portfolio Totals
-  const portfolioStats = useMemo(() => {
-    let totalCurrent = 0;
-    let totalInvested = 0;
-    let totalMonthlySip = 0;
-    let activeSipCount = 0;
-    // Done holdings were taken out: only their profit is kept, apart from what is still invested.
-    let booked = 0;
-    let doneCount = 0;
-
-    displayInvestments.forEach(inv => {
-      if (isDone(inv)) {
-        doneCount += 1;
-        if (!isSavingsBox(inv)) booked += bookedProfit(inv);
-        return;
-      }
-      const cur = Number(inv.currentValue) || 0;
-      const invst = Number(inv.totalInvested) || cur;
-      const sip = Number(inv.monthlySip) || 0;
-
-      totalCurrent += cur;
-      totalInvested += invst;
-      // Monthly SIP counts only SIPs still being paid into.
-      if (sip > 0 && isRunningSip(inv)) {
-        totalMonthlySip += sip;
-        activeSipCount += 1;
-      }
-    });
-
-    const netGain = totalCurrent - totalInvested;
-    const returnPercent = totalInvested > 0 ? (netGain / totalInvested) * 100 : 0;
-    const isPositive = netGain >= 0;
-
-    return {
-      totalCurrent,
-      totalInvested,
-      totalMonthlySip,
-      activeSipCount,
-      netGain,
-      returnPercent,
-      isPositive,
-      holdingsCount: displayInvestments.length,
-      activeCount: displayInvestments.length - doneCount,
-      doneCount,
-      booked,
-    };
-  }, [displayInvestments]);
-
-  // Platforms list for filtering: the same names the holding cards show, each once whatever its case.
-  const platforms = useMemo(() => {
-    const byKey = new Map<string, string>();
-    displayInvestments.forEach(i => {
-      const label = platformLabel(i);
-      if (!byKey.has(label.toLowerCase())) byKey.set(label.toLowerCase(), label);
-    });
-    return ['all', ...byKey.values()];
-  }, [displayInvestments]);
-
-  // Filtered investments by query, platform, and status (all / active / completed)
-  const filteredInvestments = useMemo(() => {
-    let list = displayInvestments;
-    if (selectedStatusFilter === 'active') {
-      list = list.filter(i => i.status !== 'completed');
-    } else if (selectedStatusFilter === 'completed') {
-      list = list.filter(i => i.status === 'completed');
-    }
-    if (selectedPlatformFilter !== 'all') {
-      list = list.filter(
-        i => platformLabel(i).toLowerCase() === selectedPlatformFilter.toLowerCase()
-      );
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter(
-        i =>
-          i.name?.toLowerCase().includes(q) ||
-          platformLabel(i).toLowerCase().includes(q) ||
-          i.category?.toLowerCase().includes(q)
-      );
-    }
-    return list;
-  }, [displayInvestments, selectedStatusFilter, selectedPlatformFilter, searchQuery]);
+  const portfolioStats = useMemo(() => computePortfolioStats(displayInvestments), [displayInvestments]);
+  // Platforms for the filter chips: the same names the holding cards show.
+  const platforms = useMemo(() => ['all', ...platformNames(displayInvestments)], [displayInvestments]);
+  // By status, platform and search; active holdings first, done ones at the bottom.
+  const filteredInvestments = useMemo(
+    () => listHoldings(displayInvestments, { status: selectedStatusFilter, platform: selectedPlatformFilter, query: searchQuery }),
+    [displayInvestments, selectedStatusFilter, selectedPlatformFilter, searchQuery],
+  );
 
   // Active SIP list
   const activeSipsList = useMemo(() => {
@@ -277,23 +177,9 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
     Alert.alert('SIPs marked paid', `Marked ${plural(pendingSips.length, 'SIP')} paid for ${formatMonthLabel(thisMonth)}.`);
   };
 
-  // Category breakdown for Asset Allocation
-  const categoryAllocation = useMemo(() => {
-    const map: Record<string, number> = {};
-    displayInvestments.forEach(i => {
-      const cat = i.category || 'Mutual Fund';
-      map[cat] = (map[cat] || 0) + heldValue(i);
-    });
-    const total = portfolioStats.totalCurrent || 1;
-    return Object.entries(map)
-      .filter(([, value]) => value > 0)
-      .sort((a, b) => b[1] - a[1])
-      .map(([name, value]) => ({
-        name,
-        value,
-        percent: ((value / total) * 100).toFixed(1),
-      }));
-  }, [displayInvestments, portfolioStats.totalCurrent]);
+  // Allocation by kind and by platform, of what is still invested.
+  const categoryAllocation = useMemo(() => allocationBy(displayInvestments, byKind, portfolioStats.totalCurrent), [displayInvestments, portfolioStats.totalCurrent]);
+  const platformAllocation = useMemo(() => allocationBy(displayInvestments, byPlatform, portfolioStats.totalCurrent), [displayInvestments, portfolioStats.totalCurrent]);
 
   // Top bar: the five biggest kinds in colour, the rest together as "Other".
   const heroSplit = useMemo(() => {
@@ -305,149 +191,20 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
   const sipsPaidThisMonth = runningSips.filter(s => s.lastPaidMonth === thisMonth).length;
   const platformCount = platforms.length - 1;
 
-  // The holding growing fastest, by return on what was put in (a savings box has no return).
-  const bestHolding = useMemo(() => {
-    let best: { name: string; pct: number } | null = null;
-    for (const inv of displayInvestments) {
-      if (isSavingsBox(inv) || isLic(inv) || isDone(inv)) continue;
-      const invested = Number(inv.totalInvested) || 0;
-      const current = Number(inv.currentValue) || 0;
-      if (invested <= 0 || current <= 0) continue;
-      const pct = ((current - invested) / invested) * 100;
-      if (!best || pct > best.pct) best = { name: inv.name || 'Holding', pct };
-    }
-    return best;
-  }, [displayInvestments]);
-
-  // Growth tab: what the holdings could be worth. A savings box is cash, so it is left out;
-  // an FD, RD or PPF grows at its own rate, the rest at 12%. Today's value compounds yearly,
-  // a running SIP monthly (paid at the start of the month), as common SIP calculators do.
-  const growthHoldings = useMemo(() => displayInvestments.filter(inv => !isSavingsBox(inv) && !isDone(inv)), [displayInvestments]);
-  const projection = (years: number) => {
-    const months = years * 12;
-    let value = 0;
-    let putIn = 0;
-    for (const inv of growthHoldings) {
-      const deposit = inv.category === FD_CATEGORY || inv.category === RD_CATEGORY || inv.category === PPF_CATEGORY;
-      // An LIC endowment policy returns roughly 5% a year.
-      const rate = isLic(inv) ? 0.05 : deposit && Number(inv.interestRate) > 0 ? Number(inv.interestRate) / 100 : GROWTH_RATE;
-      const r = rate / 12;
-      const current = Number(inv.currentValue) || 0;
-      const sip = isRunningSip(inv) ? Number(inv.monthlySip) || 0 : 0;
-      value += current * Math.pow(1 + rate, years) + (sip > 0 ? sip * ((Math.pow(1 + r, months) - 1) / r) * (1 + r) : 0);
-      putIn += current + sip * months;
-    }
-    return { value, gain: value - putIn };
-  };
-
-  // Platform breakdown for Asset Allocation
-  const platformAllocation = useMemo(() => {
-    const map: Record<string, number> = {};
-    displayInvestments.forEach(i => {
-      const plat = platformLabel(i);
-      map[plat] = (map[plat] || 0) + heldValue(i);
-    });
-    const total = portfolioStats.totalCurrent || 1;
-    return Object.entries(map)
-      .filter(([, value]) => value > 0)
-      .sort((a, b) => b[1] - a[1])
-      .map(([name, value]) => ({
-        name,
-        value,
-        percent: ((value / total) * 100).toFixed(1),
-      }));
-  }, [displayInvestments, portfolioStats.totalCurrent]);
-
-  // Asset Theme Color helper
-  const getAssetColorTheme = (category?: string, platform?: string, name?: string) => {
-    const text = `${category || ''} ${platform || ''} ${name || ''}`.toLowerCase();
-    if (category === FD_CATEGORY || category === RD_CATEGORY) {
-      return { bg: '#2563eb', lightBg: theme.dark ? '#1e1b4b' : '#dbeafe', color: '#3b82f6', emoji: '🏦' };
-    }
-    if (category === PPF_CATEGORY) {
-      return { bg: '#0d9488', lightBg: theme.dark ? '#042f2e' : '#ccfbf1', color: '#14b8a6', emoji: '🛡️' };
-    }
-    if (category === LIC_CATEGORY) {
-      return { bg: '#4f46e5', lightBg: theme.dark ? '#1e1b4b' : '#e0e7ff', color: '#6366f1', emoji: '☂️' };
-    }
-    if (category === SAVINGS_BOX_CATEGORY) {
-      return { bg: '#db2777', lightBg: theme.dark ? '#500724' : '#fce7f3', color: '#ec4899', emoji: '🐷' };
-    }
-    if (text.includes('hospital') || text.includes('pharma') || text.includes('health')) {
-      return { bg: '#0891b2', lightBg: theme.dark ? '#083344' : '#cffafe', color: '#06b6d4', emoji: '🏥' };
-    }
-    if (text.includes('ipo')) {
-      return { bg: '#0284c7', lightBg: theme.dark ? '#082f49' : '#e0f2fe', color: '#0284c7', emoji: '🚀' };
-    }
-    if (text.includes('f&o') || text.includes('option') || text.includes('deriv') || text.includes('trading')) {
-      return { bg: '#d97706', lightBg: theme.dark ? '#451a03' : '#fef3c7', color: '#f59e0b', emoji: '⚡' };
-    }
-    if (text.includes('bluechip') || text.includes('tata') || text.includes('hdfc') || text.includes('sbi')) {
-      return { bg: '#2563eb', lightBg: theme.dark ? '#1e1b4b' : '#dbeafe', color: '#3b82f6', emoji: '💎' };
-    }
-    if (text.includes('mutual') || text.includes('mf') || text.includes('fund') || text.includes('index')) {
-      return { bg: '#7c3aed', lightBg: theme.dark ? '#2e1065' : '#ede9fe', color: '#8b5cf6', emoji: '📊' };
-    }
-    if (text.includes('equity') || text.includes('stock')) {
-      return { bg: '#059669', lightBg: theme.dark ? '#064e3b' : '#d1fae5', color: '#10b981', emoji: '📈' };
-    }
-    if (text.includes('crypto') || text.includes('gold') || text.includes('silver')) {
-      return { bg: '#ca8a04', lightBg: theme.dark ? '#422006' : '#fef9c3', color: '#eab308', emoji: '🪙' };
-    }
-    return { bg: '#059669', lightBg: theme.dark ? '#064e3b' : '#d1fae5', color: '#10b981', emoji: '💼' };
-  };
+  const bestHolding = useMemo(() => findBestHolding(displayInvestments), [displayInvestments]);
+  const hasGrowth = useMemo(() => displayInvestments.some(growsInProjection), [displayInvestments]);
+  const getAssetColorTheme = (category?: string, platform?: string, name?: string) => assetTheme(theme.dark, category, platform, name);
 
   // Handlers for Add / Edit Modal
   const openAddModal = () => {
     setEditingInvId(null);
-    setInvForm({
-      name: '',
-      platform: 'Groww',
-      category: 'Mutual Fund',
-      type: 'SIP',
-      status: 'active',
-      currentValue: '',
-      totalInvested: '',
-      monthlySip: '',
-      notes: '',
-      deductNow: true,
-      interestRate: '',
-      tenureMonths: '',
-      targetAmount: '',
-      premium: '',
-      premiumEvery: 12,
-      sumAssured: '',
-      startDate: '',
-      premiumsFrom: '',
-      addMissing: false,
-    });
+    setInvForm(BLANK_INVESTMENT_FORM);
     setAddModalVisible(true);
   };
 
   const openEditModal = (inv: Investment) => {
     setEditingInvId(inv.id);
-    setInvForm({
-      name: inv.name || '',
-      // Keep it as saved: "Groww" here would quietly move a holding with no platform to Groww on save.
-      platform: inv.platform || '',
-      category: inv.category || 'Mutual Fund',
-      type: inv.type || 'SIP',
-      status: (inv.status as 'active' | 'completed') || 'active',
-      currentValue: inv.currentValue?.toString() || '',
-      totalInvested: inv.totalInvested?.toString() || '',
-      monthlySip: inv.monthlySip?.toString() || '',
-      notes: '',
-      deductNow: false,
-      interestRate: inv.interestRate ? String(inv.interestRate) : '',
-      tenureMonths: inv.tenureMonths ? String(inv.tenureMonths) : '',
-      targetAmount: inv.targetAmount ? String(inv.targetAmount) : '',
-      premium: inv.premium ? String(inv.premium) : '',
-      premiumEvery: inv.premiumEvery || 12,
-      sumAssured: inv.sumAssured ? String(inv.sumAssured) : '',
-      startDate: inv.startDate || '',
-      premiumsFrom: inv.premiumsFrom || '',
-      addMissing: false,
-    });
+    setInvForm(formFromInvestment(inv));
     setAddModalVisible(true);
   };
 
@@ -1050,16 +807,16 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
                 Funds at {GROWTH_RATE * 100}% a year, deposits at their own rate. Real returns go up and down.
               </Text>
             </View>
-            {growthHoldings.length === 0 ? (
+            {!hasGrowth ? (
               <Text style={[styles.analyticsSub, { color: theme.muted }]}>
                 {displayInvestments.length > 0
-                  ? 'Savings boxes are cash, so they stay as they are. Add a fund, FD or SIP to see what it could grow to.'
+                  ? 'Savings boxes are cash and done holdings were taken out, so neither grows here. Add a fund, FD or SIP to see what it could grow to.'
                   : 'Add an investment or a SIP to see what it could grow to.'}
               </Text>
             ) : (
               <View style={styles.projectionsGrid}>
                 {[1, 3, 5].map(years => {
-                  const p = projection(years);
+                  const p = projectGrowth(displayInvestments, years);
                   const highlight = years === 5;
                   return (
                     <View

@@ -149,10 +149,6 @@ export async function transcribeAudioFile(fileUri: string, model: string, prompt
   return String(result.data?.text || '').trim();
 }
 
-export async function groqTranscribeViaProxy(fileUri: string, model: string, prompt: string): Promise<string> {
-  return transcribeAudioFile(fileUri, model, prompt);
-}
-
 /**
  * Current ExerciseDB demo video URL for one exercise, or null when there is none on the plan, the
  * user is offline or signed out. Never cached: the plan forbids storing it and URLs rotate weekly.
