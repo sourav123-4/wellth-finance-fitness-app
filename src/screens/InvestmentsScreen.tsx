@@ -1,5 +1,5 @@
 import { Deferred } from '../components/Deferred';
-import { FD_CATEGORY, isRunningSip, isSavingsBox, platformLabel, PPF_CATEGORY, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../utils/investmentEntry';
+import { FD_CATEGORY, isLic, isRunningSip, isSavingsBox, LIC_CATEGORY, platformLabel, PPF_CATEGORY, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../utils/investmentEntry';
 import { AmountPromptModal } from '../components/AmountPromptModal';
 import React, { useMemo, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -92,19 +92,26 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
     interestRate: '',
     tenureMonths: '',
     targetAmount: '',
+    premium: '',
+    premiumEvery: 12,
+    sumAssured: '',
   });
   const isBox = invForm.category === SAVINGS_BOX_CATEGORY;
   const isFD = invForm.category === FD_CATEGORY;
   const isRD = invForm.category === RD_CATEGORY;
+  const isLicForm = invForm.category === LIC_CATEGORY;
   // FD / RD / PPF are bank deposits: no broker, and an RD's monthly deposit replaces the SIP.
   const pickCategory = (cat: string) =>
     setInvForm({
       ...invForm,
       category: cat,
-      type: cat === RD_CATEGORY ? 'RD' : cat === FD_CATEGORY || cat === PPF_CATEGORY ? 'Lump Sum' : invForm.type === 'RD' || invForm.type === 'Lump Sum' ? 'SIP' : invForm.type,
+      type: cat === RD_CATEGORY ? 'RD' : cat === FD_CATEGORY || cat === PPF_CATEGORY ? 'Lump Sum' : invForm.type === 'RD' || invForm.type === 'Lump Sum' || invForm.type === 'Premium' ? 'SIP' : invForm.type,
       platform: [FD_CATEGORY, RD_CATEGORY, PPF_CATEGORY].includes(cat) && ['Groww', 'Zerodha', 'Upstox'].includes(invForm.platform) ? '' : invForm.platform,
       monthlySip: cat === FD_CATEGORY || cat === SAVINGS_BOX_CATEGORY ? '' : invForm.monthlySip,
+      ...(invForm.category === LIC_CATEGORY && cat !== LIC_CATEGORY ? { deductNow: !editingInvId, platform: '' } : {}),
       ...(cat === SAVINGS_BOX_CATEGORY ? { type: 'Savings', platform: 'Home', interestRate: '', tenureMonths: '' } : {}),
+      // An LIC policy is usually years old: track it without taking past premiums from today's balance.
+      ...(cat === LIC_CATEGORY ? { type: 'Premium', platform: 'LIC', monthlySip: '', interestRate: '', tenureMonths: '', deductNow: false } : {}),
     });
 
   // Active list of investments: use state.investments
@@ -252,7 +259,7 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
   const bestHolding = useMemo(() => {
     let best: { name: string; pct: number } | null = null;
     for (const inv of displayInvestments) {
-      if (isSavingsBox(inv)) continue;
+      if (isSavingsBox(inv) || isLic(inv)) continue;
       const invested = Number(inv.totalInvested) || 0;
       const current = Number(inv.currentValue) || 0;
       if (invested <= 0 || current <= 0) continue;
@@ -272,7 +279,8 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
     let putIn = 0;
     for (const inv of growthHoldings) {
       const deposit = inv.category === FD_CATEGORY || inv.category === RD_CATEGORY || inv.category === PPF_CATEGORY;
-      const rate = deposit && Number(inv.interestRate) > 0 ? Number(inv.interestRate) / 100 : GROWTH_RATE;
+      // An LIC endowment policy returns roughly 5% a year.
+      const rate = isLic(inv) ? 0.05 : deposit && Number(inv.interestRate) > 0 ? Number(inv.interestRate) / 100 : GROWTH_RATE;
       const r = rate / 12;
       const current = Number(inv.currentValue) || 0;
       const sip = isRunningSip(inv) ? Number(inv.monthlySip) || 0 : 0;
@@ -308,6 +316,9 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
     }
     if (category === PPF_CATEGORY) {
       return { bg: '#0d9488', lightBg: theme.dark ? '#042f2e' : '#ccfbf1', color: '#14b8a6', emoji: '🛡️' };
+    }
+    if (category === LIC_CATEGORY) {
+      return { bg: '#4f46e5', lightBg: theme.dark ? '#1e1b4b' : '#e0e7ff', color: '#6366f1', emoji: '☂️' };
     }
     if (category === SAVINGS_BOX_CATEGORY) {
       return { bg: '#db2777', lightBg: theme.dark ? '#500724' : '#fce7f3', color: '#ec4899', emoji: '🐷' };
@@ -353,6 +364,9 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
       interestRate: '',
       tenureMonths: '',
       targetAmount: '',
+      premium: '',
+      premiumEvery: 12,
+      sumAssured: '',
     });
     setAddModalVisible(true);
   };
@@ -374,6 +388,9 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
       interestRate: inv.interestRate ? String(inv.interestRate) : '',
       tenureMonths: inv.tenureMonths ? String(inv.tenureMonths) : '',
       targetAmount: inv.targetAmount ? String(inv.targetAmount) : '',
+      premium: inv.premium ? String(inv.premium) : '',
+      premiumEvery: inv.premiumEvery || 12,
+      sumAssured: inv.sumAssured ? String(inv.sumAssured) : '',
     });
     setAddModalVisible(true);
   };
@@ -412,6 +429,37 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
         deductNow: invForm.deductNow,
         ...(targetVal ? { targetAmount: targetVal } : {}),
       });
+      setAddModalVisible(false);
+      return;
+    }
+
+    if (isLicForm) {
+      const premiumVal = parseFloat(invForm.premium) || 0;
+      if (!premiumVal) {
+        Alert.alert('Premium needed', 'Enter the premium you pay for this policy.');
+        return;
+      }
+      const sumVal = parseFloat(invForm.sumAssured) || 0;
+      const paidVal = parseFloat(invForm.totalInvested) || 0;
+      const lic = {
+        name: invForm.name.trim(),
+        platform: invForm.platform.trim() || 'LIC',
+        category: LIC_CATEGORY,
+        type: 'Premium',
+        status: invForm.status || 'active',
+        monthlySip: 0,
+        premium: premiumVal,
+        premiumEvery: invForm.premiumEvery || 12,
+        sumAssured: sumVal || undefined,
+        interestRate: undefined,
+        tenureMonths: undefined,
+      };
+      if (editingInvId && patch) {
+        patch(current => ({ investments: current.investments.map(i =>
+          i.id === editingInvId ? { ...i, ...lic, totalInvested: paidVal, currentValue: paidVal } : i) }));
+      } else if (typeof addInvestment === 'function') {
+        addInvestment({ ...lic, totalInvested: paidVal, currentValue: paidVal, deductNow: invForm.deductNow });
+      }
       setAddModalVisible(false);
       return;
     }
@@ -905,7 +953,7 @@ export const InvestmentsScreen = React.memo(function InvestmentsScreen({
 
       </Deferred>
       {/* 8. ADD / EDIT INVESTMENT MODAL BOTTOM SHEET */}
-      <InvestmentFormModal addModalVisible={addModalVisible} setAddModalVisible={setAddModalVisible} sheetBottomPadding={sheetBottomPadding} theme={theme} editingInvId={editingInvId} invForm={invForm} pickCategory={pickCategory} setInvForm={setInvForm} isBox={isBox} isFD={isFD} isRD={isRD} state={state} handleSaveInvestment={handleSaveInvestment} />
+      <InvestmentFormModal addModalVisible={addModalVisible} setAddModalVisible={setAddModalVisible} sheetBottomPadding={sheetBottomPadding} theme={theme} editingInvId={editingInvId} invForm={invForm} pickCategory={pickCategory} setInvForm={setInvForm} isBox={isBox} isFD={isFD} isRD={isRD} isLic={isLicForm} state={state} handleSaveInvestment={handleSaveInvestment} />
     </View>
   );
 });

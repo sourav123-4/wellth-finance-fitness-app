@@ -173,14 +173,13 @@ export const styles = StyleSheet.create({
     zIndex: 2,
   },
   dayHeaderText: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontSize: 13.5,
+    fontWeight: '700',
+    letterSpacing: -0.1,
   },
   dayHeaderTotal: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 12.5,
+    fontWeight: '600',
   },
   // No elevation: on Android a raised card would draw over the pinned day heading.
   dayCard: {
@@ -211,45 +210,47 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 13,
   },
   txAvatarCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ledgerTitleBlock: {
+  /** Title and amount on top, category and payment method below. The divider starts after the icon. */
+  txBody: {
     flex: 1,
-    gap: 2,
+    paddingVertical: 12,
+    gap: 3,
+  },
+  txLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
   },
   ledgerTitleText: {
+    flex: 1,
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.2,
   },
   txMetaText: {
+    flex: 1,
     fontSize: 12.5,
     fontWeight: '500',
   },
-  ledgerNotesText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  ledgerRightBlock: {
-    alignItems: 'flex-end',
-    gap: 3,
-    maxWidth: '42%',
-  },
   ledgerAmountText: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.3,
+    fontVariant: ['tabular-nums'],
   },
   txDateText: {
-    fontSize: 11.5,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '500',
+    maxWidth: '45%',
   },
 
   deleteEntryBtn: {

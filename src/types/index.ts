@@ -67,6 +67,12 @@ export type Investment = {
   tenureMonths?: number;
   /** Savings box: the amount being saved up for (optional). */
   targetAmount?: number;
+  /** LIC policy: the premium paid each time. */
+  premium?: number;
+  /** LIC policy: how often the premium is paid, in months (1, 3, 6 or 12). */
+  premiumEvery?: number;
+  /** LIC policy: the sum assured (optional). */
+  sumAssured?: number;
 };
 
 export type SalaryRecord = {

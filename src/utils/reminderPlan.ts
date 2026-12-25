@@ -1,6 +1,7 @@
 import { cardDues } from './cardDues';
 import type { HisabState } from '../types';
 import { isLoanActive } from './loans';
+import { isLic, premiumDueIn } from './investmentEntry';
 import { groupIN, ordinal } from './fastFormat';
 import { monthSummary, summariseLedger } from './ledger';
 
@@ -104,6 +105,19 @@ export function buildReminderPlan(state: HisabState, now: Date = new Date()): Pl
       push(`sip:${inv.id}:${monthKey(due)}`, due, `SIP due · ${inv.name}`,
         `${amt} SIP is due tomorrow. Keep enough balance in the account.`,
         `${amt} SIP is due today.`, 'invest');
+    }
+  }
+
+  // LIC premiums fall due every 1, 3, 6 or 12 months from the last one paid.
+  for (const inv of state.investments || []) {
+    if (!isLic(inv) || (inv.status && inv.status !== 'active') || !((inv.premium || 0) > 0)) continue;
+    const start = parseLocalDate(inv.startDate);
+    for (const due of monthlyDueDates(start ? start.getDate() : 5, now, horizonEnd)) {
+      if (!premiumDueIn(inv, monthKey(due)) || isPaid(due, inv.name)) continue;
+      const amt = fmt(inv.premium || 0, currency);
+      push(`lic:${inv.id}:${monthKey(due)}`, due, `LIC premium due · ${inv.name}`,
+        `${amt} premium is due tomorrow.`,
+        `${amt} premium is due today. Pay it on time to keep the policy running.`, 'invest');
     }
   }
 

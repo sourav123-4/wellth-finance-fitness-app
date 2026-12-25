@@ -1,6 +1,6 @@
 import React from 'react';
 import { depositInfo } from '../../utils/depositMath';
-import { isRunningSip, isSavingsBox, platformLabel, RD_CATEGORY } from '../../utils/investmentEntry';
+import { isLic, isRunningSip, isSavingsBox, platformLabel, premiumEveryLabel, premiumPaidFor, RD_CATEGORY } from '../../utils/investmentEntry';
 import { View } from 'react-native';
 import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
@@ -59,7 +59,8 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
             const retPct = invVal > 0 ? (retAmt / invVal) * 100 : 0;
             const isPos = retAmt >= 0;
             const isCompleted = inv.status === 'completed';
-            const paidThisMonth = inv.lastPaidMonth === thisMonth;
+            const lic = isLic(inv);
+            const paidThisMonth = lic ? premiumPaidFor(inv, thisMonth) : inv.lastPaidMonth === thisMonth;
             const assetTheme = getAssetColorTheme(inv.category, inv.platform, inv.name);
     
             return (
@@ -112,6 +113,13 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                           {platformLabel(inv)}
                         </Text>
                       </View>
+                      {lic && Number(inv.premium) > 0 ? (
+                        <View style={styles.sipBadgePill}>
+                          <Text style={[styles.sipBadgeText, { color: theme.primary }]}>
+                            {money(inv.premium || 0, state.currency)} {premiumEveryLabel(inv.premiumEvery)}
+                          </Text>
+                        </View>
+                      ) : null}
                       {Number(inv.monthlySip) > 0 && (
                         <View style={styles.sipBadgePill}>
                           <Text style={[styles.sipBadgeText, { color: theme.primary }]}>
@@ -120,6 +128,11 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                         </View>
                       )}
                     </View>
+                    {lic && inv.sumAssured ? (
+                      <Text style={[styles.depositLine, { color: theme.muted }]} numberOfLines={1}>
+                        Sum assured {money(inv.sumAssured, state.currency)}
+                      </Text>
+                    ) : null}
                     {(() => {
                       // FD / RD: rate, maturity date and amount
                       const dep = depositInfo(inv, localDateISO());
@@ -137,9 +150,9 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                     <Text style={[styles.assetCurrentValText, { color: theme.text }]}>
                       {money(curVal, state.currency)}
                     </Text>
-                    {isSavingsBox(inv) ? (
+                    {isSavingsBox(inv) || lic ? (
                       <Text style={[styles.assetGainText, { color: theme.muted }]}>
-                        {inv.targetAmount ? `of ${money(inv.targetAmount, state.currency)}` : 'saved'}
+                        {lic ? 'premiums paid' : inv.targetAmount ? `of ${money(inv.targetAmount, state.currency)}` : 'saved'}
                       </Text>
                     ) : (
                     <Text
@@ -224,6 +237,18 @@ export function HoldingsTab({ activeSubTab, filteredInvestments, theme, searchQu
                       </Text>
                     </TouchableOpacity>
     
+                    {lic && !isCompleted && Number(inv.premium) > 0 ? (
+                      <TouchableOpacity
+                        onPress={() => handlePaySipAction(inv)}
+                        style={[styles.paySipMiniBtn, { backgroundColor: paidThisMonth ? theme.successSoft : theme.primary }]}
+                        activeOpacity={0.8}
+                        accessibilityLabel={paidThisMonth ? `${inv.name} premium is paid` : `Pay the premium for ${inv.name}`}
+                      >
+                        <Text style={[styles.paySipMiniBtnText, paidThisMonth && { color: theme.success }]}>
+                          {paidThisMonth ? '✓ Paid' : 'Pay Premium'}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
                     {Number(inv.monthlySip) > 0 && isRunningSip(inv) && (
                       <TouchableOpacity
                         onPress={() => handlePaySipAction(inv)}

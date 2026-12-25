@@ -25,6 +25,7 @@ import { useSheetBottomPadding } from '../components/useSheetBottomPadding';
 import { styles } from './DebtsScreen.styles';
 import { DebtFormModal } from './debts/DebtFormModal';
 import { plural } from '../utils/fastFormat';
+import { groupDebtsByPerson, openOldestFirst, personKey, type PersonDebts } from '../utils/debtEntry';
 
 export const DebtsScreen = React.memo(function DebtsScreen({
   state,
@@ -47,7 +48,7 @@ export const DebtsScreen = React.memo(function DebtsScreen({
     dueDate?: string;
     notes?: string;
   }) => void;
-  settleDebt: (id: string, amount: number, details?: { date?: string; note?: string }) => void;
+  settleDebt: (ids: string | string[], amount: number, details?: { date?: string; note?: string }) => void;
   updateDebt: (id: string, changes: { personName?: string; amount?: number | string; type?: 'lent' | 'borrowed'; dueDate?: string; notes?: string }) => void;
   removeDebtPayment: (debtId: string, paymentId: string) => void;
   removeDebt: (id: string) => void;
@@ -60,9 +61,11 @@ export const DebtsScreen = React.memo(function DebtsScreen({
   const [addModalVisible, setAddModalVisible] = useState(false);
   // null = adding a new record; otherwise the record being edited
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [paymentDebt, setPaymentDebt] = useState<DebtRecord | null>(null);
+  // A repayment from (or to) one person: their open records of that kind, oldest first.
+  const [paymentDebt, setPaymentDebt] = useState<{ name: string; type: 'lent' | 'borrowed'; records: DebtRecord[] } | null>(null);
   const [paymentForm, setPaymentForm] = useState({ amount: '', date: localDateISO(), note: '' });
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  // The person whose udhar list is open.
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
   React.useEffect(() => {
     setActiveModalOpen(addModalVisible || !!paymentDebt);
@@ -113,15 +116,18 @@ export const DebtsScreen = React.memo(function DebtsScreen({
     });
 
     const netBalance = totalLent - totalBorrowed;
+    // Counted by person: three udhar with Rahul is one person to collect from.
+    const people = groupDebtsByPerson(displayDebts);
 
     return {
       totalLent,
       totalBorrowed,
       totalSettled,
-      pendingLentCount,
-      pendingBorrowedCount,
+      pendingLentCount: people.filter(p => p.toReceive > 0).length,
+      pendingBorrowedCount: people.filter(p => p.toPay > 0).length,
+      openRecords: pendingLentCount + pendingBorrowedCount,
       netBalance,
-      totalCount: displayDebts.length,
+      totalCount: people.length,
     };
   }, [displayDebts]);
 
@@ -148,10 +154,19 @@ export const DebtsScreen = React.memo(function DebtsScreen({
     return list;
   }, [displayDebts, activeSubTab, searchQuery]);
 
-  const openAddModal = (type: 'lent' | 'borrowed' = 'lent') => {
+  // Everyone with a saved udhar, latest first, for the name suggestions in the add form.
+  const allPeopleNames = useMemo(
+    () => groupDebtsByPerson(displayDebts).sort((a, b) => b.lastDate.localeCompare(a.lastDate)).map(p => p.name),
+    [displayDebts],
+  );
+
+  // One card per person, made from the records the tab and search left.
+  const filteredPeople = useMemo(() => groupDebtsByPerson(filteredDebts), [filteredDebts]);
+
+  const openAddModal = (type: 'lent' | 'borrowed' = 'lent', personName = '') => {
     setEditingId(null);
     setDebtForm({
-      personName: '',
+      personName,
       type,
       amount: '',
       dueDate: 'Anytime',
@@ -189,13 +204,24 @@ export const DebtsScreen = React.memo(function DebtsScreen({
     setAddModalVisible(true);
   };
 
-  const openPaymentSheet = (debt: DebtRecord) => {
-    const remaining = Math.max(0, debt.amount - (debt.settledAmount || 0));
-    setPaymentForm({ amount: String(remaining), date: localDateISO(), note: '' });
-    setPaymentDebt(debt);
+  /** "latest today", "latest on 5 Dec". */
+  const latestLabel = (date: string) => {
+    const when = formatRecordDate(date).label;
+    return /^(today|yesterday)$/i.test(when) ? `latest ${when.toLowerCase()}` : `latest on ${when}`;
   };
 
-  const paymentRemaining = paymentDebt ? Math.max(0, paymentDebt.amount - (paymentDebt.settledAmount || 0)) : 0;
+  const recordLeft = (d: DebtRecord) => (d.status === 'settled' ? 0 : Math.max(0, d.amount - (d.settledAmount || 0)));
+
+  /** Opens the repayment sheet for everything still open with this person of that kind. */
+  const openPaymentSheet = (person: PersonDebts, type: 'lent' | 'borrowed') => {
+    const records = openOldestFirst(displayDebts.filter(d => d.type === type && personKey(d.personName) === person.key));
+    const remaining = records.reduce((sum, d) => sum + recordLeft(d), 0);
+    if (!records.length) return;
+    setPaymentForm({ amount: String(Math.round(remaining * 100) / 100), date: localDateISO(), note: '' });
+    setPaymentDebt({ name: person.name, type, records });
+  };
+
+  const paymentRemaining = paymentDebt ? paymentDebt.records.reduce((sum, d) => sum + recordLeft(d), 0) : 0;
 
   const handleSavePayment = () => {
     if (!paymentDebt) return;
@@ -205,10 +231,10 @@ export const DebtsScreen = React.memo(function DebtsScreen({
       return;
     }
     if (amt > paymentRemaining + 0.001) {
-      Alert.alert('Too much', `Only ${money(paymentRemaining, state.currency)} is pending for ${paymentDebt.personName}.`);
+      Alert.alert('Too much', `Only ${money(paymentRemaining, state.currency)} is pending for ${paymentDebt.name}.`);
       return;
     }
-    settleDebt(paymentDebt.id, amt, { date: paymentForm.date, note: paymentForm.note });
+    settleDebt(paymentDebt.records.map(d => d.id), amt, { date: paymentForm.date, note: paymentForm.note });
     setPaymentDebt(null);
   };
 
@@ -278,8 +304,8 @@ export const DebtsScreen = React.memo(function DebtsScreen({
       {/* 2. KEY NUMBERS: what makes up the net figure above */}
       <StatStrip
         items={[
-          { label: 'To receive', value: money(debtStats.totalLent, state.currency), sub: `${debtStats.pendingLentCount} pending`, icon: 'arrow-up', tint: theme.success, valueColor: theme.success },
-          { label: 'To pay', value: money(debtStats.totalBorrowed, state.currency), sub: plural(debtStats.pendingBorrowedCount, 'due'), icon: 'arrow-down', tint: theme.danger, valueColor: theme.danger },
+          { label: 'To receive', value: money(debtStats.totalLent, state.currency), sub: plural(debtStats.pendingLentCount, 'person', 'people'), icon: 'arrow-up', tint: theme.success, valueColor: theme.success },
+          { label: 'To pay', value: money(debtStats.totalBorrowed, state.currency), sub: plural(debtStats.pendingBorrowedCount, 'person', 'people'), icon: 'arrow-down', tint: theme.danger, valueColor: theme.danger },
           { label: 'Settled', value: money(debtStats.totalSettled, state.currency), sub: 'All time', icon: 'check' },
         ]}
       />
@@ -298,7 +324,7 @@ export const DebtsScreen = React.memo(function DebtsScreen({
           <View>
             <Text style={[styles.sectionHeading, { color: theme.text }]}>Udhar records</Text>
             <Text style={[styles.sectionSubHeading, { color: theme.subtle }]}>
-              {plural(debtStats.totalCount, 'entry', 'entries')} • {debtStats.pendingLentCount + debtStats.pendingBorrowedCount} active
+              {plural(debtStats.totalCount, 'person', 'people')} · {debtStats.openRecords} open
             </Text>
           </View>
           <TouchableOpacity
@@ -385,7 +411,7 @@ export const DebtsScreen = React.memo(function DebtsScreen({
       <Deferred minHeight={320}>
       {/* 4. DEBT CARDS LIST */}
       <View style={styles.listContainer}>
-        {filteredDebts.length === 0 ? (
+        {filteredPeople.length === 0 ? (
           <View
             style={[
               styles.emptyCard,
@@ -405,231 +431,189 @@ export const DebtsScreen = React.memo(function DebtsScreen({
             </TouchableOpacity>
           </View>
         ) : (
-          filteredDebts.map(debt => {
-            const isLent = debt.type === 'lent';
-            const isSettled = debt.status === 'settled';
-            const remaining = Math.max(0, debt.amount - (debt.settledAmount || 0));
-            const payments: DebtPayment[] =
-              debt.payments || (debt.settledAmount > 0 ? [{ id: `${debt.id}_legacy`, date: debt.date, amount: debt.settledAmount }] : []);
+          filteredPeople.map(person => {
+            const open = person.toReceive + person.toPay > 0;
+            const net = person.toReceive - person.toPay;
+            const both = person.toReceive > 0 && person.toPay > 0;
+            const expanded = expandedKey === person.key;
+            const tone = !open ? theme.subtle : net >= 0 ? theme.success : theme.danger;
+            const anyPaid = person.settled > 0;
+            const label = !open
+              ? 'All settled'
+              : both
+              ? net >= 0 ? 'To receive, after what you owe' : 'To pay, after what they owe'
+              : person.toReceive > 0 ? 'To receive' : 'To pay';
+            // Interest agreed on any open udhar, simple interest from the day it was given.
+            const interest = person.records.reduce((sum, d) => {
+              const rate = Number(d.interestRate) || 0;
+              return rate > 0 && d.status !== 'settled' ? sum + simpleInterest(recordLeft(d), rate, d.date, localDateISO()) : sum;
+            }, 0);
+            const lastType = person.records[0]?.type || 'lent';
 
             return (
               <View
-                key={debt.id}
-                style={[
-                  styles.debtCard,
-                  {
-                    backgroundColor: theme.surface,
-                    borderColor: theme.borderSoft || theme.border,
-                  },
-                ]}
+                key={person.key}
+                style={[styles.debtCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft || theme.border }]}
               >
-                {/* Main Row */}
-                <View style={styles.debtCardMainRow}>
-                  {/* Avatar */}
+                <TouchableOpacity
+                  style={styles.debtCardMainRow}
+                  onPress={() => setExpandedKey(expanded ? null : person.key)}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded }}
+                  accessibilityLabel={`${person.name}, ${open ? `${label} ${money(Math.abs(net), state.currency)}` : `all settled, ${money(person.total, state.currency)}`}, ${plural(person.records.length, 'udhar', 'udhar')}`}
+                >
                   <View
                     style={[
                       styles.debtAvatarCircle,
-                      {
-                        backgroundColor: isSettled
-                          ?theme.successSoft: isLent
-                          ?theme.primarySoft:theme.dangerSoft,
-                        borderColor: isSettled
-                          ? theme.success
-                          : isLent
-                          ? theme.primary
-                          : theme.danger,
-                      },
+                      { backgroundColor: !open ? theme.successSoft : net >= 0 ? theme.primarySoft : theme.dangerSoft, borderColor: !open ? theme.success : net >= 0 ? theme.primary : theme.danger },
                     ]}
                   >
-                    <Text style={styles.debtAvatarText}>
-                      {debt.personName?.[0]?.toUpperCase() || '👤'}
-                    </Text>
+                    <Text style={[styles.debtAvatarText, { color: theme.text }]}>{person.name[0]?.toUpperCase() || '?'}</Text>
                   </View>
 
-                  {/* Info */}
                   <View style={styles.debtInfoCol}>
                     <Text style={[styles.debtPersonName, { color: theme.text }]} numberOfLines={1}>
-                      {debt.personName}
+                      {person.name}
                     </Text>
-                    <View style={styles.debtPillsRow}>
-                      <View
-                        style={[
-                          styles.debtTypePill,
-                          {
-                            backgroundColor: isLent ? '#dcfce7' : '#fee2e2',
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.debtTypePillText,
-                            { color: isLent ? theme.success : '#b91c1c' },
-                          ]}
-                        >
-                          {isLent ? 'Lent (To Receive)' : 'Borrowed (To Pay)'}
-                        </Text>
-                      </View>
-                      <View style={styles.dueDatePill}>
-                        <Text style={styles.dueDatePillText}>
-                          Due: {debt.dueDate || 'Anytime'}
-                        </Text>
-                      </View>
-                    </View>
-                    {debt.notes ? (
-                      <Text style={[styles.debtNotesText, { color: theme.subtle }]} numberOfLines={1}>
-                        "{debt.notes}"
-                      </Text>
-                    ) : null}
+                    <Text style={[styles.personMeta, { color: theme.subtle }]} numberOfLines={1}>
+                      {plural(person.records.length, 'udhar', 'udhar')} · {latestLabel(person.lastDate)}
+                    </Text>
                   </View>
 
-                  {/* Amount */}
                   <View style={styles.debtAmountCol}>
-                    <Text
-                      style={[
-                        styles.debtAmountValue,
-                        {
-                          color: isSettled
-                            ? theme.subtle
-                            : isLent
-                            ? theme.success
-                            : theme.danger,
-                        },
-                      ]}
-                    >
-                      {isLent ? '+' : '-'}
-                      {money(remaining, state.currency)}
+                    <Text style={[styles.debtAmountValue, { color: tone }]} numberOfLines={1}>
+                      {open ? `${net >= 0 ? '+' : '−'}${money(Math.abs(net), state.currency)}` : money(person.total, state.currency)}
                     </Text>
-                    <View
-                      style={[
-                        styles.statusPillBadge,
-                        {
-                          backgroundColor: isSettled ? '#dcfce7' : '#fef3c7',
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.statusPillBadgeText,
-                          { color: isSettled ? theme.success : theme.warning },
-                        ]}
-                      >
-                        {isSettled ? 'Settled' : debt.settledAmount > 0 ? 'Part paid' : 'Pending'}
-                      </Text>
-                    </View>
+                    <Text style={[styles.personAmountLabel, { color: open ? theme.muted : theme.success }]} numberOfLines={1}>
+                      {open ? (both ? 'Net' : label) : '✓ Settled'}
+                    </Text>
                   </View>
-                </View>
+                </TouchableOpacity>
 
-                {(() => {
-                  // Interest agreed on the udhar, simple interest from the date it was given
-                  const rate = Number(debt.interestRate) || 0;
-                  if (isSettled || !(rate > 0)) return null;
-                  const interest = simpleInterest(remaining, rate, debt.date, localDateISO());
-                  return (
-                    <Text style={[styles.interestLine, { color: theme.muted }]}>
-                      {rate}% a year · interest so far {money(interest, state.currency)} · {isLent ? 'to collect' : 'to repay'} {money(remaining + interest, state.currency)}
-                    </Text>
-                  );
-                })()}
+                {both ? (
+                  <Text style={[styles.interestLine, { color: theme.muted }]}>
+                    They owe you {money(person.toReceive, state.currency)} · you owe them {money(person.toPay, state.currency)}
+                  </Text>
+                ) : null}
+                {interest > 0 ? (
+                  <Text style={[styles.interestLine, { color: theme.muted }]}>
+                    Interest so far {money(interest, state.currency)}
+                  </Text>
+                ) : null}
 
-                {/* Repayment progress */}
-                {debt.settledAmount > 0 ? (
+                {anyPaid && open ? (
                   <View style={styles.progressWrap}>
                     <View style={[styles.progressTrack, { backgroundColor: theme.surfaceAlt }]}>
-                      <View
-                        style={[
-                          styles.progressFill,
-                          { width: `${Math.min(100, (debt.settledAmount / debt.amount) * 100)}%`, backgroundColor: isSettled ? theme.success : theme.warning },
-                        ]}
-                      />
+                      <View style={[styles.progressFill, { width: `${Math.min(100, (person.settled / (person.total || 1)) * 100)}%`, backgroundColor: theme.warning }]} />
                     </View>
                     <Text style={[styles.progressText, { color: theme.subtle }]}>
-                      {money(debt.settledAmount, state.currency)} of {money(debt.amount, state.currency)} {isLent ? 'received' : 'paid back'}
+                      {money(person.settled, state.currency)} of {money(person.total, state.currency)} settled
                     </Text>
                   </View>
                 ) : null}
 
-                {/* Bottom Action Strip */}
-                <View
-                  style={[
-                    styles.debtBottomStrip,
-                    { borderTopColor: theme.borderSoft || 'rgba(148, 163, 184, 0.12)' },
-                  ]}
-                >
+                <View style={[styles.debtBottomStrip, { borderTopColor: theme.borderSoft || 'rgba(148, 163, 184, 0.12)' }]}>
                   <TouchableOpacity
-                    onPress={() => setExpandedId(expandedId === debt.id ? null : debt.id)}
+                    onPress={() => setExpandedKey(expanded ? null : person.key)}
                     activeOpacity={0.7}
                     hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                    style={styles.detailsToggle}
                   >
                     <Text style={[styles.debtOriginalText, { color: theme.primary }]}>
-                      {payments.length ? `History (${payments.length}) ${expandedId === debt.id ? '▴' : '▾'}` : `Total: ${money(debt.amount, state.currency)}`}
+                      {expanded ? 'Hide details' : 'Details'}
                     </Text>
+                    <AppIcon name={expanded ? 'chevron-up' : 'chevron-down'} size={12} color={theme.primary} />
                   </TouchableOpacity>
 
                   <View style={styles.debtActionsRow}>
-                    {!isSettled && (
-                      <TouchableOpacity
-                        onPress={() => openPaymentSheet(debt)}
-                        style={styles.settleActionBtn}
-                        activeOpacity={0.85}
-                      >
+                    {person.toReceive > 0 ? (
+                      <TouchableOpacity onPress={() => openPaymentSheet(person, 'lent')} style={styles.settleActionBtn} activeOpacity={0.85}>
                         <AppIcon name="check" size={11} color={theme.success} />
-                        <Text style={[styles.settleActionBtnText, { color: theme.success }]}>{isLent ? 'Got paid' : 'Paid back'}</Text>
+                        <Text style={[styles.settleActionBtnText, { color: theme.success }]}>Got Paid</Text>
                       </TouchableOpacity>
-                    )}
-
+                    ) : null}
+                    {person.toPay > 0 ? (
+                      <TouchableOpacity onPress={() => openPaymentSheet(person, 'borrowed')} style={styles.settleActionBtn} activeOpacity={0.85}>
+                        <AppIcon name="check" size={11} color={theme.success} />
+                        <Text style={[styles.settleActionBtnText, { color: theme.success }]}>Paid Back</Text>
+                      </TouchableOpacity>
+                    ) : null}
                     <TouchableOpacity
-                      onPress={() => openEditModal(debt)}
-                      style={[
-                        styles.iconOnlyActionBtn,
-                        { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft || theme.border },
-                      ]}
+                      onPress={() => openAddModal(lastType, person.name)}
+                      style={[styles.iconOnlyActionBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft || theme.border }]}
                       activeOpacity={0.7}
-                      accessibilityLabel={`Edit ${debt.personName}`}
+                      accessibilityLabel={`Add more udhar with ${person.name}`}
                     >
-                      <AppIcon name="edit" size={11} color={theme.primary} />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={() => handleDeleteDebtAction(debt)}
-                      style={[
-                        styles.iconOnlyActionBtn,
-                        {
-                          backgroundColor: theme.surface,
-                          borderColor: theme.dangerSoft,
-                        },
-                      ]}
-                      activeOpacity={0.7}
-                      accessibilityLabel={`Delete ${debt.personName}`}
-                    >
-                      <AppIcon name="trash" size={11} color={theme.danger} />
+                      <AppIcon name="plus" size={12} color={theme.primary} />
                     </TouchableOpacity>
                   </View>
                 </View>
 
-                {/* Payment history */}
-                {expandedId === debt.id && payments.length > 0 ? (
+                {/* Each udhar with this person, newest first, with its repayments */}
+                {expanded ? (
                   <View style={[styles.historyBox, { borderTopColor: theme.borderSoft || theme.border }]}>
-                    {payments.map(payment => (
-                      <View key={payment.id} style={styles.historyRow}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={[styles.historyAmount, { color: theme.text }]}>
-                            {money(payment.amount, state.currency)}
-                          </Text>
-                          <Text style={[styles.historyMeta, { color: theme.subtle }]} numberOfLines={1}>
-                            {formatRecordDate(payment.date).label}
-                            {payment.note ? ` · ${payment.note}` : ''}
-                          </Text>
+                    {person.records.map(debt => {
+                      const isLent = debt.type === 'lent';
+                      const left = recordLeft(debt);
+                      const settled = debt.status === 'settled' || left === 0;
+                      const payments: DebtPayment[] =
+                        debt.payments || (debt.settledAmount > 0 ? [{ id: `${debt.id}_legacy`, date: debt.date, amount: debt.settledAmount }] : []);
+                      return (
+                        <View key={debt.id} style={styles.recordBlock}>
+                          <View style={styles.historyRow}>
+                            <View style={[styles.recordDot, { backgroundColor: isLent ? theme.success : theme.danger }]} />
+                            <View style={{ flex: 1 }}>
+                              <Text style={[styles.historyAmount, { color: theme.text }]}>
+                                {isLent ? 'Lent' : 'Borrowed'} {money(debt.amount, state.currency)}
+                              </Text>
+                              <Text style={[styles.historyMeta, { color: theme.subtle }]} numberOfLines={2}>
+                                {formatRecordDate(debt.date).label}
+                                {debt.dueDate && debt.dueDate !== 'Anytime' ? ` · due ${debt.dueDate}` : ''}
+                                {debt.interestRate ? ` · ${debt.interestRate}% a year` : ''}
+                                {debt.notes ? ` · ${debt.notes}` : ''}
+                              </Text>
+                            </View>
+                            <Text style={[styles.recordLeft, { color: settled ? theme.success : theme.muted }]}>
+                              {settled ? '✓ Settled' : left < debt.amount ? `${money(left, state.currency)} left` : 'Pending'}
+                            </Text>
+                            <TouchableOpacity
+                              onPress={() => openEditModal(debt)}
+                              style={[styles.iconOnlyActionBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft || theme.border }]}
+                              activeOpacity={0.7}
+                              accessibilityLabel={`Edit udhar of ${money(debt.amount, state.currency)} with ${debt.personName}`}
+                            >
+                              <AppIcon name="edit" size={11} color={theme.primary} />
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              onPress={() => handleDeleteDebtAction(debt)}
+                              style={[styles.iconOnlyActionBtn, { backgroundColor: theme.surface, borderColor: theme.dangerSoft }]}
+                              activeOpacity={0.7}
+                              accessibilityLabel={`Delete udhar of ${money(debt.amount, state.currency)} with ${debt.personName}`}
+                            >
+                              <AppIcon name="trash" size={11} color={theme.danger} />
+                            </TouchableOpacity>
+                          </View>
+                          {payments.map(payment => (
+                            <View key={payment.id} style={[styles.historyRow, styles.paymentRow]}>
+                              <AppIcon name="corner-down-right" size={12} color={theme.subtle} />
+                              <Text style={[styles.historyMeta, { color: theme.text, flex: 1 }]} numberOfLines={1}>
+                                {money(payment.amount, state.currency)} {isLent ? 'got back' : 'paid back'} · {formatRecordDate(payment.date).label}
+                                {payment.note ? ` · ${payment.note}` : ''}
+                              </Text>
+                              <TouchableOpacity
+                                onPress={() => handleRemovePayment(debt, payment)}
+                                style={styles.historyRemove}
+                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                accessibilityLabel="Remove this payment"
+                              >
+                                <AppIcon name="close" size={11} color={theme.danger} />
+                              </TouchableOpacity>
+                            </View>
+                          ))}
                         </View>
-                        <TouchableOpacity
-                          onPress={() => handleRemovePayment(debt, payment)}
-                          style={styles.historyRemove}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          accessibilityLabel="Remove this payment"
-                        >
-                          <AppIcon name="close" size={11} color={theme.danger} />
-                        </TouchableOpacity>
-                      </View>
-                    ))}
+                      );
+                    })}
                   </View>
                 ) : null}
               </View>
@@ -640,7 +624,7 @@ export const DebtsScreen = React.memo(function DebtsScreen({
 
       </Deferred>
       {/* 5. ADD UDHAR MODAL */}
-      <DebtFormModal addModalVisible={addModalVisible} setAddModalVisible={setAddModalVisible} sheetBottomPadding={sheetBottomPadding} theme={theme} editingId={editingId} setDebtForm={setDebtForm} debtForm={debtForm} handleSaveDebt={handleSaveDebt} />
+      <DebtFormModal addModalVisible={addModalVisible} setAddModalVisible={setAddModalVisible} sheetBottomPadding={sheetBottomPadding} theme={theme} editingId={editingId} setDebtForm={setDebtForm} debtForm={debtForm} handleSaveDebt={handleSaveDebt} people={allPeopleNames} />
 
       {/* 6. RECORD A (PARTIAL) PAYMENT */}
       <Modal
@@ -657,10 +641,11 @@ export const DebtsScreen = React.memo(function DebtsScreen({
             <View style={styles.modalHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.modalTitle, { color: theme.text }]}>
-                  {paymentDebt?.type === 'lent' ? `Got paid by ${paymentDebt?.personName}` : `Paid back ${paymentDebt?.personName || ''}`}
+                  {paymentDebt?.type === 'lent' ? `Got paid by ${paymentDebt?.name}` : `Paid back ${paymentDebt?.name || ''}`}
                 </Text>
                 <Text style={[styles.modalSub, { color: theme.subtle }]}>
                   Pending: {money(paymentRemaining, state.currency)} · enter a part or the full amount
+                  {paymentDebt && paymentDebt.records.length > 1 ? ' · the oldest udhar is cleared first' : ''}
                 </Text>
               </View>
               <TouchableOpacity

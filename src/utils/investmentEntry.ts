@@ -6,6 +6,58 @@ export type InvestmentKind = 'FD' | 'RD' | 'SIP' | 'PPF' | 'NPS' | 'Gold' | 'Sto
 export const FD_CATEGORY = 'Fixed Deposit (FD)';
 export const RD_CATEGORY = 'Recurring Deposit (RD)';
 export const PPF_CATEGORY = 'PPF / NPS';
+/** An LIC (or other life insurance) policy: premiums paid now and then, kept as a holding. */
+export const LIC_CATEGORY = 'LIC policy';
+export const isLic = (inv: Pick<Investment, 'category'>) => inv.category === LIC_CATEGORY;
+/** How often an LIC premium can be paid, in months. */
+export const PREMIUM_EVERY = [1, 3, 6, 12] as const;
+/** "a month", "every 3 months", "a year". */
+export const premiumEveryLabel = (every?: number) =>
+  !every || every === 1 ? 'a month' : every === 12 ? 'a year' : `every ${every} months`;
+
+const monthIndex = (ym: string) => {
+  const [y, m] = (ym || '').split('-').map(Number);
+  return y && m ? y * 12 + (m - 1) : NaN;
+};
+
+/** The premium for the current cycle is paid: the last one was paid fewer than `premiumEvery` months ago. */
+export function premiumPaidFor(inv: Pick<Investment, 'lastPaidMonth' | 'premiumEvery'>, thisMonth: string) {
+  if (!inv.lastPaidMonth) return false;
+  const gap = monthIndex(thisMonth) - monthIndex(inv.lastPaidMonth);
+  return gap >= 0 && gap < Math.max(1, inv.premiumEvery || 1);
+}
+
+/** A premium falls due in this month (YYYY-MM): a whole number of cycles after the last one paid, or after the start. */
+export function premiumDueIn(inv: Pick<Investment, 'lastPaidMonth' | 'premiumEvery' | 'startDate'>, month: string) {
+  const anchor = inv.lastPaidMonth || (inv.startDate || '').slice(0, 7);
+  const gap = monthIndex(month) - monthIndex(anchor);
+  const every = Math.max(1, inv.premiumEvery || 1);
+  return gap > 0 && gap % every === 0;
+}
+
+const words = (s: string) => new Set((s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 2));
+
+const LIC_WORDS = /\blic\b|jeevan|life\s*insurance/i;
+const LIC_GENERIC = ['lic', 'jeevan', 'premium', 'policy', 'insurance', 'life', 'paid', 'pay', 'for', 'the', 'of', 'payment', 'rs', 'inr'];
+
+/**
+ * The LIC policy a typed entry pays ("LIC premium 12000", "jeevan anand 5000"), when one is saved
+ * in Investments: the one sharing a name word, else the one with that premium, else the first.
+ * Without a saved policy the entry stays a bill.
+ */
+export function licPolicyFor(tx: Pick<Transaction, 'title' | 'notes' | 'amount'>, investments: readonly Investment[]): Investment | undefined {
+  const text = `${tx.title || ''} ${tx.notes || ''}`;
+  if (!LIC_WORDS.test(text)) return undefined;
+  const policies = investments.filter(i => isLic(i) && (i.status || 'active') === 'active');
+  if (!policies.length) return undefined;
+  const w = [...words(text)].filter(x => !LIC_GENERIC.includes(x));
+  return (
+    policies.find(p => [...words(p.name)].some(x => !LIC_GENERIC.includes(x) && w.includes(x))) ||
+    policies.find(p => Math.abs((p.premium || 0) - tx.amount) < 1) ||
+    policies[0]
+  );
+}
+
 /** Money kept aside at home (a box, gullak, piggy bank): set apart from the balance, no interest. */
 export const SAVINGS_BOX_CATEGORY = 'Savings box';
 export const isSavingsBox = (inv: Pick<Investment, 'category'>) => inv.category === SAVINGS_BOX_CATEGORY;
@@ -65,8 +117,6 @@ export function holdingName(text: string, kind: InvestmentKind) {
   return `${nice} ${LABEL[kind]}`;
 }
 
-const words = (s: string) => new Set((s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 2));
-
 /**
  * What an investment entry does to the portfolio: add the amount to an existing holding of the
  * same kind (same name words, or the only active RD / SIP of that kind), or create a new holding.
@@ -77,6 +127,8 @@ export function holdingChangeForEntry(
   investments: readonly Investment[],
 ): { addToId: string; amount: number } | { create: Omit<Investment, 'id'> } | null {
   if (!(tx.amount > 0)) return null;
+  const policy = licPolicyFor(tx, investments);
+  if (policy) return { addToId: policy.id, amount: tx.amount };
   const k = detectInvestmentKind(tx.title) ?? detectInvestmentKind(tx.notes || '');
   if (!k) return null;
   const name = holdingName(tx.title || tx.notes || '', k.kind);

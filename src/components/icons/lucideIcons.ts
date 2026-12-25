@@ -200,6 +200,8 @@ const chevronRight: IconNode = [['path', { d: 'm9 18 6-6-6-6' }]];
 const chevronUp: IconNode = [['path', { d: 'm18 15-6-6-6 6' }]];
 // lucide: chevron-down
 const chevronDown: IconNode = [['path', { d: 'm6 9 6 6 6-6' }]];
+// lucide: corner-down-right
+const cornerDownRight: IconNode = [['path', { d: 'm15 10 5 5-5 5' }], ['path', { d: 'M4 4v7a4 4 0 0 0 4 4h12' }]];
 // lucide: arrow-left
 const arrowLeft: IconNode = [
   ['path', { d: 'm12 19-7-7 7-7' }],
@@ -601,6 +603,7 @@ export const LUCIDE_ICONS = {
   'chevron-right': chevronRight,
   'chevron-up': chevronUp,
   'chevron-down': chevronDown,
+  'corner-down-right': cornerDownRight,
   back: chevronLeft,
   'arrow-left': arrowLeft,
   'arrow-right': arrowRight,

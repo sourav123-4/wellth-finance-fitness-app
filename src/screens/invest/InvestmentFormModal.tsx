@@ -1,6 +1,6 @@
 import React from 'react';
 import { depositInfo } from '../../utils/depositMath';
-import { FD_CATEGORY, PPF_CATEGORY, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../../utils/investmentEntry';
+import { FD_CATEGORY, LIC_CATEGORY, PPF_CATEGORY, PREMIUM_EVERY, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../../utils/investmentEntry';
 import { Modal, ScrollView, View } from 'react-native';
 import { Text } from '../../components/AppText';
 import { TouchableOpacity } from '../../components/Touchable';
@@ -16,17 +16,19 @@ export type InvestmentFormModalProps = {
   sheetBottomPadding: number;
   theme: import('../../theme/appTheme').AppTheme;
   editingInvId: string | null;
-  invForm: { name: string; platform: string; category: string; type: string; status: "active" | "completed"; currentValue: string; totalInvested: string; monthlySip: string; notes: string; deductNow: boolean; interestRate: string; tenureMonths: string; targetAmount: string; };
+  invForm: { name: string; platform: string; category: string; type: string; status: "active" | "completed"; currentValue: string; totalInvested: string; monthlySip: string; notes: string; deductNow: boolean; interestRate: string; tenureMonths: string; targetAmount: string; premium: string; premiumEvery: number; sumAssured: string; };
   pickCategory: (cat: string) => void;
-  setInvForm: React.Dispatch<React.SetStateAction<{ name: string; platform: string; category: string; type: string; status: "active" | "completed"; currentValue: string; totalInvested: string; monthlySip: string; notes: string; deductNow: boolean; interestRate: string; tenureMonths: string; targetAmount: string; }>>;
+  setInvForm: React.Dispatch<React.SetStateAction<{ name: string; platform: string; category: string; type: string; status: "active" | "completed"; currentValue: string; totalInvested: string; monthlySip: string; notes: string; deductNow: boolean; interestRate: string; tenureMonths: string; targetAmount: string; premium: string; premiumEvery: number; sumAssured: string; }>>;
   isBox: boolean;
   isFD: boolean;
   isRD: boolean;
+  /** An LIC policy: premium, how often, sum assured. */
+  isLic: boolean;
   state: import('../../types/index').HisabState;
   handleSaveInvestment: () => void;
 };
 
-export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheetBottomPadding, theme, editingInvId, invForm, pickCategory, setInvForm, isBox, isFD, isRD, state, handleSaveInvestment }: InvestmentFormModalProps) {
+export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheetBottomPadding, theme, editingInvId, invForm, pickCategory, setInvForm, isBox, isFD, isRD, isLic, state, handleSaveInvestment }: InvestmentFormModalProps) {
   return (
     <Modal
       visible={addModalVisible}
@@ -61,7 +63,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
                 {editingInvId ? 'Edit investment' : 'Add investment or SIP'}
               </Text>
               <Text style={[styles.modalSub, { color: theme.subtle }]}>
-                Track your stock, mutual fund, IPO, or monthly SIP
+                Track your stock, mutual fund, LIC policy, or monthly SIP
               </Text>
             </View>
             <TouchableOpacity
@@ -83,7 +85,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
               <View style={styles.modalSection}>
                 <Text style={[styles.modalFieldLabel, { color: theme.muted }]}>Category</Text>
                 <View style={styles.categoryChipsRow}>
-                  {[FD_CATEGORY, RD_CATEGORY, SAVINGS_BOX_CATEGORY, 'Mutual Fund', 'Equity / Stocks', PPF_CATEGORY, 'Gold / Crypto', 'IPO', 'Derivatives'].map(cat => {
+                  {[FD_CATEGORY, RD_CATEGORY, LIC_CATEGORY, SAVINGS_BOX_CATEGORY, 'Mutual Fund', 'Equity / Stocks', PPF_CATEGORY, 'Gold / Crypto', 'IPO', 'Derivatives'].map(cat => {
                     const sel = invForm.category === cat;
                     return (
                       <TouchableOpacity
@@ -113,15 +115,74 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
     
               {/* Asset Name Field */}
               <Field
-                label="Asset or fund name *"
+                label={isLic ? 'Policy name *' : 'Asset or fund name *'}
                 value={invForm.name}
                 onChangeText={v => setInvForm({ ...invForm, name: v })}
-                placeholder="e.g. Parag Parikh Flexi Cap, Tata Motors..."
+                placeholder={isLic ? 'e.g. Jeevan Anand, Jeevan Labh...' : 'e.g. Parag Parikh Flexi Cap, Tata Motors...'}
                 autoFocus
               />
+
+              {/* LIC policy: premium, how often it is paid, what is paid so far and the sum assured */}
+              {isLic ? (
+                <>
+                  <Field
+                    label="Premium (₹) *"
+                    value={invForm.premium}
+                    onChangeText={v => setInvForm({ ...invForm, premium: v })}
+                    placeholder="e.g. 12000"
+                    keyboardType="decimal-pad"
+                  />
+                  <View style={styles.modalSection}>
+                    <Text style={[styles.modalFieldLabel, { color: theme.muted }]}>Paid every</Text>
+                    <View style={styles.categoryChipsRow}>
+                      {PREMIUM_EVERY.map(m => {
+                        const sel = invForm.premiumEvery === m;
+                        return (
+                          <TouchableOpacity
+                            key={m}
+                            onPress={() => setInvForm({ ...invForm, premiumEvery: m })}
+                            style={[
+                              styles.categorySelectChip,
+                              sel
+                                ? { backgroundColor: theme.primary, borderColor: theme.primary }
+                                : { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft || theme.border },
+                            ]}
+                            activeOpacity={0.7}
+                            accessibilityState={{ selected: sel }}
+                          >
+                            <Text style={[styles.categorySelectChipText, { color: sel ? '#ffffff' : theme.text, fontWeight: sel ? '800' : '500' }]}>
+                              {m === 1 ? 'Month' : m === 12 ? 'Year' : `${m} months`}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                  <View style={styles.twoColsRow}>
+                    <View style={{ flex: 1 }}>
+                      <Field
+                        label="Paid so far (₹)"
+                        value={invForm.totalInvested}
+                        onChangeText={v => setInvForm({ ...invForm, totalInvested: v })}
+                        placeholder="All premiums"
+                        keyboardType="decimal-pad"
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Field
+                        label="Sum assured (₹)"
+                        value={invForm.sumAssured}
+                        onChangeText={v => setInvForm({ ...invForm, sumAssured: v })}
+                        placeholder="Optional"
+                        keyboardType="decimal-pad"
+                      />
+                    </View>
+                  </View>
+                </>
+              ) : null}
     
-              {/* Platform Selector Chips (a savings box is kept at home) */}
-              {!isBox ? (
+              {/* Platform Selector Chips (a savings box is kept at home, an LIC policy is with LIC) */}
+              {!isBox && !isLic ? (
               <View style={styles.modalSection}>
                 <Text style={[styles.modalFieldLabel, { color: theme.muted }]}>Platform</Text>
                 <View style={styles.categoryChipsRow}>
@@ -186,7 +247,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
               ) : null}
     
               {/* Current Value and Total Invested (2 Cols) */}
-              {!isBox ? (
+              {!isBox && !isLic ? (
               <View style={styles.twoColsRow}>
                 <View style={{ flex: 1 }}>
                   <Field
@@ -210,7 +271,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
               ) : null}
     
               {/* Monthly SIP / RD deposit (an FD is one deposit, so it has none) */}
-              {!isFD && !isBox ? (
+              {!isFD && !isBox && !isLic ? (
               <Field
                 label={isRD ? 'Monthly RD deposit (₹) *' : 'Monthly SIP (₹, optional)'}
                 value={invForm.monthlySip}
@@ -221,7 +282,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
               ) : null}
     
               {/* Quick Presets */}
-              {!isFD && !isBox ? (
+              {!isFD && !isBox && !isLic ? (
               <View style={styles.quickPresetsRow}>
                 {['500', '1000', '2500', '5000'].map(amt => (
                   <TouchableOpacity
@@ -319,7 +380,7 @@ export function InvestmentFormModal({ addModalVisible, setAddModalVisible, sheet
                     <Text style={[styles.deductTitle, { color: theme.text }]}>Take this from my balance</Text>
                     <Text style={[styles.deductSub, { color: theme.muted }]}>
                       {invForm.deductNow
-                        ? `${isRD ? 'The first deposit' : 'The amount'} is recorded today as an investment, so it comes out of this month's money and your balance.`
+                        ? `${isRD ? 'The first deposit' : isLic ? 'Paid so far' : 'The amount'} is recorded today as an investment, so it comes out of this month's money and your balance.`
                         : 'Off: only tracks the holding (for money invested before you used the app).'}
                     </Text>
                   </View>

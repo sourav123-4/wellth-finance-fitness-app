@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 import { ACTIVE_ENV } from '../../config/active-env';
 import { HisabState, Investment, Transaction, TxType } from '../../types';
 import { groqChatViaProxy, transcribeAudioFile, isAiProxyAvailable } from '../../services/aiProxy';
-import { detectInvestmentKind, holdingChangeForEntry } from '../../utils/investmentEntry';
+import { detectInvestmentKind, holdingChangeForEntry, licPolicyFor } from '../../utils/investmentEntry';
 import { detectEmiPurchase, emiPlanFor } from '../../utils/emiEntry';
 import { recordUpdateForEntry } from '../../utils/links';
 import { sumBy } from '../../utils/money';
@@ -104,10 +104,13 @@ export function useHisabEntries(h: Stage3) {
 
   /**
    * Entries that name an investment (FD, RD, SIP, PPF...) are investments, whatever the parser
-   * guessed, so they come out of the balance; each also adds to (or creates) its holding.
+   * guessed, so they come out of the balance; each also adds to (or creates) its holding. An LIC
+   * premium is an investment only when the policy is saved in Investments; otherwise it stays a bill.
    */
   function asInvestmentEntries(entries: Transaction[]): Transaction[] {
-    return entries.map(tx => (detectInvestmentKind(tx.title) ? { ...tx, type: 'investment' as TxType, category: 'Investment' } : tx));
+    return entries.map(tx => (detectInvestmentKind(tx.title) || licPolicyFor(tx, state.investments || [])
+      ? { ...tx, type: 'investment' as TxType, category: 'Investment' }
+      : tx));
   }
 
   /** Investment entries add to (or create) their holding, and are linked to it. `extras` go on holdings created here (rate, tenure). */

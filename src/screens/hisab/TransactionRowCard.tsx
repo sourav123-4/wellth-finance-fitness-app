@@ -200,6 +200,30 @@ function FreshIn({ fresh, children }: { fresh: boolean; children: React.ReactNod
 /** The one row whose swipe actions are showing, so opening another closes it. */
 let openSwipeRow: Swipeable | null = null;
 
+/** The title as shown: the first letter in capitals ("groceries" → "Groceries"), the rest as typed. */
+export function displayTitle(title: string) {
+  const t = (title || '').trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Entry';
+}
+
+const noteWords = (s: string) => (s || '').toLowerCase().replace(/[₹,]/g, '').split(/[^a-z0-9.]+/).filter(Boolean);
+
+/**
+ * The note worth showing under an entry. A typed or spoken entry keeps the whole line as its note
+ * ("500 swiggy hdfc card" for "Swiggy hdfc card"): that only repeats the row, so it is left out.
+ */
+export function rowNote(tx: Pick<Transaction, 'title' | 'notes' | 'amount'>) {
+  const note = (tx.notes || '').trim();
+  // Notes the app writes itself say nothing the row does not already show.
+  if (!note || /^paid when the investment was added$/i.test(note)) return '';
+  const words = noteWords(note);
+  const title = noteWords(tx.title).filter(w => !/^\d/.test(w));
+  const hasAmount = words.some(w => Number(w) === tx.amount);
+  const hasTitle = title.length > 0 && title.every(w => words.includes(w));
+  const sameText = words.filter(w => !/^\d/.test(w)).join(' ') === title.join(' ');
+  return sameText || (hasAmount && hasTitle) ? '' : note;
+}
+
 /** EMIs and loan repayments, whether saved with the EMI type or just the EMI category. */
 export const isEmiTx = (t: Transaction) => t.type === 'emi' || t.category?.trim().toLowerCase() === 'emi';
 
@@ -226,8 +250,14 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
   swipeable?: boolean;
 }) {
   const visual = getCategoryVisual(tx.category, tx.type, !!theme.dark);
-  const sign = tx.type === 'income' ? '+' : tx.type === 'transfer' ? '⇄ ' : '−';
+  const isIncome = visual.icon === 'income';
+  const isTransfer = tx.type === 'transfer';
+  // Spends read in the normal text colour; only money coming in is green, a transfer is grey.
+  const sign = isIncome ? '+' : isTransfer ? '' : '−';
+  const amountColor = isIncome ? theme.success : isTransfer ? theme.muted : theme.text;
   const amount = money(tx.amount, currency);
+  const title = displayTitle(tx.title);
+  const note = rowNote(tx);
 
   const swipeRef = useRef<Swipeable>(null);
   const isOpen = useRef(false);
@@ -247,7 +277,7 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
     onEdit(tx);
   }, [onEdit, tx]);
 
-  const label = `${tx.title}, ${sign === '−' ? 'minus ' : sign === '+' ? 'plus ' : ''}${amount}, ${tx.category}${tx.paymentMethod ? `, ${tx.paymentMethod}` : ''}`;
+  const label = `${title}, ${sign === '−' ? 'minus ' : sign === '+' ? 'plus ' : ''}${amount}, ${isTransfer ? 'transfer' : tx.category}${tx.paymentMethod ? `, ${tx.paymentMethod}` : ''}`;
 
   // One clean line per entry: tap to edit, swipe left (or hold) to delete.
   const row = (
@@ -263,35 +293,31 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
       onAccessibilityAction={e => {
         if (e.nativeEvent.actionName === 'delete') onDelete(tx);
       }}
-      style={[styles.txRow, showDivider ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border } : null]}
+      style={styles.txRow}
     >
       <View style={[styles.txAvatarCircle, { backgroundColor: visual.bg }]}>
-        <AppIcon name={visual.icon} size={20} color={visual.color} />
+        <AppIcon name={visual.icon} size={19} color={visual.color} />
       </View>
 
-      <View style={styles.ledgerTitleBlock}>
-        <Text style={[styles.ledgerTitleText, { color: theme.text }]} numberOfLines={2}>
-          {tx.title}
-        </Text>
-        <Text style={[styles.txMetaText, { color: theme.subtle }]} numberOfLines={1}>
-          <Text style={{ color: visual.pillColor, fontWeight: '700' }}>{tx.category}</Text>
-          {tx.paymentMethod ? `  ·  ${tx.paymentMethod}` : ''}
-        </Text>
-        {tx.notes ? (
-          <Text style={[styles.ledgerNotesText, { color: theme.subtle }]} numberOfLines={1}>
-            {tx.notes}
+      <View style={[styles.txBody, showDivider ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border } : null]}>
+        <View style={styles.txLine}>
+          <Text style={[styles.ledgerTitleText, { color: theme.text }]} numberOfLines={2}>
+            {title}
           </Text>
-        ) : null}
-      </View>
-
-      <View style={styles.ledgerRightBlock}>
-        <Text style={[styles.ledgerAmountText, { color: visual.amountColor }]} numberOfLines={1}>
-          {sign}
-          {amount}
-        </Text>
-        {showDate ? (
-          <Text style={[styles.txDateText, { color: theme.subtle }]}>{formatRecordDate(tx.date).label}</Text>
-        ) : null}
+          <Text style={[styles.ledgerAmountText, { color: amountColor }]} numberOfLines={1}>
+            {sign}
+            {amount}
+          </Text>
+        </View>
+        <View style={styles.txLine}>
+          <Text style={[styles.txMetaText, { color: theme.muted }]} numberOfLines={1}>
+            {isTransfer ? 'Transfer' : tx.category}
+            {note ? <Text style={{ color: theme.subtle }}>{`  ·  ${note}`}</Text> : null}
+          </Text>
+          <Text style={[styles.txDateText, { color: theme.subtle }]} numberOfLines={1}>
+            {showDate ? formatRecordDate(tx.date).label : tx.paymentMethod}
+          </Text>
+        </View>
       </View>
     </TouchableOpacity>
   );

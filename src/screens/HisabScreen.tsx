@@ -641,7 +641,7 @@ export const HisabScreen = React.memo(function HisabScreen({
                     onLayout={sticky.onHeaderLayout}
                     style={[styles.dayHeaderRow, styles.dayHeaderSticky, { backgroundColor: theme.bg }]}
                   >
-                    <Text style={[styles.dayHeaderText, { color: theme.muted }]}>{formatDayHeading(group.date)}</Text>
+                    <Text style={[styles.dayHeaderText, { color: theme.text }]}>{formatDayHeading(group.date)}</Text>
                     {spent > 0 ? (
                       <Text style={[styles.dayHeaderTotal, { color: theme.subtle }]}>{money(spent, state.currency)} spent</Text>
                     ) : null}

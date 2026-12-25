@@ -16,9 +16,16 @@ export type DebtFormModalProps = {
   setDebtForm: React.Dispatch<React.SetStateAction<{ personName: string; type: "lent" | "borrowed"; amount: string; dueDate: string; notes: string; interestRate: string; }>>;
   debtForm: { personName: string; type: "lent" | "borrowed"; amount: string; dueDate: string; notes: string; interestRate: string; };
   handleSaveDebt: () => void;
+  /** Names already saved, newest first: tap one to add to that person's udhar. */
+  people?: string[];
 };
 
-export function DebtFormModal({ addModalVisible, setAddModalVisible, sheetBottomPadding, theme, editingId, setDebtForm, debtForm, handleSaveDebt }: DebtFormModalProps) {
+export function DebtFormModal({ addModalVisible, setAddModalVisible, sheetBottomPadding, theme, editingId, setDebtForm, debtForm, handleSaveDebt, people = [] }: DebtFormModalProps) {
+  const typed = debtForm.personName.trim().toLowerCase();
+  // Saved people that start with what is typed (all of them when nothing is), hidden once a name matches exactly.
+  const suggestions = editingId || people.some(p => p.toLowerCase() === typed)
+    ? []
+    : people.filter(p => !typed || p.toLowerCase().split(' ').some(w => w.startsWith(typed)) || p.toLowerCase().startsWith(typed)).slice(0, 6);
   return (
     <Modal
       visible={addModalVisible}
@@ -117,8 +124,22 @@ export function DebtFormModal({ addModalVisible, setAddModalVisible, sheetBottom
                 value={debtForm.personName}
                 onChangeText={v => setDebtForm({ ...debtForm, personName: v })}
                 placeholder="e.g. Tapas Mamu, Rahul Sharma..."
-                autoFocus={!editingId}
+                autoFocus={!editingId && !debtForm.personName}
               />
+              {suggestions.length > 0 ? (
+                <View style={styles.quickPresetsRow}>
+                  {suggestions.map(name => (
+                    <TouchableOpacity
+                      key={name}
+                      onPress={() => setDebtForm({ ...debtForm, personName: name })}
+                      style={[styles.quickPresetChip, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}
+                      accessibilityLabel={`Use ${name}`}
+                    >
+                      <Text style={[styles.quickPresetText, { color: theme.text }]}>{name}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ) : null}
     
               {/* Amount */}
               <Field

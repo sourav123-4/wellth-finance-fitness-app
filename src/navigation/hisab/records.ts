@@ -1,7 +1,8 @@
 import { Alert } from 'react-native';
 import { DebtPayment, DebtRecord, DebtType, Investment, Loan, Transaction, TxType } from '../../types';
-import { isBoxWithdrawal, isSavingsBox, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../../utils/investmentEntry';
+import { isBoxWithdrawal, isLic, isSavingsBox, premiumPaidFor, RD_CATEGORY, SAVINGS_BOX_CATEGORY } from '../../utils/investmentEntry';
 import { emiSplit } from '../../utils/loanMath';
+import { canonicalPerson } from '../../utils/debtEntry';
 import { debtPayments, debtTxTitle, entriesOfRecord, findLegacyDebtTx, withDebtTotals, type RecordKind } from '../../utils/links';
 import { netOf, summariseLedger } from '../../utils/ledger';
 import { uid, today, numeric, DebtEdit, clampDay, money } from './helpers';
@@ -18,7 +19,8 @@ export function useHisabRecords(h: Stage4) {
     notes?: string;
     interestRate?: number;
   }) {
-    const personName = (payload?.personName || form.debtPerson || '').trim();
+    // The spelling already saved for this person, so all their udhar stays on one card.
+    const personName = canonicalPerson(payload?.personName || form.debtPerson || '', state.debts);
     const amount = numeric(payload?.amount || form.debtAmount);
     if (!personName || !amount) {
       Alert.alert('Missing Details', 'Please enter a valid person name and amount.');
@@ -67,40 +69,53 @@ export function useHisabRecords(h: Stage4) {
   }
 
   /** Records a full or partial repayment, with its own ledger entry. */
-  function settleDebt(id: string, amount: number, details?: { date?: string; note?: string }) {
-    const debt = state.debts.find(d => d.id === id);
-    const value = Math.round(numeric(amount) * 100) / 100;
-    if (!debt || !(value > 0)) return;
-    const remaining = Math.max(0, debt.amount - (debt.settledAmount || 0));
-    const paid = Math.min(value, remaining);
-    if (!(paid > 0)) return;
+  /**
+   * Records a repayment. Given several records (one person's open udhar, oldest first), the amount
+   * pays off the first before the next; each record gets its own payment and Daily Hisab entry.
+   */
+  function settleDebt(ids: string | string[], amount: number, details?: { date?: string; note?: string }) {
+    const list = (Array.isArray(ids) ? ids : [ids]).map(id => state.debts.find(d => d.id === id)).filter((d): d is DebtRecord => !!d);
+    let value = Math.round(numeric(amount) * 100) / 100;
+    if (!list.length || !(value > 0)) return;
     const date = details?.date || today();
-    const txId = uid();
-    const payment: DebtPayment = { id: uid(), date, amount: paid, note: details?.note?.trim() || undefined, txId };
-    const txType: TxType = debt.type === 'lent' ? 'income' : 'expense';
+    const note = details?.note?.trim() || undefined;
+    const payments = new Map<string, DebtPayment>();
+    const entries: Transaction[] = [];
+    let pendingBefore = 0;
+    for (const debt of list) {
+      const remaining = Math.max(0, debt.amount - (debt.settledAmount || 0));
+      pendingBefore += remaining;
+      const paid = Math.round(Math.min(value, remaining) * 100) / 100;
+      if (!(paid > 0)) continue;
+      value = Math.round((value - paid) * 100) / 100;
+      const txId = uid();
+      const payment: DebtPayment = { id: uid(), date, amount: paid, note, txId };
+      payments.set(debt.id, payment);
+      entries.push({
+        id: txId,
+        date,
+        title: `${debt.type === 'lent' ? 'Received from' : 'Paid back'} ${debt.personName}`,
+        amount: paid,
+        category: 'Others',
+        type: debt.type === 'lent' ? 'income' : 'expense',
+        paymentMethod: 'UPI',
+        notes: note,
+        link: { kind: 'debtPayment', id: debt.id, sub: payment.id },
+      });
+    }
+    if (!entries.length) return;
     patch(current => ({
-      debts: current.debts.map(d => (d.id === id ? withDebtTotals({ ...d, payments: [...debtPayments(d), payment] }) : d)),
-      transactions: [
-        {
-          id: txId,
-          date,
-          title: `${debt.type === 'lent' ? 'Received from' : 'Paid back'} ${debt.personName}`,
-          amount: paid,
-          category: 'Others',
-          type: txType,
-          paymentMethod: 'UPI',
-          notes: payment.note,
-          link: { kind: 'debtPayment', id: debt.id, sub: payment.id },
-        },
-        ...current.transactions,
-      ],
+      debts: current.debts.map(d => (payments.has(d.id) ? withDebtTotals({ ...d, payments: [...debtPayments(d), payments.get(d.id)!] }) : d)),
+      transactions: [...entries, ...current.transactions],
     }));
-    const left = remaining - paid;
+    const paidTotal = entries.reduce((sum, e) => sum + e.amount, 0);
+    const left = Math.max(0, Math.round((pendingBefore - paidTotal) * 100) / 100);
+    const person = list[0].personName;
     showToast({
       title: left > 0 ? 'Payment recorded' : 'Fully settled',
       message: left > 0
-        ? `${money(paid, state.currency)} from ${debt.personName}. ${money(left, state.currency)} still pending.`
-        : `${debt.personName}'s udhar is fully settled.`,
+        ? `${money(paidTotal, state.currency)} ${list[0].type === 'lent' ? 'from' : 'to'} ${person}. ${money(left, state.currency)} still pending.`
+        : `${person}'s udhar is fully settled.`,
       type: 'success',
     });
   }
@@ -234,6 +249,8 @@ export function useHisabRecords(h: Stage4) {
       ...(customPayload?.interestRate ? { interestRate: customPayload.interestRate } : {}),
       ...(customPayload?.tenureMonths ? { tenureMonths: customPayload.tenureMonths } : {}),
       ...(customPayload?.targetAmount ? { targetAmount: customPayload.targetAmount } : {}),
+      ...(customPayload?.premium ? { premium: customPayload.premium, premiumEvery: customPayload.premiumEvery || 12 } : {}),
+      ...(customPayload?.sumAssured ? { sumAssured: customPayload.sumAssured } : {}),
     };
     // A savings box holds exactly what was put in: no SIP, no interest, value = money inside.
     if (isSavingsBox(inv)) {
@@ -242,8 +259,8 @@ export function useHisabRecords(h: Stage4) {
       inv.type = 'Savings';
     }
     const deduct = customPayload?.deductNow !== false && totalInvested > 0;
-    if (deduct && monthlySip > 0) inv.lastPaidMonth = today().slice(0, 7);
-    const short = inv.category.match(/\((FD|RD)\)/)?.[1] || (inv.type === 'SIP' ? 'SIP' : 'Investment');
+    if (deduct && (monthlySip > 0 || isLic(inv))) inv.lastPaidMonth = today().slice(0, 7);
+    const short = inv.category.match(/\((FD|RD)\)/)?.[1] || (isLic(inv) ? 'LIC premium' : inv.type === 'SIP' ? 'SIP' : 'Investment');
     const entry: Transaction | null = deduct
       ? { id: uid(), date: today(), title: `${short} - ${inv.name}`, amount: totalInvested, category: 'Investment', type: 'investment', paymentMethod: 'NetBanking', notes: 'Paid when the investment was added', link: { kind: 'investment', id: inv.id } }
       : null;
@@ -321,24 +338,34 @@ export function useHisabRecords(h: Stage4) {
   }
 
   function paySip(inv: Investment, payAgain = false) {
-    const amount = inv.monthlySip || 0;
-    if (!amount) return Alert.alert('SIP amount missing', 'Add a monthly SIP amount first.');
+    const lic = isLic(inv);
+    const amount = lic ? inv.premium || 0 : inv.monthlySip || 0;
+    if (!amount) {
+      return lic
+        ? Alert.alert('Premium missing', 'Edit the policy and add its premium first.')
+        : Alert.alert('SIP amount missing', 'Add a monthly SIP amount first.');
+    }
     const thisMonth = currentMonth || today().slice(0, 7);
-    const kind = inv.category === RD_CATEGORY ? 'RD' : 'SIP';
+    const kind = lic ? 'Premium' : inv.category === RD_CATEGORY ? 'RD' : 'SIP';
     // Paid already: a second tap would record the money twice, so ask first.
-    if (inv.lastPaidMonth === thisMonth && !payAgain) {
-      return Alert.alert(`${kind} already paid`, `${inv.name} is already marked paid for ${formatMonthLabel(thisMonth)}. Record another payment?`, [
+    const paid = lic ? premiumPaidFor(inv, thisMonth) : inv.lastPaidMonth === thisMonth;
+    if (paid && !payAgain) {
+      return Alert.alert(`${kind} already paid`, lic
+        ? `The premium for ${inv.name} was last paid in ${formatMonthLabel(inv.lastPaidMonth || thisMonth)}. Record another payment?`
+        : `${inv.name} is already marked paid for ${formatMonthLabel(thisMonth)}. Record another payment?`, [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Record again', onPress: () => paySip(inv, true) },
       ]);
     }
     patch(current => ({
       investments: current.investments.map(item => item.id === inv.id ? { ...item, totalInvested: (item.totalInvested || 0) + amount, currentValue: (item.currentValue || 0) + amount, lastPaidMonth: thisMonth } : item),
-      transactions: [{ id: uid(), date: today(), title: `${inv.category === RD_CATEGORY ? 'RD' : 'SIP'} - ${inv.name}`, amount, category: 'Investment', type: 'investment', paymentMethod: 'Auto-Debit', link: { kind: 'investment', id: inv.id } }, ...current.transactions],
+      transactions: [{ id: uid(), date: today(), title: `${lic ? 'LIC premium' : kind} - ${inv.name}`, amount, category: 'Investment', type: 'investment', paymentMethod: lic ? 'UPI' : 'Auto-Debit', link: { kind: 'investment', id: inv.id } }, ...current.transactions],
     }));
     showToast({
-      title: kind === 'RD' ? 'RD deposit recorded' : 'SIP recorded',
-      message: `${kind === 'RD' ? 'RD deposit' : 'SIP payment'} of ${money(amount, state.currency)} recorded for ${formatMonthLabel(thisMonth)}`,
+      title: lic ? 'Premium recorded' : kind === 'RD' ? 'RD deposit recorded' : 'SIP recorded',
+      message: lic
+        ? `${money(amount, state.currency)} premium recorded for ${inv.name}`
+        : `${kind === 'RD' ? 'RD deposit' : 'SIP payment'} of ${money(amount, state.currency)} recorded for ${formatMonthLabel(thisMonth)}`,
       type: 'success',
     });
   }

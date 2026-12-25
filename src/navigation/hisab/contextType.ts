@@ -131,7 +131,7 @@ export type HisabAppContextType = {
   /** Saves the salary form over an existing record; its Daily Hisab entry follows. */
   updateSalary: (id: string) => boolean;
   addDebt: (payload?: any) => void;
-  settleDebt: (id: string, amount: number, details?: { date?: string; note?: string }) => void;
+  settleDebt: (ids: string | string[], amount: number, details?: { date?: string; note?: string }) => void;
   updateDebt: (id: string, changes: DebtEdit) => void;
   removeDebtPayment: (debtId: string, paymentId: string) => void;
   removeDebt: (id: string) => void;

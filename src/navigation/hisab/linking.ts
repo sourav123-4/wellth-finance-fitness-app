@@ -4,7 +4,7 @@ import { groqChatViaProxy, isAiProxyAvailable } from '../../services/aiProxy';
 import { detectInvestmentKind, isBoxWithdrawal, isSavingsBox } from '../../utils/investmentEntry';
 import { resolveCardEntries } from '../../utils/cardEntry';
 import { detectEmiPurchase, emiPlanFor } from '../../utils/emiEntry';
-import { debtForRepayment, detectDebtAction, loanForEmi } from '../../utils/debtEntry';
+import { debtsForRepayment, detectDebtAction, loanForEmi } from '../../utils/debtEntry';
 import { normalizeDebtLine, normalizeInvestmentLine, normalizeLoanLine, normalizeSalaryLine, parseDebtLine, parseInvestmentLine, parseLoanLine, parseSalaryLine, quickLinePrompt, type QuickLineKind } from '../../utils/quickLine';
 import { sumBy } from '../../utils/money';
 import { uid, today, clampDay, money } from './helpers';
@@ -184,9 +184,9 @@ export function useHisabLinking(h: Stage5) {
         addDebt({ personName: act.person, type: act.action, amount: tx.amount });
         continue;
       }
-      const open = debtForRepayment(act, state.debts);
-      if (open) {
-        settleDebt(open.id, tx.amount);
+      const open = debtsForRepayment(act, state.debts);
+      if (open.length) {
+        settleDebt(open.map(d => d.id), tx.amount);
         continue;
       }
       rest.push(tx);
@@ -260,9 +260,9 @@ export function useHisabLinking(h: Stage5) {
         addDebt({ personName: parsed.person, type: parsed.action, amount: parsed.amount, interestRate: parsed.interestRate });
         return null;
       }
-      const open = debtForRepayment({ action: parsed.action, person: parsed.person }, state.debts);
-      if (!open) return `No open udhar with ${parsed.person} to ${parsed.action === 'got_back' ? 'get back' : 'repay'}.`;
-      settleDebt(open.id, parsed.amount);
+      const open = debtsForRepayment({ action: parsed.action, person: parsed.person }, state.debts);
+      if (!open.length) return `No open udhar with ${parsed.person} to ${parsed.action === 'got_back' ? 'get back' : 'repay'}.`;
+      settleDebt(open.map(d => d.id), parsed.amount);
       return null;
     }
     if (kind === 'loan') {
