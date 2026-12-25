@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Swipeable from 'react-native-gesture-handler/Swipeable';
+import { AppIcon } from '../../components/AppIcon';
 import { TouchableOpacity } from '../../components/Touchable';
 import { money } from '../../components/UI';
 import { Transaction } from '../../types';
@@ -154,6 +156,9 @@ export function getCategoryVisual(category: string, type: string, isDark: boolea
   }
 }
 
+/** The one row whose swipe actions are showing, so opening another closes it. */
+let openSwipeRow: Swipeable | null = null;
+
 /** EMIs and loan repayments, whether saved with the EMI type or just the EMI category. */
 export const isEmiTx = (t: Transaction) => t.type === 'emi' || t.category?.trim().toLowerCase() === 'emi';
 
@@ -165,6 +170,7 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
   onDelete,
   showDivider = false,
   showDate = false,
+  swipeable = false,
 }: {
   tx: Transaction;
   currency: string;
@@ -175,21 +181,47 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
   showDivider?: boolean;
   /** The date under the amount, for lists without day headings. */
   showDate?: boolean;
+  /** Swipe left to show Edit and Delete. The row then draws its own background and side padding. */
+  swipeable?: boolean;
 }) {
   const visual = getCategoryVisual(tx.category, tx.type, !!theme.dark);
   const sign = tx.type === 'income' ? '+' : tx.type === 'transfer' ? '⇄ ' : '−';
   const amount = money(tx.amount, currency);
 
-  // One clean line per entry: tap to edit (delete is in the editor), hold to delete straight away.
-  return (
+  const swipeRef = useRef<Swipeable>(null);
+  const isOpen = useRef(false);
+  useEffect(
+    () => () => {
+      if (openSwipeRow && openSwipeRow === swipeRef.current) openSwipeRow = null;
+    },
+    [],
+  );
+
+  // With the actions showing, a tap on the row just closes them.
+  const handlePress = useCallback(() => {
+    if (isOpen.current) {
+      swipeRef.current?.close();
+      return;
+    }
+    onEdit(tx);
+  }, [onEdit, tx]);
+
+  const label = `${tx.title}, ${sign === '−' ? 'minus ' : sign === '+' ? 'plus ' : ''}${amount}, ${tx.category}${tx.paymentMethod ? `, ${tx.paymentMethod}` : ''}`;
+
+  // One clean line per entry: tap to edit, swipe left (or hold) to delete.
+  const row = (
     <TouchableOpacity
       activeOpacity={0.6}
-      onPress={() => onEdit(tx)}
+      onPress={handlePress}
       onLongPress={() => onDelete(tx)}
       delayLongPress={450}
       accessibilityRole="button"
-      accessibilityLabel={`${tx.title}, ${sign === '−' ? 'minus ' : sign === '+' ? 'plus ' : ''}${amount}, ${tx.category}${tx.paymentMethod ? `, ${tx.paymentMethod}` : ''}`}
-      accessibilityHint="Opens the entry to edit or delete. Hold to delete."
+      accessibilityLabel={label}
+      accessibilityHint={swipeable ? 'Opens the entry to edit. Swipe left or hold to delete.' : 'Opens the entry to edit or delete. Hold to delete.'}
+      accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
+      onAccessibilityAction={e => {
+        if (e.nativeEvent.actionName === 'delete') onDelete(tx);
+      }}
       style={[styles.txRow, showDivider ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border } : null]}
     >
       <View style={[styles.txAvatarCircle, { backgroundColor: visual.bg }]}>
@@ -221,5 +253,57 @@ export const TransactionRowCard = React.memo(function TransactionRowCard({
         ) : null}
       </View>
     </TouchableOpacity>
+  );
+
+  if (!swipeable) return row;
+
+  const renderRightActions = () => (
+    <View style={styles.swipeActions}>
+      <TouchableOpacity
+        style={[styles.swipeAction, { backgroundColor: theme.primary }]}
+        onPress={() => {
+          swipeRef.current?.close();
+          onEdit(tx);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`Edit ${tx.title}`}
+      >
+        <AppIcon name="edit" size={18} color="#ffffff" />
+        <Text style={styles.swipeActionText}>Edit</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[styles.swipeAction, { backgroundColor: theme.danger }]}
+        onPress={() => {
+          swipeRef.current?.close();
+          onDelete(tx);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`Delete ${tx.title}`}
+      >
+        <AppIcon name="trash" size={18} color="#ffffff" />
+        <Text style={styles.swipeActionText}>Delete</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  return (
+    <Swipeable
+      ref={swipeRef}
+      friction={2}
+      rightThreshold={44}
+      overshootRight={false}
+      renderRightActions={renderRightActions}
+      onSwipeableWillOpen={() => {
+        isOpen.current = true;
+        if (openSwipeRow && openSwipeRow !== swipeRef.current) openSwipeRow.close();
+        openSwipeRow = swipeRef.current;
+      }}
+      onSwipeableWillClose={() => {
+        isOpen.current = false;
+        if (openSwipeRow === swipeRef.current) openSwipeRow = null;
+      }}
+    >
+      <View style={[styles.swipeRowSurface, { backgroundColor: theme.surface }]}>{row}</View>
+    </Swipeable>
   );
 });

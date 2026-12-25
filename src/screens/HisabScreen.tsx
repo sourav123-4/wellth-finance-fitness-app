@@ -18,6 +18,7 @@ import { HisabEntryModal } from './hisab/HisabEntryModal';
 import { HisabFilterModal } from './hisab/HisabFilterModal';
 import { useNewEntryRequest } from './hisab/newEntryRequest';
 import { isEmiTx, TransactionRowCard } from './hisab/TransactionRowCard';
+import { StickyDayHeader, useStickyDays } from './hisab/StickyDays';
 import { BankAlertsReview } from '../components/hisab/BankAlertsReview';
 
 /** The type filter chip: "Expenses", not "EXPENSE". */
@@ -127,6 +128,9 @@ export const HisabScreen = React.memo(function HisabScreen({
 
   // Manual Entry Modal Visibility
   const [manualModalVisible, setManualModalVisible] = useState(false);
+  // The example chips under Quick add show only while the box is focused and empty.
+  const [quickFocused, setQuickFocused] = useState(false);
+  const sticky = useStickyDays();
 
   useEffect(() => {
     setActiveModalOpen(filterModalVisible || manualModalVisible);
@@ -356,7 +360,7 @@ export const HisabScreen = React.memo(function HisabScreen({
 
   const handleDeleteEntry = useCallback((tx: Transaction) => {
     Alert.alert(
-      'Delete Transaction',
+      'Delete entry',
       `Delete "${tx.title}" (${money(tx.amount, state.currency)})?`,
       [
         { text: 'Cancel', style: 'cancel' },
@@ -373,74 +377,46 @@ export const HisabScreen = React.memo(function HisabScreen({
   return (
     <View style={styles.container}>
       <BankAlertsReview />
-      {/* 1. AI SMART QUICK ENTRY CARD - DEDICATED FULL-WIDTH PROPER INPUT */}
+      {/* 1. QUICK ADD: one slim bar. Type or say an entry; examples show while the box is empty. */}
       <View
         style={[
-          styles.smartEntryCard,
+          styles.quickBar,
           {
             backgroundColor: theme.surface,
-            borderColor: theme.accentSoft,
+            borderColor: isRecording ? theme.danger : quickFocused ? theme.primary : theme.borderSoft || theme.border,
           },
         ]}
       >
-        <View style={styles.smartCardHeader}>
-          <View style={[styles.smartIconTile, { backgroundColor: theme.primarySoft }]}>
-            <AppIcon name="spark" size={16} color={theme.primary} />
-          </View>
-          <View style={styles.smartHeaderText}>
-            <Text style={[styles.smartTitleText, { color: theme.primary }]}>
-              Quick add
-            </Text>
-            <Text style={[styles.smartSubText, { color: theme.subtle }]}>
-              Type or say it — amount and category are picked up
-            </Text>
-          </View>
-        </View>
-
-        {/* Dedicated Full-Width Input Box with Embedded Mic */}
-        <View
-          style={[
-            styles.smartInputWrapper,
-            {
-              backgroundColor: theme.surface,
-              borderColor: isRecording ? theme.danger : theme.borderSoft || theme.border,
-            },
-          ]}
-        >
+        <View style={styles.quickBarRow}>
+          <AppIcon name="spark" size={17} color={theme.primary} />
           <TextInput
-            style={[styles.smartTextInput, { color: theme.text }]}
-            placeholder="Type e.g. 'Paid 350 for groceries', '80 fish'..."
+            style={[styles.quickBarInput, { color: theme.text }]}
+            placeholder="Quick add, e.g. 350 groceries"
             placeholderTextColor={theme.subtle}
             value={quickText}
             onChangeText={setQuickText}
             onSubmitEditing={handleSaveEntry}
+            onFocus={() => setQuickFocused(true)}
+            onBlur={() => setQuickFocused(false)}
             returnKeyType="done"
+            accessibilityLabel="Quick add an entry. Type the amount and what it was for."
           />
 
           <TouchableOpacity
             onPress={isRecording ? stopRecording : startRecording}
             disabled={isTranscribing}
-            style={[
-              styles.smartMicBtn,
-              {
-                backgroundColor: isRecording ? theme.danger :theme.primarySoft,
-              },
-            ]}
+            style={[styles.smartMicBtn, { backgroundColor: isRecording ? theme.danger : theme.primarySoft }]}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={isRecording ? 'Stop recording' : 'Say the entry'}
           >
             {isTranscribing ? (
               <ActivityIndicator size="small" color={theme.primary} />
             ) : (
-              <AppIcon
-                name="voice"
-                size={15}
-                color={isRecording ? '#ffffff' : theme.primary}
-              />
+              <AppIcon name="voice" size={16} color={isRecording ? '#ffffff' : theme.primary} />
             )}
           </TouchableOpacity>
 
-          {/* Save sits inside the box and shows only once there is something to save, so the
-              example chips below get the full width instead of being cut off by the button. */}
           {quickText.trim().length > 0 ? (
             <TouchableOpacity
               onPress={handleSaveEntry}
@@ -456,12 +432,10 @@ export const HisabScreen = React.memo(function HisabScreen({
           ) : null}
         </View>
 
-        {/* Quick examples: tap one to fill the box */}
-        <View style={styles.smartActionRow}>
+        {quickFocused && quickText.trim().length === 0 ? (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={styles.smartSuggestionsScroll}
             contentContainerStyle={styles.smartSuggestionsContent}
             keyboardShouldPersistTaps="always"
           >
@@ -474,22 +448,14 @@ export const HisabScreen = React.memo(function HisabScreen({
               <TouchableOpacity
                 key={item.label}
                 onPress={() => setQuickText(item.text)}
-                style={[
-                  styles.smartSuggestionChip,
-                  {
-                    backgroundColor: theme.primarySoft,
-                    borderColor: theme.primarySoft,
-                  },
-                ]}
+                style={[styles.smartSuggestionChip, { backgroundColor: theme.primarySoft, borderColor: theme.primarySoft }]}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.smartSuggestionChipText, { color: theme.primary }]}>
-                  {item.label}
-                </Text>
+                <Text style={[styles.smartSuggestionChipText, { color: theme.primary }]}>{item.label}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
-        </View>
+        ) : null}
       </View>
 
       {shiftMonth && setMonth ? (
@@ -501,7 +467,7 @@ export const HisabScreen = React.memo(function HisabScreen({
           {
             label: 'Expenses',
             value: money(stats.monthlyExpenses, state.currency),
-            sub: plural(stats.expenseCount, 'record'),
+            sub: plural(stats.expenseCount, 'entry', 'entries'),
             icon: 'arrow-down',
             tint: theme.danger,
             valueColor: theme.danger,
@@ -511,7 +477,7 @@ export const HisabScreen = React.memo(function HisabScreen({
           {
             label: 'Extra income',
             value: money(stats.extraIncome, state.currency),
-            sub: plural(stats.incomeCount, 'record'),
+            sub: plural(stats.incomeCount, 'entry', 'entries'),
             icon: 'arrow-up',
             tint: theme.success,
             valueColor: theme.success,
@@ -521,7 +487,7 @@ export const HisabScreen = React.memo(function HisabScreen({
           {
             label: 'EMI & loans',
             value: money(stats.emiLoanOutflows, state.currency),
-            sub: plural(stats.emiCount, 'record'),
+            sub: plural(stats.emiCount, 'entry', 'entries'),
             icon: 'loans',
             tint: theme.warning,
             valueColor: theme.warning,
@@ -544,10 +510,10 @@ export const HisabScreen = React.memo(function HisabScreen({
         <View style={styles.sectionHeaderRow}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.sectionHeading, { color: theme.text }]}>
-              All transactions
+              All entries
             </Text>
             <Text style={[styles.sectionSubHeading, { color: theme.subtle }]}>
-              Showing {displayedTxs.length} of {filteredTxs.length} records •{' '}
+              Showing {displayedTxs.length} of {filteredTxs.length} ·{' '}
               {startDate || endDate
                 ? startDate && endDate && startDate !== endDate
                   ? `${formatRecordDate(startDate).label} – ${formatRecordDate(endDate).label}`
@@ -560,8 +526,10 @@ export const HisabScreen = React.memo(function HisabScreen({
             onPress={handleOpenNewEntry}
             style={[styles.addNewEntryBtn, { backgroundColor: theme.primary }]}
             activeOpacity={0.8}
+            accessibilityRole="button"
           >
-            <Text style={styles.addNewEntryBtnText}>+ Add Entry</Text>
+            <AppIcon name="plus" size={14} color="#ffffff" />
+            <Text style={styles.addNewEntryBtnText}>Add Entry</Text>
           </TouchableOpacity>
         </View>
 
@@ -709,20 +677,26 @@ export const HisabScreen = React.memo(function HisabScreen({
           </View>
         )}
       </View>
-      {/* 4. TRANSACTION ITEMS (PAGINATED 10 AT A TIME WITH LOAD MORE) */}
-      <View style={styles.transactionsListContainer}>
+      {/* 4. ENTRIES, one card per day. The day heading stays pinned while its day scrolls by. */}
+      <View ref={sticky.listRef} onLayout={sticky.onListLayout} style={styles.transactionsListContainer}>
         {displayedTxs.length > 0 ? (
           <>
             {dayGroups.map(group => {
               const spent = daySpent.get(group.date) || 0;
+              const groupKey = `${group.date}|${group.txs[0].id}`;
               return (
-                <View key={`${group.date}|${group.txs[0].id}`} style={styles.dayGroup}>
-                  <View style={styles.dayHeaderRow}>
+                <View key={groupKey} style={styles.dayGroup} onLayout={e => sticky.onGroupLayout(groupKey, e)}>
+                  <StickyDayHeader
+                    scrollY={sticky.scrollY}
+                    range={sticky.pinRange(groupKey)}
+                    onLayout={sticky.onHeaderLayout}
+                    style={[styles.dayHeaderRow, styles.dayHeaderSticky, { backgroundColor: theme.bg }]}
+                  >
                     <Text style={[styles.dayHeaderText, { color: theme.muted }]}>{formatDayHeading(group.date)}</Text>
                     {spent > 0 ? (
                       <Text style={[styles.dayHeaderTotal, { color: theme.subtle }]}>{money(spent, state.currency)} spent</Text>
                     ) : null}
-                  </View>
+                  </StickyDayHeader>
                   <View style={[styles.dayCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft || theme.border }]}>
                     {group.txs.map((tx, idx) => (
                       <TransactionRowCard
@@ -733,6 +707,7 @@ export const HisabScreen = React.memo(function HisabScreen({
                         onEdit={handleEditEntry}
                         onDelete={handleDeleteEntry}
                         showDivider={idx > 0}
+                        swipeable
                       />
                     ))}
                   </View>
@@ -754,7 +729,7 @@ export const HisabScreen = React.memo(function HisabScreen({
                 activeOpacity={0.7}
               >
                 <Text style={[styles.loadMoreBtnText, { color: theme.primary }]}>
-                  Load More ({filteredTxs.length - displayedTxs.length} remaining) ↓
+                  Show More · {filteredTxs.length - displayedTxs.length} left
                 </Text>
               </TouchableOpacity>
             )}
@@ -774,7 +749,7 @@ export const HisabScreen = React.memo(function HisabScreen({
                 >
                   <AppIcon name="check" size={12} color={theme.success} />
                   <Text style={[styles.listEndText, { color: theme.subtle }]}>
-                    {plural(filteredTxs.length, 'record')} · end of list
+                    {plural(filteredTxs.length, 'entry', 'entries')} · end of list
                   </Text>
                 </View>
                 <View style={[styles.listEndDivider, { backgroundColor: theme.surfaceAlt }]} />
@@ -794,12 +769,12 @@ export const HisabScreen = React.memo(function HisabScreen({
           >
             <Text style={{ fontSize: 32 }}>📋</Text>
             <Text style={[styles.emptyTitle, { color: theme.text }]}>
-              No Transactions Found
+              {hasActiveFilters ? 'No matching entries' : 'No entries yet'}
             </Text>
             <Text style={[styles.emptySub, { color: theme.subtle }]}>
               {hasActiveFilters
-                ? 'No transactions match the selected filters or search query.'
-                : 'No transaction records found.'}
+                ? 'Nothing matches these filters or this search.'
+                : 'Entries you add for this month show up here.'}
             </Text>
             {hasActiveFilters ? (
               <TouchableOpacity
@@ -807,15 +782,17 @@ export const HisabScreen = React.memo(function HisabScreen({
                 style={[styles.addNewEntryBtn, { backgroundColor: theme.primary }]}
                 activeOpacity={0.8}
               >
-                <Text style={styles.addNewEntryBtnText}>Reset all filters</Text>
+                <Text style={styles.addNewEntryBtnText}>Reset All Filters</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
                 onPress={handleOpenNewEntry}
                 style={[styles.addNewEntryBtn, { backgroundColor: theme.primary }]}
                 activeOpacity={0.8}
+                accessibilityRole="button"
               >
-                <Text style={styles.addNewEntryBtnText}>+ Add Entry</Text>
+                <AppIcon name="plus" size={14} color="#ffffff" />
+                <Text style={styles.addNewEntryBtnText}>Add Entry</Text>
               </TouchableOpacity>
             )}
           </View>

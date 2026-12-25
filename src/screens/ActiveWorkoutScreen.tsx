@@ -73,7 +73,7 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
           style={[styles.backHomeBtn, { backgroundColor: theme.primary }]}
           onPress={() => navigation.navigate('MainTabs', { screen: 'Today' })}
         >
-          <Text style={styles.backHomeBtnText}>GO TO TODAY'S ROUTINE</Text>
+          <Text style={styles.backHomeBtnText}>Go to Today's Routine</Text>
         </TouchableOpacity>
       </View>
     );
@@ -129,7 +129,7 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
 
         <View style={styles.headerCenter}>
           <View style={[styles.liveDot, { backgroundColor: theme.primary }]} />
-          <Text style={[styles.headerTitle, { color: theme.text }]}>WORKOUT IN PROGRESS</Text>
+          <Text style={[styles.headerTitle, { color: theme.text }]}>Workout in progress</Text>
         </View>
 
         <TouchableOpacity onPress={() => setRestTimerVisible(true)} style={[styles.restHeaderBtn, { backgroundColor: theme.surfaceAlt }]}>
@@ -222,13 +222,13 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
 
               {/* Set Table Header */}
               <View style={styles.tableHeaderRow}>
-                <Text style={[styles.tableColHeader, { flex: 0.8, color: theme.subtle }]}>SET</Text>
-                <Text style={[styles.tableColHeader, { flex: 1.2, color: theme.subtle }]}>PREVIOUS</Text>
+                <Text style={[styles.tableColHeader, { flex: 0.8, color: theme.subtle }]}>Set</Text>
+                <Text style={[styles.tableColHeader, { flex: 1.2, color: theme.subtle }]}>Previous</Text>
                 <Text style={[styles.tableColHeader, { flex: 1.4, color: theme.subtle }]}>
-                  {exInfo?.equipment === 'dumbbell' || exInfo?.equipment === 'kettlebell' ? 'KG EACH' : 'KG'}
+                  {exInfo?.equipment === 'dumbbell' || exInfo?.equipment === 'kettlebell' ? 'kg each' : 'kg'}
                 </Text>
-                <Text style={[styles.tableColHeader, { flex: 1.2, color: theme.subtle }]}>REPS</Text>
-                <Text style={[styles.tableColHeader, { flex: 0.9, textAlign: 'center', color: theme.subtle }]}>DONE</Text>
+                <Text style={[styles.tableColHeader, { flex: 1.2, color: theme.subtle }]}>Reps</Text>
+                <Text style={[styles.tableColHeader, { flex: 0.9, textAlign: 'center', color: theme.subtle }]}>Done</Text>
               </View>
 
               {/* Sets Rows */}
@@ -333,7 +333,7 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
                 style={[styles.addSetBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}
                 onPress={() => logSetToActiveWorkout(exLog.exerciseId, {})}
               >
-                <Text style={[styles.addSetBtnText, { color: theme.accent }]}>+ ADD SET</Text>
+                <Text style={[styles.addSetBtnText, { color: theme.accent }]}>+ Add Set</Text>
               </TouchableOpacity>
             </View>
           );
@@ -345,7 +345,7 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
           style={[styles.addMoreExBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}
           onPress={() => navigation.navigate('MainTabs', { screen: 'MuscleExplore' })}
         >
-          <Text style={[styles.addMoreExBtnText, { color: theme.text }]}>+ ADD MORE EXERCISES</Text>
+          <Text style={[styles.addMoreExBtnText, { color: theme.text }]}>+ Add More Exercises</Text>
         </TouchableOpacity>
 
         {/* Action Buttons: Finish Workout & Cancel */}
@@ -355,7 +355,7 @@ export const ActiveWorkoutScreen = ({ navigation }: any) => {
             style={[styles.finishBtn, { backgroundColor: theme.primary }]}
             onPress={handleFinish}
           >
-            <Text style={styles.finishBtnText}>FINISH & SAVE WORKOUT</Text>
+            <Text style={styles.finishBtnText}>Finish & Save Workout</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -438,9 +438,9 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   headerTitle: {
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: '900',
-    letterSpacing: 0.8,
+    letterSpacing: -0.2,
   },
   restHeaderBtn: {
     paddingHorizontal: 10,
@@ -572,9 +572,8 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   tableColHeader: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 0.5,
   },
   setRow: {
     flexDirection: 'row',
@@ -647,7 +646,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     fontWeight: '900',
-    letterSpacing: 0.5,
   },
   cancelBtn: {
     paddingVertical: 12,

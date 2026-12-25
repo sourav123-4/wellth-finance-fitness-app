@@ -126,9 +126,9 @@ export const MacroPlanModal: React.FC<MacroPlanModalProps> = ({
           {/* Header */}
           <View style={styles.header}>
             <View>
-              <Text style={[styles.title, { color: theme.text }]}>METABOLIC & NUTRITION ENGINE</Text>
+              <Text style={[styles.title, { color: theme.text }]}>Calories & macros</Text>
               <Text style={[styles.subtitle, { color: theme.muted }]}>
-                Google Gemini AI · Adapted from VitalPath Architecture
+                Daily targets from your body details · meal checks by Google Gemini AI
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
@@ -189,7 +189,7 @@ export const MacroPlanModal: React.FC<MacroPlanModalProps> = ({
                   </View>
 
                   <View style={[styles.statCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-                    <Text style={[styles.statLabel, { color: theme.muted }]}>Goal Target</Text>
+                    <Text style={[styles.statLabel, { color: theme.muted }]}>Goal target</Text>
                     <Text style={[styles.statNumber, { color: theme.primary }]}>{activeCalories}</Text>
                     <Text style={[styles.statUnit, { color: theme.subtle }]}>kcal/day</Text>
                   </View>
@@ -197,7 +197,7 @@ export const MacroPlanModal: React.FC<MacroPlanModalProps> = ({
 
                 {/* Editable Calories */}
                 <View style={[styles.inputBox, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-                  <Text style={[styles.inputLabel, { color: theme.text }]}>Adjust Daily Calorie Target:</Text>
+                  <Text style={[styles.inputLabel, { color: theme.text }]}>Adjust daily calorie target</Text>
                   <TextInput
                     style={[styles.textInput, { color: theme.text, borderColor: theme.primary, backgroundColor: theme.input }]}
                     keyboardType="numeric"
@@ -207,7 +207,7 @@ export const MacroPlanModal: React.FC<MacroPlanModalProps> = ({
                 </View>
 
                 {/* Daily Macro Breakdown Cards */}
-                <Text style={[styles.sectionTitle, { color: theme.text }]}>DAILY MACRONUTRIENT TARGETS</Text>
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>Daily macro targets</Text>
 
                 <View style={styles.macroCardsList}>
                   {/* Protein */}
@@ -247,7 +247,7 @@ export const MacroPlanModal: React.FC<MacroPlanModalProps> = ({
                   style={[styles.saveBtn, { backgroundColor: theme.primary }]}
                   onPress={handleSave}
                 >
-                  <Text style={styles.saveBtnText}>APPLY NUTRITION TARGETS</Text>
+                  <Text style={styles.saveBtnText}>Apply Nutrition Targets</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -279,13 +279,13 @@ export const MacroPlanModal: React.FC<MacroPlanModalProps> = ({
                   {isAnalyzing ? (
                     <ActivityIndicator size="small" color="#FFF" />
                   ) : (
-                    <Text style={styles.analyzeBtnText}>✨ ANALYZE WITH GEMINI AI</Text>
+                    <Text style={styles.analyzeBtnText}>Analyze with Gemini AI</Text>
                   )}
                 </TouchableOpacity>
 
                 {analysisResult && (
                   <View style={[styles.resultCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-                    <Text style={[styles.resultTitle, { color: theme.accent }]}>MEAL NUTRITION PROFILE</Text>
+                    <Text style={[styles.resultTitle, { color: theme.accent }]}>Meal nutrition profile</Text>
 
                     <View style={styles.foodsChipsRow}>
                       {analysisResult.foodNames.map((food, i) => (
@@ -361,9 +361,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   title: {
-    fontSize: 14,
+    fontSize: 17,
     fontWeight: '800',
-    letterSpacing: 0.5,
+    letterSpacing: -0.2,
   },
   subtitle: {
     fontSize: 11,
@@ -444,9 +444,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   sectionTitle: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: -0.1,
     marginBottom: 10,
   },
   macroCardsList: {
@@ -492,7 +492,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '900',
-    letterSpacing: 0.8,
   },
   scannerContainer: {
     paddingVertical: 4,
@@ -522,7 +521,6 @@ const styles = StyleSheet.create({
     color: '#FFF',
     fontSize: 12,
     fontWeight: '800',
-    letterSpacing: 0.5,
   },
   resultCard: {
     borderRadius: 16,
@@ -531,9 +529,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   resultTitle: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '900',
-    letterSpacing: 1,
     marginBottom: 10,
   },
   foodsChipsRow: {

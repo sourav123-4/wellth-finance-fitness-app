@@ -95,9 +95,8 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
   },
   targetPillLabel: {
-    fontSize: 9,
+    fontSize: 10.5,
     fontWeight: '800',
-    letterSpacing: 0.5,
   },
   targetPillVal: {
     fontSize: 13,
@@ -113,9 +112,8 @@ export const styles = StyleSheet.create({
     marginBottom: 14,
   },
   sectionLabel: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '800',
-    letterSpacing: 0.8,
     marginBottom: 8,
   },
   goalsRow: {
@@ -252,9 +250,9 @@ export const styles = StyleSheet.create({
     marginTop: 2,
   },
   historyHeading: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: -0.1,
     marginTop: 6,
     marginBottom: 8,
     marginLeft: 4,
@@ -308,9 +306,9 @@ export const styles = StyleSheet.create({
     paddingBottom: Platform.OS === 'ios' ? 34 : 20,
   },
   modalTitle: {
-    fontSize: 14,
+    fontSize: 17,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: -0.2,
     marginBottom: 16,
     textAlign: 'center',
   },

@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -11,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppThemeProvider, getAppTheme } from '../theme/appTheme';
 import { BottomTabItem, Tab } from '../types';
 import { HisabAppContextType, useHisabApp } from './HisabAppContext';
+import { FrameScroll, FrameScrollContext } from './frameScroll';
 
 import { ScreenSkeleton } from '../components/SkeletonLoader';
 import { DashboardScreen } from '../screens/DashboardScreen';
@@ -280,6 +282,17 @@ export function HisabScreenFrame({ navigation, tab }: { navigation: HisabScreenF
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const mainScrollRef = useRef<ScrollView>(null);
+  // The page scroll, on the native thread, so pages can pin headings without any JS per frame.
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const onMainScroll = useMemo(
+    () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
+    [scrollY],
+  );
+  const frameScroll = useMemo<FrameScroll>(
+    // getInnerViewRef is on ScrollView at runtime but missing from its TypeScript types.
+    () => ({ scrollY, getContentNode: () => (mainScrollRef.current as unknown as { getInnerViewRef?: () => unknown } | null)?.getInnerViewRef?.() ?? null }),
+    [scrollY],
+  );
   // Pages stay mounted after their first visit (hidden and frozen while away), so going back to
   // one is instant instead of building it again from scratch.
   const [visited, setVisited] = useState<Tab[]>([tab]);
@@ -403,8 +416,10 @@ export function HisabScreenFrame({ navigation, tab }: { navigation: HisabScreenF
             onQrPress={openPhonePe}
           />
         </View>
-        <ScrollView
+        <Animated.ScrollView
           ref={mainScrollRef}
+          onScroll={onMainScroll}
+          scrollEventThrottle={16}
           contentContainerStyle={[
             styles.content,
             { paddingBottom: Math.max(insets.bottom + 142, 156) },
@@ -421,15 +436,17 @@ export function HisabScreenFrame({ navigation, tab }: { navigation: HisabScreenF
           }
         >
           {app.isLocked ? null : (
-            <PageTransition pageKey={tab}>
-              {(visited.includes(tab) ? visited : [...visited, tab]).map(t => (
-                <Freeze key={t} freeze={t !== tab}>
-                  <View style={t === tab ? undefined : styles.hiddenPage}>{renderHisabTabScreen(app, t, openHisabTab)}</View>
-                </Freeze>
-              ))}
-            </PageTransition>
+            <FrameScrollContext.Provider value={frameScroll}>
+              <PageTransition pageKey={tab}>
+                {(visited.includes(tab) ? visited : [...visited, tab]).map(t => (
+                  <Freeze key={t} freeze={t !== tab}>
+                    <View style={t === tab ? undefined : styles.hiddenPage}>{renderHisabTabScreen(app, t, openHisabTab)}</View>
+                  </Freeze>
+                ))}
+              </PageTransition>
+            </FrameScrollContext.Provider>
           )}
-        </ScrollView>
+        </Animated.ScrollView>
         <AppDrawer
           isOpen={drawerOpen}
           activeTab={tab}

@@ -212,7 +212,7 @@ export function BodyProfileModal({ visible, onClose }: { visible: boolean; onClo
           </View>
 
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-            <Text style={[styles.section, { color: theme.subtle }]}>NAME</Text>
+            <Text style={[styles.section, { color: theme.subtle }]}>Name</Text>
             <View style={[styles.inputWrap, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
               <TextInput
                 value={draft.name}
@@ -224,26 +224,26 @@ export function BodyProfileModal({ visible, onClose }: { visible: boolean; onClo
               />
             </View>
 
-            <Text style={[styles.section, { color: theme.subtle }]}>WEIGHT</Text>
+            <Text style={[styles.section, { color: theme.subtle }]}>Weight</Text>
             <View style={styles.grid}>
               {field('currentWeightKg', 'Current weight', 'kg')}
               {field('targetWeightKg', 'Target weight', 'kg')}
             </View>
 
-            <Text style={[styles.section, { color: theme.subtle }]}>BODY</Text>
+            <Text style={[styles.section, { color: theme.subtle }]}>Body</Text>
             <View style={styles.grid}>
               {field('heightCm', 'Height', 'cm')}
               {field('age', 'Age', 'yrs')}
             </View>
             {chips(GENDERS, draft.gender, v => set('gender', v))}
 
-            <Text style={[styles.section, { color: theme.subtle }]}>GOAL</Text>
+            <Text style={[styles.section, { color: theme.subtle }]}>Goal</Text>
             {chips(GOALS, draft.fitnessGoal, v => set('fitnessGoal', v))}
 
-            <Text style={[styles.section, { color: theme.subtle }]}>DAILY ACTIVITY</Text>
+            <Text style={[styles.section, { color: theme.subtle }]}>Daily activity</Text>
             {chips(ACTIVITY, draft.activityLevel, v => set('activityLevel', v))}
 
-            <Text style={[styles.section, { color: theme.subtle }]}>TRAINING EXPERIENCE</Text>
+            <Text style={[styles.section, { color: theme.subtle }]}>Training experience</Text>
             {chips(EXPERIENCE, draft.experience, v => set('experience', v))}
 
             <TouchableOpacity
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   saveTop: { borderRadius: 10, paddingHorizontal: 14, paddingVertical: 7 },
   saveTopText: { fontSize: 13, fontWeight: '800' },
   body: { padding: 16, paddingBottom: 24 },
-  section: { fontSize: 11, fontWeight: '800', letterSpacing: 1, marginTop: 16, marginBottom: 8 },
+  section: { fontSize: 13, fontWeight: '800', marginTop: 16, marginBottom: 8 },
   grid: { flexDirection: 'row', gap: 10 },
   fieldBox: { flex: 1 },
   fieldLabel: { fontSize: 12, fontWeight: '700', marginBottom: 6 },

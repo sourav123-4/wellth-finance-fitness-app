@@ -136,7 +136,7 @@ export const BottomTabBar = React.memo(function BottomTabBar({
         hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
       >
         <AppIcon
-          name="reports"
+          name="invest"
           size={19}
           color={isInsightsActive ? activeColor : inactiveColor}
         />

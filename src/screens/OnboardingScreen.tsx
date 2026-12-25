@@ -72,7 +72,7 @@ export const OnboardingScreen = ({ onComplete }: { onComplete?: () => void }) =>
               <Text style={styles.logoText}>TITANFIT AI</Text>
             </View>
 
-            <Text style={styles.heroTitle}>EVOLVE YOUR PHYSIQUE</Text>
+            <Text style={styles.heroTitle}>Evolve your physique</Text>
             <Text style={[styles.heroSub, { color: theme.muted }]}>
               Interactive 3D Muscle Anatomy • Weight Transformation • AI Fitness Coach
             </Text>
@@ -82,7 +82,7 @@ export const OnboardingScreen = ({ onComplete }: { onComplete?: () => void }) =>
               style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
               onPress={() => setStep(1)}
             >
-              <Text style={styles.primaryBtnText}>GET STARTED ➔</Text>
+              <Text style={styles.primaryBtnText}>Get Started</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -134,7 +134,7 @@ export const OnboardingScreen = ({ onComplete }: { onComplete?: () => void }) =>
                 style={[styles.nextBtn, { backgroundColor: theme.primary }]}
                 onPress={() => setStep(2)}
               >
-                <Text style={styles.nextBtnText}>CONTINUE ➔</Text>
+                <Text style={styles.nextBtnText}>Continue</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -190,7 +190,7 @@ export const OnboardingScreen = ({ onComplete }: { onComplete?: () => void }) =>
                 style={[styles.nextBtn, { backgroundColor: theme.primary }]}
                 onPress={() => setStep(3)}
               >
-                <Text style={styles.nextBtnText}>CONTINUE ➔</Text>
+                <Text style={styles.nextBtnText}>Continue</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -232,7 +232,7 @@ export const OnboardingScreen = ({ onComplete }: { onComplete?: () => void }) =>
                 style={[styles.finishBtn, { backgroundColor: theme.primary }]}
                 onPress={handleFinish}
               >
-                <Text style={styles.finishBtnText}>ENTER TITANFIT AI ⚡</Text>
+                <Text style={styles.finishBtnText}>Enter TitanFit</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 15,
     fontWeight: '900',
-    letterSpacing: 1,
+    letterSpacing: 0.2,
   },
   quizContent: {
     paddingHorizontal: 20,

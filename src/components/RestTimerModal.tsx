@@ -72,7 +72,7 @@ export const RestTimerModal: React.FC<RestTimerModalProps> = ({
         <View style={[styles.card, { paddingBottom: sheetBottomPadding, backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
           {/* Header */}
           <View style={styles.header}>
-            <Text style={[styles.headerTitle, { color: theme.text }]}>REST & RECOVERY</Text>
+            <Text style={[styles.headerTitle, { color: theme.text }]}>Rest & recovery</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Text style={[styles.closeBtnText, { color: theme.muted }]}>✕</Text>
             </TouchableOpacity>
@@ -97,7 +97,7 @@ export const RestTimerModal: React.FC<RestTimerModalProps> = ({
                   {timeFormatted}
                 </Text>
                 <Text style={[styles.statusText, { color: timeLeft === 0 ? theme.success : theme.accent }]}>
-                  {timeLeft === 0 ? 'READY FOR NEXT SET!' : isActive ? 'RECOVERING...' : 'PAUSED'}
+                  {timeLeft === 0 ? 'Ready for the next set' : isActive ? 'Recovering…' : 'Paused'}
                 </Text>
               </View>
             </View>
@@ -118,7 +118,7 @@ export const RestTimerModal: React.FC<RestTimerModalProps> = ({
               style={[styles.toggleBtn, { backgroundColor: theme.primary }]}
               onPress={() => setIsActive(!isActive)}
             >
-              <Text style={styles.toggleBtnText}>{isActive ? 'PAUSE' : 'RESUME'}</Text>
+              <Text style={styles.toggleBtnText}>{isActive ? 'Pause' : 'Resume'}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -137,7 +137,7 @@ export const RestTimerModal: React.FC<RestTimerModalProps> = ({
             onPress={onClose}
           >
             <Text style={[styles.skipBtnText, { color: theme.accent }]}>
-              {timeLeft === 0 ? 'CONTINUE WORKOUT' : 'SKIP REST'}
+              {timeLeft === 0 ? 'Continue Workout' : 'Skip Rest'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -173,9 +173,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   headerTitle: {
-    fontSize: 14,
+    fontSize: 17,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: -0.2,
   },
   closeBtn: {
     padding: 6,
@@ -210,9 +210,8 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   statusText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
-    letterSpacing: 0.8,
     marginTop: 4,
   },
   adjustRow: {
@@ -243,7 +242,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: '#ffffff',
-    letterSpacing: 0.5,
   },
   skipBtn: {
     width: '100%',

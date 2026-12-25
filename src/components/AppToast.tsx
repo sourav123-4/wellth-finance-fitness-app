@@ -95,10 +95,10 @@ export function AppToast({
       case 'danger':
         return 'trash';
       case 'warning':
-        return 'general';
+        return 'alert';
       case 'info':
       default:
-        return 'general';
+        return 'info';
     }
   };
 

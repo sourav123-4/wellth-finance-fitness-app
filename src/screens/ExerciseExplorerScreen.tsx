@@ -196,7 +196,7 @@ export const ExerciseExplorerScreen = () => {
 
             {/* Equipment Filter Chips */}
             <View style={styles.filterSection}>
-              <Text style={[styles.filterTitle, { color: theme.muted }]}>EQUIPMENT</Text>
+              <Text style={[styles.filterTitle, { color: theme.muted }]}>Equipment</Text>
               <FlatList
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -274,7 +274,7 @@ export const ExerciseExplorerScreen = () => {
             {/* Count indicator */}
             <View style={styles.countRow}>
               <Text style={[styles.countText, { color: theme.text }]}>
-                {filteredExercises.length} {filteredExercises.length === 1 ? 'EXERCISE' : 'EXERCISES'}
+                {filteredExercises.length} {filteredExercises.length === 1 ? 'exercise' : 'exercises'}
               </Text>
             </View>
           </View>
@@ -452,9 +452,8 @@ const styles = StyleSheet.create({
     marginVertical: 12,
   },
   filterTitle: {
-    fontSize: 10,
+    fontSize: 12.5,
     fontWeight: '800',
-    letterSpacing: 0.8,
     marginBottom: 8,
   },
   chipList: {
@@ -473,9 +472,8 @@ const styles = StyleSheet.create({
     marginVertical: 10,
   },
   countText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
-    letterSpacing: 0.8,
   },
   breakdownBox: {
     marginTop: 18,

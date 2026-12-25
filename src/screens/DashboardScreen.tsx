@@ -22,7 +22,6 @@ import { ImportCsvModal } from './dashboard/ImportCsvModal';
 import { YearlyReportModal, YearReport } from './dashboard/YearlyReportModal';
 import { MerchantReportModal } from './dashboard/MerchantReportModal';
 import { RecentTransactions } from './dashboard/RecentTransactions';
-import { CashFlowCard } from './dashboard/CashFlowCard';
 import { getCategoryVisual } from './hisab/TransactionRowCard';
 import { requestNewEntry } from './hisab/newEntryRequest';
 
@@ -158,6 +157,20 @@ export const DashboardScreen = React.memo(function DashboardScreen({
 
   const exactCurrentBalance = metrics.allTimeBalance !== undefined ? metrics.allTimeBalance : 0;
 
+  // The line under the big number, in plain words: what came from earlier months, and today's
+  // balance only when it differs from the big number (a past month on screen, or future-dated entries).
+  const heroSubLine = useMemo(() => {
+    const parts: string[] = [];
+    const carry = Math.round(previousMonthCarryover);
+    if (carry > 0) parts.push(`Includes ${money(carry, state.currency)} left from earlier months`);
+    else if (carry < 0) parts.push(`Includes ${money(-carry, state.currency)} overspent in earlier months`);
+    else parts.push('Money in minus money out this month');
+    if (Math.abs(exactCurrentBalance - moneyAvailableThisCycle) >= 1) {
+      parts.push(`Balance today ${money(exactCurrentBalance, state.currency)}`);
+    }
+    return parts.join(' · ');
+  }, [previousMonthCarryover, exactCurrentBalance, moneyAvailableThisCycle, state.currency]);
+
   // 2. CATEGORY BREAKDOWN (exact real math across current cycle expenses)
   const categoryData = useMemo(() => {
     const expensesByCategory: Record<string, number> = {};
@@ -214,49 +227,6 @@ export const DashboardScreen = React.memo(function DashboardScreen({
     }
     return { year, months, income: fromPaise(incomePaise), outflow: fromPaise(outflowPaise) };
   }, [ledger, currentMonth]);
-
-  // Cash Flow Breakdown Dynamic Scale
-  const cashFlowChartScale = useMemo(() => {
-    const highestVal = Math.max(
-      monthIncome,
-      monthDailyExpenses,
-      monthInvested,
-      monthEmisPaid,
-      1000
-    );
-    // Three equal steps of a round size, so the axis reads ₹9k / ₹6k / ₹3k rather than
-    // ₹10k / ₹6.7k / ₹3.3k, with the tallest bar filling most of the chart.
-    const rawStep = (highestVal * 1.1) / 3;
-    const magnitude = Math.pow(10, Math.floor(Math.log10(rawStep)));
-    const f = rawStep / magnitude;
-    const step1 = ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(n => f <= n) || 10) * magnitude;
-    const step2 = step1 * 2;
-    const roundedMax = step1 * 3;
-
-    const formatCompact = (amt: number) => {
-      if (amt <= 0) return '₹0';
-      if (amt >= 100000) {
-        const l = amt / 100000;
-        return `₹${l % 1 === 0 ? l : l.toFixed(1)}L`;
-      }
-      if (amt >= 1000) {
-        const k = amt / 1000;
-        return `₹${k % 1 === 0 ? k : k.toFixed(1)}k`;
-      }
-      return `₹${amt}`;
-    };
-
-    return {
-      maxScale: roundedMax,
-      yLabels: [
-        formatCompact(roundedMax),
-        formatCompact(step2),
-        formatCompact(step1),
-        '₹0',
-      ],
-      formatCompact,
-    };
-  }, [monthIncome, monthDailyExpenses, monthInvested, monthEmisPaid]);
 
   const quickSuggestions = [
     '☕ Tea ₹20',
@@ -352,8 +322,8 @@ export const DashboardScreen = React.memo(function DashboardScreen({
         >
           {money(moneyAvailableThisCycle, state.currency)}
         </Text>
-        <Text style={styles.wSub} numberOfLines={1}>
-          Carried in {money(previousMonthCarryover, state.currency)} · Bank {money(exactCurrentBalance, state.currency)}
+        <Text style={styles.wSub} numberOfLines={2}>
+          {heroSubLine}
         </Text>
         {cardDuesTotal > 0 ? (
           <TouchableOpacity onPress={() => onOpenTab?.('loans')} activeOpacity={0.8} style={styles.wDues}>
@@ -445,7 +415,7 @@ export const DashboardScreen = React.memo(function DashboardScreen({
       {/* 3. Today across both apps */}
       <WellthTodayCard style={{ marginBottom: 0 }} />
 
-      {/* 2. ✨ AI SMART QUICK ENTRY CARD */}
+      {/* 4. Quick add */}
       <View
         style={[
           styles.aiCardContainer,
@@ -569,16 +539,10 @@ export const DashboardScreen = React.memo(function DashboardScreen({
         </ScrollView>
       </View>
 
-      {/* 4. MONTHLY CASH FLOW BREAKDOWN (BAR CHART) */}
-      <CashFlowCard theme={theme} currentMonth={currentMonth} cashFlowChartScale={cashFlowChartScale} onOpenTab={onOpenTab} onSelectCategory={onSelectCategory} monthIncome={monthIncome} monthDailyExpenses={monthDailyExpenses} monthInvested={monthInvested} monthEmisPaid={monthEmisPaid} />
+      {/* 5. Recent entries, high up so the latest spends are one glance away */}
+      <RecentTransactions theme={theme} transactionsToDisplay={transactionsToDisplay} onOpenTab={onOpenTab} state={state} editTransaction={editTransaction} removeTransaction={removeTransaction} />
 
-      {/* Day-by-day activity for the month */}
-      {/* Below the fold: drawn a frame after the page opens, so it never delays opening Home. */}
-      <Deferred minHeight={280}>
-        <DailyActivityChart transactions={monthTxs} month={currentMonth} currency={state.currency} onOpenDay={onSelectDay} />
-      </Deferred>
-
-      {/* 5. EXPENSES BY CATEGORY */}
+      {/* 6. Spending by category */}
       <View
         style={[
           styles.sectionCard,
@@ -714,8 +678,11 @@ export const DashboardScreen = React.memo(function DashboardScreen({
         )}
       </View>
 
-      {/* 6. RECENT TRANSACTIONS */}
-      <RecentTransactions theme={theme} transactionsToDisplay={transactionsToDisplay} onOpenTab={onOpenTab} state={state} editTransaction={editTransaction} removeTransaction={removeTransaction} />
+      {/* 7. Day-by-day activity for the month */}
+      {/* Below the fold: drawn a frame after the page opens, so it never delays opening Home. */}
+      <Deferred minHeight={280}>
+        <DailyActivityChart transactions={monthTxs} month={currentMonth} currency={state.currency} onOpenDay={onSelectDay} />
+      </Deferred>
 
       {/* MODAL: MERCHANT REPORT */}
       <MerchantReportModal activeReportModal={activeReportModal} setActiveReportModal={setActiveReportModal} sheetBottomPadding={sheetBottomPadding} theme={theme} monthTxs={monthTxs} monthLabel={formatMonthLabel(currentMonth)} state={state} />

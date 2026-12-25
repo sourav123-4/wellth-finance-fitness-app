@@ -248,7 +248,7 @@ export const WeightTrackerScreen = () => {
             </TouchableOpacity>
 
             <View style={[styles.targetPill, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-              <Text style={[styles.targetPillLabel, { color: theme.muted }]}>TARGET</Text>
+              <Text style={[styles.targetPillLabel, { color: theme.muted }]}>Target</Text>
               <Text style={[styles.targetPillVal, { color: theme.primary }]}>{profile.targetWeightKg} kg</Text>
             </View>
           </View>
@@ -269,7 +269,7 @@ export const WeightTrackerScreen = () => {
       >
         {/* Goal Mode Switcher Pills */}
         <View style={styles.goalSection}>
-          <Text style={[styles.sectionLabel, { color: theme.muted }]}>YOUR GOAL</Text>
+          <Text style={[styles.sectionLabel, { color: theme.muted }]}>Your goal</Text>
           <View style={styles.goalsRow}>
             {goalsList.map((g) => {
               const isSelected = profile.fitnessGoal === g.id;
@@ -681,7 +681,7 @@ export const WeightTrackerScreen = () => {
 
         {/* Weight Log History */}
         {weightHistory.length > 0 ? (
-          <Text style={[styles.historyHeading, { color: theme.muted }]}>RECENT WEIGH-INS</Text>
+          <Text style={[styles.historyHeading, { color: theme.muted }]}>Recent weigh-ins</Text>
         ) : null}
         {weightHistory.length > 0 ? (
         <View style={[styles.historyCard, { backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
@@ -733,7 +733,7 @@ export const WeightTrackerScreen = () => {
           style={styles.modalOverlay}
         >
           <View style={[styles.modalCard, { paddingBottom: sheetBottomPadding, backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]}>{editingWeightId ? 'EDIT WEIGH-IN' : "LOG TODAY'S WEIGHT"}</Text>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>{editingWeightId ? 'Edit weigh-in' : "Log today's weight"}</Text>
 
             <View style={styles.weightInputRow}>
               <TextInput
@@ -766,7 +766,7 @@ export const WeightTrackerScreen = () => {
                 style={[styles.modalSaveBtn, { backgroundColor: theme.primary }]}
                 onPress={handleSaveWeight}
               >
-                <Text style={styles.modalSaveText}>SAVE ENTRY</Text>
+                <Text style={styles.modalSaveText}>Save Entry</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -780,7 +780,7 @@ export const WeightTrackerScreen = () => {
           style={styles.modalOverlay}
         >
           <View style={[styles.modalCard, { paddingBottom: sheetBottomPadding, backgroundColor: theme.surface, borderColor: theme.borderSoft }]}>
-            <Text style={[styles.modalTitle, { color: theme.text }]}>LOG BODY MEASUREMENTS (CM)</Text>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>Log body measurements (cm)</Text>
 
             <ScrollView
               showsVerticalScrollIndicator={false}
@@ -818,7 +818,7 @@ export const WeightTrackerScreen = () => {
                   <Text style={[styles.modalCancelText, { color: theme.muted }]}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.modalSaveBtn, { backgroundColor: theme.primary }]} onPress={handleSaveMeasurement}>
-                  <Text style={styles.modalSaveText}>SAVE MEASUREMENTS</Text>
+                  <Text style={styles.modalSaveText}>Save Measurements</Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>

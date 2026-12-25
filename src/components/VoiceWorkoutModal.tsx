@@ -126,7 +126,7 @@ export const VoiceWorkoutModal: React.FC<VoiceWorkoutModalProps> = ({
           <View style={styles.header}>
             <View style={styles.titleRow}>
               <View style={[styles.aiDot, { backgroundColor: theme.accent }]} />
-              <Text style={[styles.title, { color: theme.text }]}>TITAN AI VOICE ASSISTANT</Text>
+              <Text style={[styles.title, { color: theme.text }]}>Voice assistant</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Text style={[styles.closeBtnText, { color: theme.muted }]}>✕</Text>
@@ -174,19 +174,19 @@ export const VoiceWorkoutModal: React.FC<VoiceWorkoutModalProps> = ({
           {/* AI Feedback or Quick Suggestion Pills */}
           {aiFeedback ? (
             <View style={[styles.feedbackBox, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft }]}>
-              <Text style={[styles.feedbackTitle, { color: theme.accent }]}>AI RESPONSE:</Text>
+              <Text style={[styles.feedbackTitle, { color: theme.accent }]}>AI reply</Text>
               <Text style={[styles.feedbackText, { color: theme.text }]}>{aiFeedback}</Text>
               <TouchableOpacity
                 activeOpacity={0.7}
                 style={[styles.doneBtn, { backgroundColor: theme.primary }]}
                 onPress={onClose}
               >
-                <Text style={styles.doneBtnText}>DONE</Text>
+                <Text style={styles.doneBtnText}>Done</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <View style={styles.suggestionsSection}>
-              <Text style={[styles.suggLabel, { color: theme.muted }]}>QUICK COMMANDS:</Text>
+              <Text style={[styles.suggLabel, { color: theme.muted }]}>Try saying</Text>
               <View style={styles.suggWrap}>
                 {sampleSuggestions.map((sugg, i) => (
                   <TouchableOpacity
@@ -245,9 +245,9 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   title: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: -0.1,
   },
   closeBtn: {
     padding: 6,

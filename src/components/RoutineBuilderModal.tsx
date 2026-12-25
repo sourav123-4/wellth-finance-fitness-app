@@ -121,7 +121,7 @@ export function RoutineBuilderModal({
               accessibilityLabel="Routine name"
             />
 
-            <Text style={[styles.label, { color: theme.muted }]}>DAYS</Text>
+            <Text style={[styles.label, { color: theme.muted }]}>Days</Text>
             <View style={styles.dayRow}>
               {WEEK_ORDER.map(d => {
                 const on = days.includes(d);
@@ -190,7 +190,7 @@ export function RoutineBuilderModal({
               </View>
             ) : null}
 
-            <Text style={[styles.label, { color: theme.muted }]}>ADD EXERCISES</Text>
+            <Text style={[styles.label, { color: theme.muted }]}>Add exercises</Text>
             <TextInput
               value={search}
               onChangeText={setSearch}
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   close: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 16, paddingBottom: 20, gap: 8 },
   nameInput: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, fontSize: 15, fontWeight: '600' },
-  label: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8, marginTop: 10 },
+  label: { fontSize: 12.5, fontWeight: '800', marginTop: 10 },
   dayRow: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, borderWidth: 1, borderRadius: 10, paddingVertical: 9, alignItems: 'center' },
   dayText: { fontSize: 12, fontWeight: '800' },

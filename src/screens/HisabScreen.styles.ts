@@ -7,54 +7,23 @@ export const styles = StyleSheet.create({
   },
 
   /* 1. AI SMART QUICK ENTRY CARD */
-  smartEntryCard: {
-    padding: 16,
-    borderRadius: 18,
+  quickBar: {
+    borderRadius: 16,
     borderWidth: 1,
-    gap: 12,
-    shadowColor: '#6366f1',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
+    paddingLeft: 14,
+    paddingRight: 6,
+    paddingVertical: 6,
+    gap: 6,
   },
-  smartCardHeader: {
+  quickBarRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
+    minHeight: 40,
   },
-  smartIconTile: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  smartHeaderText: {
+  quickBarInput: {
     flex: 1,
-    gap: 2,
-  },
-  smartTitleText: {
-    fontSize: 15.5,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  smartSubText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  smartInputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    height: 48,
-    gap: 8,
-  },
-  smartTextInput: {
-    flex: 1,
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '600',
     paddingVertical: 8,
   },
@@ -65,20 +34,12 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smartActionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  smartSuggestionsScroll: {
-    flex: 1,
-  },
   smartSuggestionsContent: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingRight: 4,
+    paddingRight: 8,
+    paddingBottom: 4,
   },
   smartSuggestionChip: {
     paddingHorizontal: 11,
@@ -134,6 +95,9 @@ export const styles = StyleSheet.create({
     marginTop: 2,
   },
   addNewEntryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: '#7c3aed',
     paddingHorizontal: 13,
     paddingVertical: 7.5,
@@ -232,13 +196,18 @@ export const styles = StyleSheet.create({
     gap: 16,
   },
   dayGroup: {
-    gap: 8,
+    gap: 2,
   },
   dayHeaderRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
     paddingHorizontal: 6,
+    paddingVertical: 6,
+  },
+  /** Drawn above the day's rows (zIndex) so it can stay pinned while they scroll under it. */
+  dayHeaderSticky: {
+    zIndex: 2,
   },
   dayHeaderText: {
     fontSize: 12,
@@ -250,15 +219,30 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  // No elevation: on Android a raised card would draw over the pinned day heading.
   dayCard: {
     borderRadius: 18,
     borderWidth: 1,
+    overflow: 'hidden',
+  },
+  /** A swipeable row's own background, so the actions stay hidden until it slides. */
+  swipeRowSurface: {
     paddingHorizontal: 14,
-    shadowColor: '#101828',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
+  },
+  swipeActions: {
+    flexDirection: 'row',
+    width: 152,
+  },
+  swipeAction: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  swipeActionText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '800',
   },
   txRow: {
     flexDirection: 'row',

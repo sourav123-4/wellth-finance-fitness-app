@@ -179,7 +179,7 @@ export const ProfileScreen = () => {
         <BodyStatsCard style={{ marginHorizontal: 0 }} />
 
         {/* Goal and plan */}
-        <Text style={[styles.sectionLabel, { color: theme.subtle }]}>GOAL & PLAN</Text>
+        <Text style={[styles.sectionLabel, { color: theme.subtle }]}>Goal & plan</Text>
         <View style={card}>
           <Row icon="scale" title={GOAL_LABEL[profile.fitnessGoal] || 'Your goal'} sub={`${profile.targetCalories} kcal · ${profile.targetProteinGrams} g protein a day`} onPress={() => setEditingBody(true)} />
           <Row
@@ -192,7 +192,7 @@ export const ProfileScreen = () => {
         </View>
 
         {/* Reminders */}
-        <Text style={[styles.sectionLabel, { color: theme.subtle }]}>REMINDERS</Text>
+        <Text style={[styles.sectionLabel, { color: theme.subtle }]}>Reminders</Text>
         <View style={card}>
           <Row
             icon="bell"
@@ -204,7 +204,7 @@ export const ProfileScreen = () => {
         </View>
 
         {/* Security */}
-        <Text style={[styles.sectionLabel, { color: theme.subtle }]}>SECURITY</Text>
+        <Text style={[styles.sectionLabel, { color: theme.subtle }]}>Security</Text>
         <View style={card}>
           <Row
             icon="lock"
@@ -230,7 +230,7 @@ export const ProfileScreen = () => {
         </View>
 
         {/* Appearance */}
-        <Text style={[styles.sectionLabel, { color: theme.subtle }]}>APPEARANCE</Text>
+        <Text style={[styles.sectionLabel, { color: theme.subtle }]}>Appearance</Text>
         <View style={[card, styles.appearance]}>
           {[
             { dark: false, label: 'Light', emoji: '☀️' },
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 11, fontWeight: '800' },
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7 },
   editText: { fontSize: 12.5, fontWeight: '800' },
-  sectionLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1, marginTop: 10, marginBottom: 8, marginLeft: 4 },
+  sectionLabel: { fontSize: 13, fontWeight: '800', marginTop: 10, marginBottom: 8, marginLeft: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
   rowIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { fontSize: 14.5, fontWeight: '800' },

@@ -47,7 +47,8 @@ const LIGHT_NEUTRALS = {
   input: '#F4F5F9',
   text: '#101828',
   muted: '#475467',
-  subtle: '#8A94A6',
+  // Dark enough to read outdoors: about 4.6:1 on bg and 5:1 on white (it was under 3:1).
+  subtle: '#667085',
   border: '#E3E7EE',
   borderSoft: '#EDF0F5',
   danger: '#E5484D',
@@ -68,7 +69,8 @@ const DARK_NEUTRALS = {
   input: '#10131A',
   text: '#F3F5F9',
   muted: '#A3ABBA',
-  subtle: '#6E7687',
+  // At least 4.5:1 on every dark surface (it was under 4:1).
+  subtle: '#808899',
   border: 'rgba(255, 255, 255, 0.10)',
   borderSoft: 'rgba(255, 255, 255, 0.06)',
   danger: '#FF6B70',

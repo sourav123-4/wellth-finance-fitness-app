@@ -78,7 +78,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
 
             {/* Biomechanical Execution Guide */}
             <View style={{ paddingHorizontal: 4, marginTop: 16 }}>
-              <Text style={[styles.subHeading, { color: theme.text }]}>HOW TO DO IT</Text>
+              <Text style={[styles.subHeading, { color: theme.text }]}>How to do it</Text>
               {exercise.instructions.map((step, idx) => (
                 <View key={idx} style={styles.stepRow}>
                   <View style={[styles.stepNumBox, { backgroundColor: theme.primarySoft }]}>
@@ -91,7 +91,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
               {/* Form Checklist Pro Tips */}
               {exercise.tips && exercise.tips.length > 0 && (
                 <>
-                  <Text style={[styles.subHeading, { color: theme.accent, marginTop: 14 }]}>FORM TIPS</Text>
+                  <Text style={[styles.subHeading, { color: theme.accent, marginTop: 14 }]}>Form tips</Text>
                   {exercise.tips.map((tip, idx) => (
                     <View key={idx} style={[styles.tipCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.accent }]}>
                       <Text style={styles.tipIcon}>💡</Text>
@@ -104,7 +104,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
               {/* Mistakes to Avoid */}
               {exercise.mistakes && exercise.mistakes.length > 0 && (
                 <>
-                  <Text style={[styles.subHeading, { color: theme.danger, marginTop: 14 }]}>COMMON MISTAKES</Text>
+                  <Text style={[styles.subHeading, { color: theme.danger, marginTop: 14 }]}>Common mistakes</Text>
                   {exercise.mistakes.map((mistake, idx) => (
                     <View key={idx} style={[styles.tipCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.danger }]}>
                       <Text style={styles.tipIcon}>⚠️</Text>
@@ -115,7 +115,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
               )}
 
               {/* Target Muscles Summary */}
-              <Text style={[styles.subHeading, { color: theme.text, marginTop: 14 }]}>TARGETED MUSCLE FIBERS</Text>
+              <Text style={[styles.subHeading, { color: theme.text, marginTop: 14 }]}>Targeted muscle fibers</Text>
               <View style={styles.tagsWrap}>
                 {exercise.primaryMuscles.map((m, idx) => (
                   <View key={idx} style={[styles.tag, { backgroundColor: `${muscleMeta.color}22`, borderColor: muscleMeta.color }]}>
@@ -134,7 +134,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                 <View style={[styles.tipCard, { backgroundColor: theme.surfaceAlt, borderColor: theme.borderSoft, marginTop: 12 }]}>
                   <Text style={styles.tipIcon}>🌱</Text>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.muted, fontSize: 11, fontWeight: '700' }}>BEGINNER MODIFICATION</Text>
+                    <Text style={{ color: theme.muted, fontSize: 11, fontWeight: '700' }}>Beginner modification</Text>
                     <Text style={[styles.tipText, { color: theme.text, marginTop: 2 }]}>{exercise.beginnerModifications}</Text>
                   </View>
                 </View>
@@ -153,7 +153,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
                   onClose();
                 }}
               >
-                <Text style={styles.addWorkoutBtnText}>+ ADD TO ACTIVE WORKOUT</Text>
+                <Text style={styles.addWorkoutBtnText}>+ Add to Active Workout</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -250,9 +250,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   subHeading: {
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: '800',
-    letterSpacing: 0.8,
+    letterSpacing: -0.1,
     marginVertical: 8,
   },
   stepRow: {
@@ -354,6 +354,5 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 12,
     fontWeight: '900',
-    letterSpacing: 0.5,
   },
 });

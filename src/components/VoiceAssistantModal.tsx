@@ -180,7 +180,7 @@ export const VoiceAssistantModal = React.memo(function VoiceAssistantModal({
     Investment: 'invest',
     Income: 'income',
     EMI: 'emi',
-    Others: 'hisab',
+    Others: 'general',
   };
 
   return (
